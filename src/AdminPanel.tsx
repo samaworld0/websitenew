@@ -13,6 +13,7 @@ import {
 } from "./backend"
 import DesignPanel from "./DesignPanel"
 import MediaCleanup from "./MediaCleanup"
+import AccountsPanel from "./AccountsPanel"
 import { createDoorLink, revokeDoorLink, AttendancePanel } from "./rsvpQr"
 import HomePageDesignPanel from "./HomePageDesignPanel"
 import { DEFAULT_SCHEDULE } from "./InvitationView"
@@ -2816,7 +2817,7 @@ export default function AdminPanel({
   const [checkingSession, setCheckingSession] = useState(true)
   const [authed, setAuthed] = useState(false)
   const [activeTab, setActiveTab] = useState<
-    "invitations" | "private" | "favorites" | "inprogress" | "done" | "settings"
+    "invitations" | "private" | "favorites" | "inprogress" | "done" | "accounts" | "settings"
   >("invitations")
   const [editing, setEditing] = useState<Invitation | null>(null)
   const [editingIsNew, setEditingIsNew] = useState(false)
@@ -3079,6 +3080,19 @@ export default function AdminPanel({
           <button
             onClick={() => {
               closeForm()
+              setActiveTab("accounts")
+            }}
+            className={`px-4 py-1.5 rounded-full text-xs font-bold transition ${
+              activeTab === "accounts"
+                ? "bg-[#D4AF37] text-[#2C1810]"
+                : "text-[#8a7561]"
+            }`}
+          >
+            💰 الحسابات
+          </button>
+          <button
+            onClick={() => {
+              closeForm()
               setActiveTab("settings")
             }}
             className={`px-4 py-1.5 rounded-full text-xs font-bold transition ${
@@ -3099,6 +3113,8 @@ export default function AdminPanel({
       </div>
 
       <div className="max-w-5xl mx-auto px-5 py-8 space-y-6">
+        {activeTab === "accounts" && !editing && !creating && <AccountsPanel />}
+
         {activeTab === "settings" && (
           <>
             <MediaCleanup />

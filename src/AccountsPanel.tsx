@@ -1,0 +1,121 @@
+import { useEffect, useState } from "react"
+import { supabase } from "./backend"
+
+type Entry = { id: number; kind: "canva" | "website" | "custom"; amount: number; created_at: string }
+
+const PEOPLE = ["فاطمة", "عبدالله"]
+const KIND_LABEL: Record<Entry["kind"], string> = { canva: "كانفا", website: "ويب سايت", custom: "مخصص" }
+const money = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(2)} ريال`
+
+// الحسابات: كل ضغطة تسجّل مبلغ ويتقسم نصين بين فاطمة وعبدالله.
+export default function AccountsPanel() {
+  const [rows, setRows] = useState<Entry[] | null>(null)
+  const [custom, setCustom] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState("")
+
+  const load = async () => {
+    const { data, error } = await supabase
+      .from("accounts_ledger")
+      .select("id,kind,amount,created_at")
+      .order("created_at", { ascending: false })
+    if (error) return setErr("تعذّر تحميل الحسابات: " + error.message)
+    setRows((data || []).map((r: any) => ({ ...r, amount: Number(r.amount) })))
+  }
+  useEffect(() => {
+    load()
+  }, [])
+
+  const add = async (kind: Entry["kind"], amount: number) => {
+    if (!(amount > 0)) return setErr("اكتبي مبلغ صحيح")
+    setBusy(true)
+    setErr("")
+    const { error } = await supabase.from("accounts_ledger").insert({ kind, amount })
+    setBusy(false)
+    if (error) return setErr("تعذّر الحفظ: " + error.message)
+    await load()
+  }
+
+  const remove = async (e: Entry) => {
+    if (!window.confirm(`حذف عملية ${KIND_LABEL[e.kind]} (${money(e.amount)})؟`)) return
+    const { error } = await supabase.from("accounts_ledger").delete().eq("id", e.id)
+    if (error) return setErr("تعذّر الحذف: " + error.message)
+    await load()
+  }
+
+  const total = (rows || []).reduce((a, r) => a + r.amount, 0)
+  const share = Math.round((total / PEOPLE.length) * 100) / 100
+  const btn = "px-6 py-3 rounded-2xl font-bold text-white disabled:opacity-50"
+
+  return (
+    <div className="max-w-2xl mx-auto" dir="rtl">
+      <h2 className="text-xl font-bold mb-4" style={{ fontFamily: "Amiri, serif" }}>الحسابات</h2>
+
+      <div className="rounded-2xl border border-[#e5d9c3] bg-white p-5 flex flex-col gap-4">
+        <div className="flex flex-wrap gap-3">
+          <button disabled={busy} onClick={() => add("canva", 40)} className={btn} style={{ background: "#7D2AE8" }}>
+            كانفا — 40 ريال
+          </button>
+          <button disabled={busy} onClick={() => add("website", 60)} className={btn} style={{ background: "#2A6F97" }}>
+            ويب سايت — 60 ريال
+          </button>
+        </div>
+        <form
+          className="flex flex-wrap items-center gap-3"
+          onSubmit={(e) => {
+            e.preventDefault()
+            const v = Number(custom)
+            add("custom", v).then(() => setCustom(""))
+          }}
+        >
+          <input
+            type="number"
+            inputMode="decimal"
+            min={0}
+            step="any"
+            value={custom}
+            onChange={(e) => setCustom(e.target.value)}
+            placeholder="مبلغ مخصص"
+            className="w-40 rounded-xl border border-[#e5d9c3] px-4 py-3"
+          />
+          <button disabled={busy || !custom} type="submit" className={btn} style={{ background: "#B8862F" }}>
+            + مخصص
+          </button>
+        </form>
+        {err && <p className="text-sm text-red-600 font-bold">{err}</p>}
+      </div>
+
+      <div className="mt-5 grid grid-cols-2 gap-4">
+        {PEOPLE.map((name) => (
+          <div key={name} className="rounded-2xl border border-[#D4AF37] bg-[#fbf6ea] p-5 text-center">
+            <p className="text-sm text-[#8a7561]">🐷 حصالة</p>
+            <p className="text-lg font-bold">{name}</p>
+            <p className="text-2xl font-bold mt-2" style={{ color: "#8a5f14" }}>
+              {rows ? money(share) : "..."}
+            </p>
+          </div>
+        ))}
+      </div>
+      <p className="text-center text-sm text-[#8a7561] mt-3">المجموع الكلي: {rows ? money(total) : "..."}</p>
+
+      <h3 className="font-bold mt-6 mb-2">السجل</h3>
+      <ul className="rounded-2xl border border-[#e5d9c3] bg-white divide-y">
+        {rows?.map((r) => (
+          <li key={r.id} className="p-3 flex items-center justify-between gap-3 text-sm">
+            <span>
+              <b>{KIND_LABEL[r.kind]}</b> — {money(r.amount)}
+              <span className="text-[#8a7561]"> (لكل واحد {money(r.amount / PEOPLE.length)})</span>
+              <span className="block text-xs text-[#8a7561]">
+                {new Date(r.created_at).toLocaleString("ar", { dateStyle: "medium", timeStyle: "short" })}
+              </span>
+            </span>
+            <button onClick={() => remove(r)} className="text-xs text-red-600 border border-red-200 rounded-full px-3 py-1">
+              حذف
+            </button>
+          </li>
+        ))}
+        {rows?.length === 0 && <li className="p-4 text-center text-[#8a7561]">ما أكو عمليات بعد</li>}
+      </ul>
+    </div>
+  )
+}
