@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, type RefObject, type ReactNode } from "react"
+import { useState, useEffect, useRef, useContext, type RefObject, type ReactNode } from "react"
 import { Invitation, TextStyle, CustomFont } from "./types"
 import { submitRSVP, uploadMedia } from "./backend"
 import Reveal from "./Reveal"
@@ -14,6 +14,7 @@ import {
   EditableLinkBackground,
   EditPanel,
   DuplicableSection,
+  IdPrefixContext,
   VideoGateContext,
   BackgroundsMenu,
   TransitionsMenu,
@@ -326,7 +327,7 @@ function DoorTextReveal(props: {
 
 function DoorTextRevealInner({
   doorRemoved,
-  minHeight,
+  minHeight: minHeightProp,
   children,
 }: {
   doorRemoved: boolean
@@ -334,6 +335,12 @@ function DoorTextRevealInner({
   children: ReactNode
 }) {
   const { styles } = useEditMode()
+  // لو غيّرتي ارتفاع القسم الأول من التصميم المباشر (bg-hero-section) نستخدمه
+  const heroVh = styles["bg-hero-section"]?.sectionHeight
+  const minHeight =
+    heroVh && typeof window !== "undefined"
+      ? Math.round((window.innerHeight * heroVh) / 100)
+      : minHeightProp
   const st = styles[DOOR_TEXT_TRANSITION_ID] || {}
   const duration = st.duration ?? 1000
   const easing = st.easing || "ease"
@@ -477,13 +484,14 @@ function ScheduleTrack({
   // من لوحة التصميم المباشر. نقرأها من نفس التخزين اللي تقرأ منه
   // EditableBackground حتى تبقى متزامنة تلقائياً بدون أي إعداد إضافي.
   const { styles } = useEditMode()
-  const sectionBg = styles["bg-venue-section"]?.bgColor || "#4E1019"
+  const idPre = useContext(IdPrefixContext)
+  const sectionBg = styles[idPre + "bg-venue-section"]?.bgColor || "#4E1019"
   // لون الوردة المتحركة — نقرأه هنا (مو بس جوّا EditableText) حتى نقدر
   // نستخدمه بتوهج الظل (drop-shadow) لحظة تحريكها بنفس اللون المختار.
-  const flowerColor = styles["schedule-flower-icon"]?.color || "#D4AF37"
+  const flowerColor = styles[idPre + "schedule-flower-icon"]?.color || "#D4AF37"
   // لون الخط الرفيع الواصل بين النقاط — قابل للتغيير من قائمة "الخلفيات"
   // بالتصميم المباشر (معرّفه bg-schedule-line)، بنفس آلية لون خلفية القسم.
-  const lineColor = styles["bg-schedule-line"]?.bgColor || "#D4AF37"
+  const lineColor = styles[idPre + "bg-schedule-line"]?.bgColor || "#D4AF37"
 
   useEffect(() => {
     const container = containerRef.current
@@ -912,7 +920,8 @@ function WisalTemplateView({
           {/* القسم الأول مع الخلفية والزهور — إما صورة أو مقطع فيديو
               (لو المستخدم ما اختار وحدة منهم، نرجع للافتراضي: صورة + فيديو
               خفيف فوقها، بنفس الشكل الأصلي) */}
-          <section
+          <EditableBackground
+            id="bg-hero-section"
             className="relative min-h-dvh w-full flex flex-col justify-between overflow-hidden text-[#FDFBF7] animate-[fadeInUp_1s] bg-cover bg-center"
             style={{
               minHeight: fullH,
@@ -985,7 +994,7 @@ function WisalTemplateView({
                 </span>
               </div>
             </DoorTextReveal>
-          </section>
+          </EditableBackground>
 
           {/* الأقسام السفلية (مكبرة بنسبة 20%) */}
           <div className="w-full bg-[#FAF7F2] text-[#3D312A] relative z-20">
@@ -1127,6 +1136,7 @@ function WisalTemplateView({
 </DuplicableSection>
 
             {/* قسم برنامج الحفل — خلفية حمراء (قابلة للتلوين من التصميم المباشر) */}
+<DuplicableSection sectionKey="venue">
             <EditableBackground
               id="bg-venue-section"
               className="py-20 px-6 flex flex-col items-center text-[#F5EBE0] border-t-2 border-[var(--gold)]"
@@ -1150,6 +1160,7 @@ function WisalTemplateView({
                 </Reveal>
               )}
             </EditableBackground>
+</DuplicableSection>
 
             {/* قسم مكان الحفل — منفصل عن قسم البرنامج، خلفية حمراء مستقلة
                 قابلة للتلوين/الإخفاء لحالها من التصميم المباشر (معرّفها
@@ -1185,6 +1196,7 @@ function WisalTemplateView({
 </DuplicableSection>
 
             {/* قسم تأكيد الحضور — يرجع كريمي مع خط ذهبي فاصل (قابلة للتلوين من التصميم المباشر) */}
+<DuplicableSection sectionKey="rsvp">
             <EditableBackground
               id="bg-rsvp-section"
               className="py-20 px-6 flex flex-col items-center border-t-2 border-[var(--gold)]"
@@ -1370,6 +1382,7 @@ function WisalTemplateView({
               </EditableBackground>
               </Reveal>
             </EditableBackground>
+</DuplicableSection>
           </div>
         </div>
       </div>
@@ -1458,6 +1471,7 @@ function WisalTemplateView({
           { id: "bg-hero-glow", label: "نسبة توهج الضوء الذهبي بالقسم الأول" },
           { id: "bg-open-flash", label: "✨ لمعة فتح الدعوة (لون / إيقاف)" },
           { id: "bg-schedule-title-flowers", label: "الوردتان بجانب عنوان برنامج الحفل" },
+          { id: "bg-hero-section", label: "القسم الأول (الغلاف) — الحجم والخلفية" },
           { id: "bg-verse-section", label: "خلفية قسم الآية وبطاقة الدعوة" },
           { id: "bg-countdown-section", label: "خلفية قسم العداد التنازلي (باقي على فرحنا)" },
           { id: "bg-venue-section", label: "خلفية قسم برنامج الحفل" },
@@ -1961,7 +1975,8 @@ function WisalTemplateTwoView({
           {/* القسم الأول مع الخلفية والزهور — إما صورة أو مقطع فيديو
               (لو المستخدم ما اختار وحدة منهم، نرجع للافتراضي: صورة + فيديو
               خفيف فوقها، بنفس الشكل الأصلي) */}
-          <section
+          <EditableBackground
+            id="bg-hero-section"
             className="relative min-h-dvh w-full flex flex-col justify-between overflow-hidden text-[#FDFBF7] animate-[fadeInUp_1s] bg-cover bg-center"
             style={{
               minHeight: fullH,
@@ -2034,7 +2049,7 @@ function WisalTemplateTwoView({
                 </span>
               </div>
             </DoorTextReveal>
-          </section>
+          </EditableBackground>
 
           {/* الأقسام السفلية (مكبرة بنسبة 20%) */}
           <div className="w-full bg-[#FAF7F2] text-[#3D312A] relative z-20">
@@ -2176,6 +2191,7 @@ function WisalTemplateTwoView({
 </DuplicableSection>
 
             {/* قسم برنامج الحفل — خلفية حمراء (قابلة للتلوين من التصميم المباشر) */}
+<DuplicableSection sectionKey="venue">
             <EditableBackground
               id="bg-venue-section"
               className="py-20 px-6 flex flex-col items-center text-[#F5EBE0] border-t-2 border-[var(--gold)]"
@@ -2199,6 +2215,7 @@ function WisalTemplateTwoView({
                 </Reveal>
               )}
             </EditableBackground>
+</DuplicableSection>
 
             {/* قسم مكان الحفل — منفصل عن قسم البرنامج، خلفية حمراء مستقلة
                 قابلة للتلوين/الإخفاء لحالها من التصميم المباشر (معرّفها
@@ -2234,6 +2251,7 @@ function WisalTemplateTwoView({
 </DuplicableSection>
 
             {/* قسم تأكيد الحضور — يرجع كريمي مع خط ذهبي فاصل (قابلة للتلوين من التصميم المباشر) */}
+<DuplicableSection sectionKey="rsvp">
             <EditableBackground
               id="bg-rsvp-section"
               className="py-20 px-6 flex flex-col items-center border-t-2 border-[var(--gold)]"
@@ -2419,6 +2437,7 @@ function WisalTemplateTwoView({
               </EditableBackground>
               </Reveal>
             </EditableBackground>
+</DuplicableSection>
           </div>
         </div>
       </div>
@@ -2544,6 +2563,7 @@ function WisalTemplateTwoView({
           { id: "bg-open-flash", label: "✨ لمعة فتح الدعوة (لون / إيقاف)" },
           { id: "bg-knock-ripple", label: "⭕ دائرة الدق قبل دخول الدعوة (لون / إيقاف)" },
           { id: "bg-schedule-title-flowers", label: "الوردتان بجانب عنوان برنامج الحفل" },
+          { id: "bg-hero-section", label: "القسم الأول (الغلاف) — الحجم والخلفية" },
           { id: "bg-verse-section", label: "خلفية قسم الآية وبطاقة الدعوة" },
           { id: "bg-countdown-section", label: "خلفية قسم العداد التنازلي (باقي على فرحنا)" },
           { id: "bg-venue-section", label: "خلفية قسم برنامج الحفل" },
@@ -3050,7 +3070,8 @@ function WisalTemplateThreeView({
           {/* القسم الأول مع الخلفية والزهور — إما صورة أو مقطع فيديو
               (لو المستخدم ما اختار وحدة منهم، نرجع للافتراضي: صورة + فيديو
               خفيف فوقها، بنفس الشكل الأصلي) */}
-          <section
+          <EditableBackground
+            id="bg-hero-section"
             className="relative min-h-dvh w-full flex flex-col justify-between overflow-hidden text-[#FDFBF7] animate-[fadeInUp_1s] bg-cover bg-center"
             style={{
               minHeight: fullH,
@@ -3123,7 +3144,7 @@ function WisalTemplateThreeView({
                 </span>
               </div>
             </DoorTextReveal>
-          </section>
+          </EditableBackground>
 
           {/* الأقسام السفلية (مكبرة بنسبة 20%) */}
           <div className="w-full bg-[#FAF7F2] text-[#3D312A] relative z-20">
@@ -3265,6 +3286,7 @@ function WisalTemplateThreeView({
 </DuplicableSection>
 
             {/* قسم برنامج الحفل — خلفية حمراء (قابلة للتلوين من التصميم المباشر) */}
+<DuplicableSection sectionKey="venue">
             <EditableBackground
               id="bg-venue-section"
               className="py-20 px-6 flex flex-col items-center text-[#F5EBE0] border-t-2 border-[var(--gold)]"
@@ -3288,6 +3310,7 @@ function WisalTemplateThreeView({
                 </Reveal>
               )}
             </EditableBackground>
+</DuplicableSection>
 
             {/* قسم مكان الحفل — منفصل عن قسم البرنامج، خلفية حمراء مستقلة
                 قابلة للتلوين/الإخفاء لحالها من التصميم المباشر (معرّفها
@@ -3323,6 +3346,7 @@ function WisalTemplateThreeView({
 </DuplicableSection>
 
             {/* قسم تأكيد الحضور — يرجع كريمي مع خط ذهبي فاصل (قابلة للتلوين من التصميم المباشر) */}
+<DuplicableSection sectionKey="rsvp">
             <EditableBackground
               id="bg-rsvp-section"
               className="py-20 px-6 flex flex-col items-center border-t-2 border-[var(--gold)]"
@@ -3508,6 +3532,7 @@ function WisalTemplateThreeView({
               </EditableBackground>
               </Reveal>
             </EditableBackground>
+</DuplicableSection>
           </div>
         </div>
       </div>
@@ -3633,6 +3658,7 @@ function WisalTemplateThreeView({
           { id: "bg-open-flash", label: "✨ لمعة فتح الدعوة (لون / إيقاف)" },
           { id: "bg-knock-ripple", label: "⭕ دائرة الدق قبل دخول الدعوة (لون / إيقاف)" },
           { id: "bg-schedule-title-flowers", label: "الوردتان بجانب عنوان برنامج الحفل" },
+          { id: "bg-hero-section", label: "القسم الأول (الغلاف) — الحجم والخلفية" },
           { id: "bg-verse-section", label: "خلفية قسم الآية وبطاقة الدعوة" },
           { id: "bg-countdown-section", label: "خلفية قسم العداد التنازلي (باقي على فرحنا)" },
           { id: "bg-venue-section", label: "خلفية قسم برنامج الحفل" },
