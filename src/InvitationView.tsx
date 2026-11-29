@@ -1262,8 +1262,8 @@ function WisalTemplateView({
                       <label className="block text-sm text-[#8C7A6B] mb-2 font-medium">
                         <EditableText id="rsvp-attend-label">هل ستحضر؟</EditableText>
                       </label>
-                      <div className="grid grid-cols-3 gap-3">
-                        {["نعم", "لا", "ربما"].map((opt) => {
+                      <div className="grid grid-cols-2 gap-3">
+                        {["نعم", "لا"].map((opt) => {
                           const isActive = attendance === opt
                           return (
                             <EditableButton
@@ -2317,8 +2317,8 @@ function WisalTemplateTwoView({
                       <label className="block text-sm text-[#8C7A6B] mb-2 font-medium">
                         <EditableText id="rsvp-attend-label">هل ستحضر؟</EditableText>
                       </label>
-                      <div className="grid grid-cols-3 gap-3">
-                        {["نعم", "لا", "ربما"].map((opt) => {
+                      <div className="grid grid-cols-2 gap-3">
+                        {["نعم", "لا"].map((opt) => {
                           const isActive = attendance === opt
                           return (
                             <EditableButton
@@ -3412,8 +3412,8 @@ function WisalTemplateThreeView({
                       <label className="block text-sm text-[#8C7A6B] mb-2 font-medium">
                         <EditableText id="rsvp-attend-label">هل ستحضر؟</EditableText>
                       </label>
-                      <div className="grid grid-cols-3 gap-3">
-                        {["نعم", "لا", "ربما"].map((opt) => {
+                      <div className="grid grid-cols-2 gap-3">
+                        {["نعم", "لا"].map((opt) => {
                           const isActive = attendance === opt
                           return (
                             <EditableButton

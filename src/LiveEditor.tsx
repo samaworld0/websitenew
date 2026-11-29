@@ -1260,6 +1260,7 @@ export function EditableBackground({
 // ---------------------------------------------------------------------------
 
 export function EditPanel() {
+  const textAreaRef = useRef<HTMLTextAreaElement | null>(null)
   const {
     editable,
     selectedId,
@@ -1584,11 +1585,37 @@ export function EditPanel() {
           <div style={row}>
             <label style={label}>النص</label>
             <textarea
+              ref={textAreaRef}
               style={{ ...input, minHeight: 60, resize: "vertical" }}
               value={st.text ?? ""}
               placeholder="(النص الأصلي)"
               onChange={(e) => updateStyle(selectedId, { text: e.target.value || undefined })}
             />
+            {/* أرقام عربية جاهزة: اضغطي رقم يدخل بمكان المؤشر داخل النص */}
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 6, direction: "rtl" }}>
+              {["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩", "٪", "،", ":", "/"].map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  title={`إدخال ${d}`}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    const ta = textAreaRef.current
+                    const cur = st.text ?? ""
+                    const a = ta?.selectionStart ?? cur.length
+                    const b = ta?.selectionEnd ?? cur.length
+                    updateStyle(selectedId, { text: cur.slice(0, a) + d + cur.slice(b) })
+                    setTimeout(() => {
+                      ta?.focus()
+                      ta?.setSelectionRange(a + d.length, a + d.length)
+                    }, 0)
+                  }}
+                  style={{ ...btn, minWidth: 30, padding: "4px 0", fontSize: 15 }}
+                >
+                  {d}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div style={row}>
