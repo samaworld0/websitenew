@@ -75,6 +75,9 @@ export default function AccountsPanel() {
           <button disabled={busy} onClick={() => add("website", 60)} className={btn} style={{ background: "#2A6F97" }}>
             ويب سايت — 60 ريال
           </button>
+          <button disabled={busy} onClick={() => add("website", 55)} className={btn} style={{ background: "#3B8C6E" }}>
+            ويب سايت — 55 ريال
+          </button>
         </div>
         <form
           className="flex flex-wrap items-center gap-3"
