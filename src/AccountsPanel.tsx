@@ -18,6 +18,7 @@ export default function AccountsPanel() {
     const { data, error } = await supabase
       .from("accounts_ledger")
       .select("id,kind,amount,created_at")
+      .is("reset_at", null)
       .order("created_at", { ascending: false })
     if (error) return setErr("تعذّر تحميل الحسابات: " + error.message)
     setRows((data || []).map((r: any) => ({ ...r, amount: Number(r.amount) })))
@@ -40,6 +41,21 @@ export default function AccountsPanel() {
     if (!window.confirm(`حذف عملية ${KIND_LABEL[e.kind]} (${money(e.amount)})؟`)) return
     const { error } = await supabase.from("accounts_ledger").delete().eq("id", e.id)
     if (error) return setErr("تعذّر الحذف: " + error.message)
+    await load()
+  }
+
+  // تصفير كامل: ما نحذف السجل فعلياً، نعلّمه "مُصفَّر" فيختفي ويصير الرصيد صفر
+  // (يبقى محفوظ بقاعدة البيانات لو احتجتيه).
+  const resetAll = async () => {
+    if (!rows?.length) return
+    if (!window.confirm(`تصفير الحسابات بالكامل؟ (${rows.length} عملية، المجموع ${money(total)}). يرجع رصيد فاطمة وعبدالله صفر.`)) return
+    setBusy(true)
+    const { error } = await supabase
+      .from("accounts_ledger")
+      .update({ reset_at: new Date().toISOString() })
+      .is("reset_at", null)
+    setBusy(false)
+    if (error) return setErr("تعذّر التصفير: " + error.message)
     await load()
   }
 
@@ -97,6 +113,15 @@ export default function AccountsPanel() {
         ))}
       </div>
       <p className="text-center text-sm text-[#8a7561] mt-3">المجموع الكلي: {rows ? money(total) : "..."}</p>
+      <div className="text-center mt-3">
+        <button
+          disabled={busy || !rows?.length}
+          onClick={resetAll}
+          className="px-5 py-2 rounded-full text-sm font-bold border border-red-300 text-red-600 disabled:opacity-40"
+        >
+          🔄 تصفير الحسابات بالكامل
+        </button>
+      </div>
 
       <h3 className="font-bold mt-6 mb-2">السجل</h3>
       <ul className="rounded-2xl border border-[#e5d9c3] bg-white divide-y">
