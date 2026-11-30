@@ -5,7 +5,7 @@ import type { Invitation } from "./types"
 type Row = { url: string; size: number; titles: string[]; state: string; busy: boolean }
 type Rec = { id: number; old_url: string; new_url: string; old_size: number | null; new_size: number | null; titles: string | null; created_at: string }
 
-const MIN = 3 * 1048576
+const MIN = 6 * 1048576
 const mb = (n: number) => (n / 1048576).toFixed(1)
 
 // أداة: تفحص فيديوهات الدعوات الثقيلة، وبضغطة وحدة تنزّل الفيديو، تضغطه
@@ -47,7 +47,7 @@ export default function VideoCompressor() {
     out.sort((a, b) => b.size - a.size)
     setRows(out)
     setBusy(false)
-    if (!out.length) setMsg("ما فيه فيديوهات ثقيلة (أكبر من 3 MB) 👌")
+    if (!out.length) setMsg("ما فيه فيديوهات ثقيلة (أكبر من 6 MB) 👌")
   }
 
   const run = async (row: Row) => {
@@ -142,7 +142,7 @@ export default function VideoCompressor() {
           ضغط الفيديوهات الثقيلة
         </h3>
         <p className="text-sm text-[#8a7561] mt-1">
-          تفحص فيديوهات الدعوات الأكبر من 3 MB، وبضغطة وحدة تضغط الفيديو وتستبدله بالدعوة تلقائياً. الملف
+          تفحص فيديوهات الدعوات الأكبر من 6 MB، وبضغطة وحدة تضغط الفيديو لحدود 5–6 MB مع الحفاظ على الدقة وتستبدله بالدعوة تلقائياً. الملف
           القديم يبقى بالمخزن وتحذفينه بعدين من «تنظيف الملفات». لا تغلقين الصفحة أثناء الضغط.
         </p>
       </div>
