@@ -1,8 +1,8 @@
 import { useState } from "react"
-import { loadInvitations, saveInvitationMerged, uploadMedia } from "./backend"
+import { loadInvitations, saveInvitationMerged, supabase, uploadMedia } from "./backend"
 import type { Invitation } from "./types"
 
-type Row = { url: string; size: number; titles: string[]; state: string; busy: boolean }
+type Row = { url: string; size: number; titles: string[]; state: string; busy: boolean; orig?: { id: number; old_url: string } }
 
 const MIN = 3 * 1048576
 const mb = (n: number) => (n / 1048576).toFixed(1)
@@ -32,12 +32,16 @@ export default function VideoCompressor() {
       for (const u of new Set(found)) map.set(u, [...(map.get(u) || []), inv.title || String(inv.id)])
     }
     const out: Row[] = []
+    const { data: recs } = await supabase.from("video_replacements").select("id,old_url,new_url").order("id", { ascending: false })
+    const origOf = new Map<string, { id: number; old_url: string }>()
+    for (const r of recs || []) if (!origOf.has(r.new_url)) origOf.set(r.new_url, { id: r.id, old_url: r.old_url })
     await Promise.all(
       [...map.entries()].map(async ([url, titles]) => {
         try {
           const r = await fetch(url, { method: "HEAD" })
           const size = Number(r.headers.get("content-length") || 0)
-          if (size >= MIN) out.push({ url, size, titles, state: "", busy: false })
+          const orig = origOf.get(url)
+          if (size >= MIN || orig) out.push({ url, size, titles, state: "", busy: false, orig })
         } catch {
           /* تجاهل */
         }
@@ -79,10 +83,40 @@ export default function VideoCompressor() {
         if ((r as any)?.success === false) throw new Error("فشل حفظ دعوة: " + (inv.title || inv.id))
         n++
       }
+      await supabase.from("video_replacements").insert({
+        old_url: row.url,
+        new_url: up.url,
+        old_size: row.size,
+        new_size: small.size,
+      })
       patch(row.url, {
         busy: false,
-        state: `✅ تم: ${mb(row.size)} → ${mb(small.size)} MB واستُبدل بـ ${n} دعوة`,
+        state: `✅ تم (اضغطي «فحص» لتحديث القائمة): ${mb(row.size)} → ${mb(small.size)} MB واستُبدل بـ ${n} دعوة`,
       })
+    } catch (e: any) {
+      patch(row.url, { busy: false, state: "⚠️ " + (e?.message || "خطأ") })
+    }
+  }
+
+  const restore = async (row: Row) => {
+    if (!row.orig) return
+    patch(row.url, { busy: true, state: "جارٍ التحقق من الأصلي..." })
+    try {
+      const head = await fetch(row.orig.old_url, { method: "HEAD" })
+      if (!head.ok) throw new Error("الملف الأصلي ما عاد موجود بالمخزن — إذا كان بالسلة استرجعيه من «تنظيف الملفات» أول")
+      const fresh = await loadInvitations()
+      if (!fresh) throw new Error("تعذّر تحميل الدعوات")
+      let n = 0
+      for (const inv of fresh) {
+        const s = JSON.stringify(inv)
+        if (!s.includes(row.url)) continue
+        const next = JSON.parse(s.split(row.url).join(row.orig.old_url)) as Invitation
+        const r = await saveInvitationMerged(inv, next)
+        if ((r as any)?.success === false) throw new Error("فشل حفظ دعوة: " + (inv.title || inv.id))
+        n++
+      }
+      await supabase.from("video_replacements").delete().eq("id", row.orig.id)
+      patch(row.url, { busy: false, orig: undefined, state: `↩ رجع الأصلي بـ ${n} دعوة (اضغطي «فحص» لتحديث القائمة)` })
     } catch (e: any) {
       patch(row.url, { busy: false, state: "⚠️ " + (e?.message || "خطأ") })
     }
@@ -124,6 +158,14 @@ export default function VideoCompressor() {
             className="px-4 py-2 rounded-full text-sm font-bold text-white bg-[#1a7f4b] disabled:opacity-40"
           >
             ضغط واستبدال
+          </button>
+          <button
+            onClick={() => restore(r)}
+            disabled={r.busy || !r.orig}
+            title={r.orig ? "" : "ما فيه نسخة أصلية محفوظة لهذا الفيديو"}
+            className="px-4 py-2 rounded-full text-sm font-bold border border-[#2C1810] text-[#2C1810] disabled:opacity-30"
+          >
+            ↩ استرجاع الأصلي
           </button>
         </div>
       ))}
