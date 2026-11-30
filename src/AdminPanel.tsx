@@ -1700,6 +1700,32 @@ function InvitationForm({
           )}
         </div>
 
+        <label className="sm:col-span-2 flex flex-col gap-1.5 text-sm">
+          <span className="font-bold text-[#2C1810]">عنوان معاينة الرابط (العنوان الأزرق عند إرسال الدعوة)</span>
+          <input
+            type="text"
+            maxLength={80}
+            placeholder="مثال: يسعدنا حضوركم"
+            className="rounded-lg border border-[#e5d9c3] px-3 py-2"
+            value={(inv.textStyles as any)?.["share-title"]?.text || ""}
+            onChange={(e) =>
+              setInv((prev) => {
+                const prevStyles: any = prev.textStyles || {}
+                return {
+                  ...prev,
+                  textStyles: {
+                    ...prevStyles,
+                    "share-title": { ...(prevStyles["share-title"] || {}), text: e.target.value || undefined },
+                  },
+                }
+              })
+            }
+          />
+          <span className="text-[#8a7561]">
+            يظهر كعنوان لما ترسلين الرابط بواتساب وغيره، ومستقل عن اسم الدعوة بالموقع. لو تركتيه فاضي يطلع العنوان الافتراضي.
+          </span>
+        </label>
+
         <label className="sm:col-span-2 flex items-start gap-3 rounded-lg px-4 py-3 cursor-pointer border border-[#e5d9c3]">
           <input
             type="checkbox"

@@ -93,7 +93,8 @@ export default async function handler(req: any, res: any) {
         const rows: any = await r.json()
         const inv = Array.isArray(rows) ? rows[0] : null
         if (inv) {
-          title = inv.groom && inv.bride ? `دعوة زفاف ${inv.groom} & ${inv.bride}` : inv.title || SITE_NAME
+          const custom = String(inv.textStyles?.["share-title"]?.text || "").trim().slice(0, 80)
+          title = custom || (inv.groom && inv.bride ? `دعوة زفاف ${inv.groom} & ${inv.bride}` : inv.title || SITE_NAME)
           description =
             [inv.dateGreg, inv.venue].filter(Boolean).join(" • ") || inv.subtitle || "أنت مدعو لحضور مناسبتنا"
           image =
