@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { supabase } from "./backend"
 
-type Entry = { id: number; kind: "canva" | "website" | "custom"; amount: number; created_at: string }
+type Entry = { id: number; kind: "canva" | "website" | "custom"; amount: number; created_at: string; customer?: string | null }
 
 const PEOPLE = ["فاطمة", "عبدالله"]
 const KIND_LABEL: Record<Entry["kind"], string> = { canva: "كانفا", website: "ويب سايت", custom: "مخصص" }
@@ -11,13 +11,14 @@ const money = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(2)} ريال
 export default function AccountsPanel() {
   const [rows, setRows] = useState<Entry[] | null>(null)
   const [custom, setCustom] = useState("")
+  const [customer, setCustomer] = useState("")
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState("")
 
   const load = async () => {
     const { data, error } = await supabase
       .from("accounts_ledger")
-      .select("id,kind,amount,created_at")
+      .select("id,kind,amount,created_at,customer")
       .is("reset_at", null)
       .order("created_at", { ascending: false })
     if (error) return setErr("تعذّر تحميل الحسابات: " + error.message)
@@ -27,18 +28,23 @@ export default function AccountsPanel() {
     load()
   }, [])
 
-  const add = async (kind: Entry["kind"], amount: number) => {
-    if (!(amount > 0)) return setErr("اكتبي مبلغ صحيح")
+  const add = async (kind: Entry["kind"], amount: number): Promise<boolean> => {
+    if (!customer.trim()) return setErr("اكتبي اسم صاحب الطلب أول"), false
+    if (!(amount > 0)) return setErr("اكتبي مبلغ صحيح"), false
     setBusy(true)
     setErr("")
-    const { error } = await supabase.from("accounts_ledger").insert({ kind, amount })
+    const { error } = await supabase
+      .from("accounts_ledger")
+      .insert({ kind, amount, customer: customer.trim().slice(0, 80) })
     setBusy(false)
-    if (error) return setErr("تعذّر الحفظ: " + error.message)
+    if (error) return setErr("تعذّر الحفظ: " + error.message), false
+    setCustomer("")
     await load()
+    return true
   }
 
   const remove = async (e: Entry) => {
-    if (!window.confirm(`حذف عملية ${KIND_LABEL[e.kind]} (${money(e.amount)})؟`)) return
+    if (!window.confirm(`حذف عملية ${e.customer ? e.customer + " — " : ""}${KIND_LABEL[e.kind]} (${money(e.amount)})؟`)) return
     const { error } = await supabase.from("accounts_ledger").delete().eq("id", e.id)
     if (error) return setErr("تعذّر الحذف: " + error.message)
     await load()
@@ -68,6 +74,14 @@ export default function AccountsPanel() {
       <h2 className="text-xl font-bold mb-4" style={{ fontFamily: "Amiri, serif" }}>الحسابات</h2>
 
       <div className="rounded-2xl border border-[#e5d9c3] bg-white p-5 flex flex-col gap-4">
+        <input
+          type="text"
+          value={customer}
+          onChange={(e) => setCustomer(e.target.value)}
+          maxLength={80}
+          placeholder="اسم صاحب الطلب"
+          className="w-full rounded-xl border border-[#e5d9c3] px-4 py-3"
+        />
         <div className="flex flex-wrap gap-3">
           <button disabled={busy} onClick={() => add("canva", 40)} className={btn} style={{ background: "#7D2AE8" }}>
             كانفا — 40 ريال
@@ -84,7 +98,7 @@ export default function AccountsPanel() {
           onSubmit={(e) => {
             e.preventDefault()
             const v = Number(custom)
-            add("custom", v).then(() => setCustom(""))
+            add("custom", v).then((ok) => ok && setCustom(""))
           }}
         >
           <input
@@ -131,6 +145,7 @@ export default function AccountsPanel() {
         {rows?.map((r) => (
           <li key={r.id} className="p-3 flex items-center justify-between gap-3 text-sm">
             <span>
+              {r.customer && <b className="block text-base">{r.customer}</b>}
               <b>{KIND_LABEL[r.kind]}</b> — {money(r.amount)}
               <span className="text-[#8a7561]"> (لكل واحد {money(r.amount / PEOPLE.length)})</span>
               <span className="block text-xs text-[#8a7561]">
