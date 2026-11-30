@@ -1,8 +1,9 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { loadInvitations, saveInvitationMerged, supabase, uploadMedia } from "./backend"
 import type { Invitation } from "./types"
 
-type Row = { url: string; size: number; titles: string[]; state: string; busy: boolean; orig?: { id: number; old_url: string } }
+type Row = { url: string; size: number; titles: string[]; state: string; busy: boolean }
+type Rec = { id: number; old_url: string; new_url: string; old_size: number | null; new_size: number | null; titles: string | null; created_at: string }
 
 const MIN = 3 * 1048576
 const mb = (n: number) => (n / 1048576).toFixed(1)
@@ -32,16 +33,12 @@ export default function VideoCompressor() {
       for (const u of new Set(found)) map.set(u, [...(map.get(u) || []), inv.title || String(inv.id)])
     }
     const out: Row[] = []
-    const { data: recs } = await supabase.from("video_replacements").select("id,old_url,new_url").order("id", { ascending: false })
-    const origOf = new Map<string, { id: number; old_url: string }>()
-    for (const r of recs || []) if (!origOf.has(r.new_url)) origOf.set(r.new_url, { id: r.id, old_url: r.old_url })
     await Promise.all(
       [...map.entries()].map(async ([url, titles]) => {
         try {
           const r = await fetch(url, { method: "HEAD" })
           const size = Number(r.headers.get("content-length") || 0)
-          const orig = origOf.get(url)
-          if (size >= MIN || orig) out.push({ url, size, titles, state: "", busy: false, orig })
+          if (size >= MIN) out.push({ url, size, titles, state: "", busy: false })
         } catch {
           /* تجاهل */
         }
@@ -88,38 +85,54 @@ export default function VideoCompressor() {
         new_url: up.url,
         old_size: row.size,
         new_size: small.size,
+        titles: row.titles.join("، "),
       })
+      loadRecs()
       patch(row.url, {
         busy: false,
-        state: `✅ تم (اضغطي «فحص» لتحديث القائمة): ${mb(row.size)} → ${mb(small.size)} MB واستُبدل بـ ${n} دعوة`,
+        state: `✅ تم: ${mb(row.size)} → ${mb(small.size)} MB واستُبدل بـ ${n} دعوة`,
       })
     } catch (e: any) {
       patch(row.url, { busy: false, state: "⚠️ " + (e?.message || "خطأ") })
     }
   }
 
-  const restore = async (row: Row) => {
-    if (!row.orig) return
-    patch(row.url, { busy: true, state: "جارٍ التحقق من الأصلي..." })
+  const [recs, setRecs] = useState<Rec[]>([])
+  const [recMsg, setRecMsg] = useState("")
+  const [recBusy, setRecBusy] = useState<number | null>(null)
+  const loadRecs = async () => {
+    const { data } = await supabase.from("video_replacements").select("*").order("id", { ascending: false })
+    setRecs((data as Rec[]) || [])
+  }
+  useEffect(() => {
+    loadRecs()
+  }, [])
+
+  const restore = async (rec: Rec) => {
+    if (!confirm("ترجيع الفيديو الأصلي (غير المضغوط) للدعوة؟")) return
+    setRecBusy(rec.id)
+    setRecMsg("")
     try {
-      const head = await fetch(row.orig.old_url, { method: "HEAD" })
+      const head = await fetch(rec.old_url, { method: "HEAD" })
       if (!head.ok) throw new Error("الملف الأصلي ما عاد موجود بالمخزن — إذا كان بالسلة استرجعيه من «تنظيف الملفات» أول")
       const fresh = await loadInvitations()
       if (!fresh) throw new Error("تعذّر تحميل الدعوات")
       let n = 0
       for (const inv of fresh) {
         const s = JSON.stringify(inv)
-        if (!s.includes(row.url)) continue
-        const next = JSON.parse(s.split(row.url).join(row.orig.old_url)) as Invitation
+        if (!s.includes(rec.new_url)) continue
+        const next = JSON.parse(s.split(rec.new_url).join(rec.old_url)) as Invitation
         const r = await saveInvitationMerged(inv, next)
         if ((r as any)?.success === false) throw new Error("فشل حفظ دعوة: " + (inv.title || inv.id))
         n++
       }
-      await supabase.from("video_replacements").delete().eq("id", row.orig.id)
-      patch(row.url, { busy: false, orig: undefined, state: `↩ رجع الأصلي بـ ${n} دعوة (اضغطي «فحص» لتحديث القائمة)` })
+      await supabase.from("video_replacements").delete().eq("id", rec.id)
+      setRecMsg(`↩ رجع الفيديو الأصلي بـ ${n} دعوة`)
+      await loadRecs()
     } catch (e: any) {
-      patch(row.url, { busy: false, state: "⚠️ " + (e?.message || "خطأ") })
+      setRecMsg("⚠️ " + (e?.message || "خطأ"))
     }
+    setRecBusy(null)
   }
 
   return (
@@ -159,16 +172,48 @@ export default function VideoCompressor() {
           >
             ضغط واستبدال
           </button>
-          <button
-            onClick={() => restore(r)}
-            disabled={r.busy || !r.orig}
-            title={r.orig ? "" : "ما فيه نسخة أصلية محفوظة لهذا الفيديو"}
-            className="px-4 py-2 rounded-full text-sm font-bold border border-[#2C1810] text-[#2C1810] disabled:opacity-30"
-          >
-            ↩ استرجاع الأصلي
-          </button>
         </div>
       ))}
+      <div className="mt-3 border-t border-[#e5d9c3] pt-4">
+        <h4 className="font-bold text-[#2C1810] mb-2">الفيديوهات اللي انضغطت</h4>
+        {recMsg && <p className="text-sm text-[#8a7561] mb-2">{recMsg}</p>}
+        {recs.length === 0 ? (
+          <p className="text-sm text-[#8a7561]">ما فيه فيديوهات مضغوطة لحد الحين.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm text-right">
+              <thead>
+                <tr className="text-[#8a7561] border-b border-[#e5d9c3]">
+                  <th className="py-2 px-2 font-bold">الدعوة</th>
+                  <th className="py-2 px-2 font-bold">قبل</th>
+                  <th className="py-2 px-2 font-bold">بعد</th>
+                  <th className="py-2 px-2 font-bold">التاريخ</th>
+                  <th className="py-2 px-2"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {recs.map((c) => (
+                  <tr key={c.id} className="border-b border-[#f0e8d8]">
+                    <td className="py-2 px-2 font-bold text-[#2C1810]">{c.titles || "—"}</td>
+                    <td className="py-2 px-2">{c.old_size ? mb(c.old_size) + " MB" : "—"}</td>
+                    <td className="py-2 px-2">{c.new_size ? mb(c.new_size) + " MB" : "—"}</td>
+                    <td className="py-2 px-2 text-xs text-[#8a7561]">{new Date(c.created_at).toLocaleDateString("ar-IQ")}</td>
+                    <td className="py-2 px-2">
+                      <button
+                        onClick={() => restore(c)}
+                        disabled={recBusy === c.id}
+                        className="px-3 py-1.5 rounded-full text-xs font-bold border border-[#2C1810] text-[#2C1810] disabled:opacity-40"
+                      >
+                        ↩ استرجاع الأصلي
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </div>
   )
 }
