@@ -157,6 +157,7 @@ function MediaUploadField({
   fallback?: string
 }) {
   const [uploading, setUploading] = useState(false)
+  const [status, setStatus] = useState("")
   const [error, setError] = useState("")
   const [bucketMissing, setBucketMissing] = useState(false)
   const [mode, setMode] = useState<"upload" | "link">("upload")
@@ -169,7 +170,7 @@ function MediaUploadField({
     setUploading(true)
     setError("")
     setBucketMissing(false)
-    const result = await uploadMedia(file, folder)
+    const result = await uploadMedia(file, folder, setStatus)
     setUploading(false)
     if (!result.success || !result.url) {
       if (result.bucketMissing) {
@@ -318,7 +319,7 @@ function MediaUploadField({
               {uploading ? (
                 <>
                   <span className="animate-spin">⏳</span>
-                  <span>جارٍ الرفع...</span>
+                  <span>{status || "جارٍ الرفع..."}</span>
                 </>
               ) : (
                 <>
@@ -562,6 +563,7 @@ function HeroBackgroundField({
   videoFolder?: string
 }) {
   const [uploading, setUploading] = useState(false)
+  const [status, setStatus] = useState("")
   const [error, setError] = useState("")
   const [bucketMissing, setBucketMissing] = useState(false)
   const [mode, setMode] = useState<"upload" | "link">("upload")
@@ -588,7 +590,7 @@ function HeroBackgroundField({
     setUploading(true)
     setError("")
     setBucketMissing(false)
-    const result = await uploadMedia(file, isVideo ? videoFolder : imageFolder)
+    const result = await uploadMedia(file, isVideo ? videoFolder : imageFolder, setStatus)
     setUploading(false)
     if (!result.success || !result.url) {
       if (result.bucketMissing) {
@@ -718,7 +720,7 @@ function HeroBackgroundField({
               {uploading ? (
                 <>
                   <span className="animate-spin">⏳</span>
-                  <span>جارٍ الرفع...</span>
+                  <span>{status || "جارٍ الرفع..."}</span>
                 </>
               ) : (
                 <>

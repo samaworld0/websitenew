@@ -28,6 +28,7 @@ function isMissingBucketError(error: any) {
 export async function uploadMedia(
   file: File,
   folder: string,
+  onStatus?: (text: string) => void,
 ): Promise<{
   success: boolean
   url?: string
@@ -35,6 +36,12 @@ export async function uploadMedia(
   bucketMissing?: boolean
 }> {
   try {
+    if (file.type.startsWith("video/")) {
+      onStatus?.("جارٍ ضغط الفيديو... 0%")
+      const { compressVideo } = await import("./compressVideo")
+      file = await compressVideo(file, (p) => onStatus?.(`جارٍ ضغط الفيديو... ${p}%`))
+      onStatus?.("جارٍ الرفع...")
+    }
     const safeName = file.name
       .replace(/[^a-zA-Z0-9.\-_]/g, "-")
       .toLowerCase()
