@@ -1252,7 +1252,7 @@ function WisalTemplateView({
 )}
 {qrDup && (
   <p className="text-center text-sm font-bold text-red-600 bg-red-50 rounded-xl py-3 px-4">
-    <EditableText id="rsvp-qr-dup-message">هذا الاسم مسجّل مسبقاً ولا يمكن إنشاء باركود ثاني.</EditableText>
+    <EditableText id="rsvp-qr-dup-message">سبق وسجّلت حضورك من هذا الجهاز، ولا يمكن إنشاء باركود ثاني.</EditableText>
   </p>
 )}
                     <div>
@@ -2318,7 +2318,7 @@ function WisalTemplateTwoView({
 )}
 {qrDup && (
   <p className="text-center text-sm font-bold text-red-600 bg-red-50 rounded-xl py-3 px-4">
-    <EditableText id="rsvp-qr-dup-message">هذا الاسم مسجّل مسبقاً ولا يمكن إنشاء باركود ثاني.</EditableText>
+    <EditableText id="rsvp-qr-dup-message">سبق وسجّلت حضورك من هذا الجهاز، ولا يمكن إنشاء باركود ثاني.</EditableText>
   </p>
 )}
                     <div>
@@ -3424,7 +3424,7 @@ function WisalTemplateThreeView({
 )}
 {qrDup && (
   <p className="text-center text-sm font-bold text-red-600 bg-red-50 rounded-xl py-3 px-4">
-    <EditableText id="rsvp-qr-dup-message">هذا الاسم مسجّل مسبقاً ولا يمكن إنشاء باركود ثاني.</EditableText>
+    <EditableText id="rsvp-qr-dup-message">سبق وسجّلت حضورك من هذا الجهاز، ولا يمكن إنشاء باركود ثاني.</EditableText>
   </p>
 )}
                     <div>

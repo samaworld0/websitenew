@@ -19,14 +19,27 @@ export async function registerRsvpQr(
   companions: number,
   message: string,
 ): Promise<{ id?: string; full?: boolean; dup?: boolean }> {
-  // نفس الجهاز: لو سبق وسجّل بهالدعوة نرجّع نفس الباركود ولا ننشئ ثاني
+  // الحماية حسب الجهاز (مو الاسم): لو هذا الجهاز سجّل بهالدعوة قبل ما نسمح بتسجيل ثاني.
+  // نحفظ العلامة بمكانين (localStorage + كوكي) حتى لو واحد انمسح يبقى الثاني.
   const key = `qr-reg-${inv.id}`
-  try {
-    const prev = localStorage.getItem(key)
-    if (prev) return { id: prev }
-  } catch {
-    /* تجاهل */
+  const hasMark = () => {
+    let a = false
+    try {
+      a = !!localStorage.getItem(key)
+    } catch {
+      /* تجاهل */
+    }
+    return a || document.cookie.split("; ").some((c) => c.startsWith(key + "="))
   }
+  const setMark = () => {
+    try {
+      localStorage.setItem(key, "1")
+    } catch {
+      /* تجاهل */
+    }
+    document.cookie = `${key}=1; max-age=${60 * 60 * 24 * 730}; path=/; SameSite=Lax`
+  }
+  if (hasMark()) return { dup: true }
   try {
     const { data, error } = await supabase.rpc("submit_rsvp", {
       p_invitation_id: inv.id,
@@ -42,11 +55,7 @@ export async function registerRsvpQr(
         dup: /already_registered/.test(error.message),
       }
     }
-    try {
-      localStorage.setItem(key, data as string)
-    } catch {
-      /* تجاهل */
-    }
+    setMark()
     return { id: data as string }
   } catch (e) {
     console.error(e)
