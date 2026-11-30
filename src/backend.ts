@@ -29,6 +29,7 @@ export async function uploadMedia(
   file: File,
   folder: string,
   onStatus?: (text: string) => void,
+  opts?: { compress?: boolean },
 ): Promise<{
   success: boolean
   url?: string
@@ -36,7 +37,7 @@ export async function uploadMedia(
   bucketMissing?: boolean
 }> {
   try {
-    if (file.type.startsWith("video/")) {
+    if (opts?.compress !== false && file.type.startsWith("video/")) {
       onStatus?.("جارٍ ضغط الفيديو... 0%")
       const { compressVideo } = await import("./compressVideo")
       file = await compressVideo(file, (p) => onStatus?.(`جارٍ ضغط الفيديو... ${p}%`))

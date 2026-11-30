@@ -14,6 +14,7 @@ import {
 import DesignPanel from "./DesignPanel"
 import MediaCleanup from "./MediaCleanup"
 import AccountsPanel from "./AccountsPanel"
+import VideoCompressor from "./VideoCompressor"
 import { createDoorLink, revokeDoorLink, AttendancePanel } from "./rsvpQr"
 import HomePageDesignPanel from "./HomePageDesignPanel"
 import { DEFAULT_SCHEDULE } from "./InvitationView"
@@ -3119,6 +3120,7 @@ export default function AdminPanel({
 
         {activeTab === "settings" && (
           <>
+            <VideoCompressor />
             <MediaCleanup />
             <div className="flex items-center justify-between rounded-2xl border border-[#e5d9c3] bg-white p-5 sm:p-7">
               <div>
