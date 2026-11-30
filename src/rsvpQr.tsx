@@ -18,7 +18,15 @@ export async function registerRsvpQr(
   attendance: string,
   companions: number,
   message: string,
-): Promise<{ id?: string; full?: boolean }> {
+): Promise<{ id?: string; full?: boolean; dup?: boolean }> {
+  // نفس الجهاز: لو سبق وسجّل بهالدعوة نرجّع نفس الباركود ولا ننشئ ثاني
+  const key = `qr-reg-${inv.id}`
+  try {
+    const prev = localStorage.getItem(key)
+    if (prev) return { id: prev }
+  } catch {
+    /* تجاهل */
+  }
   try {
     const { data, error } = await supabase.rpc("submit_rsvp", {
       p_invitation_id: inv.id,
@@ -29,7 +37,15 @@ export async function registerRsvpQr(
     })
     if (error) {
       console.error("submit_rsvp", error.message)
-      return { full: /limit_reached/.test(error.message) }
+      return {
+        full: /limit_reached/.test(error.message),
+        dup: /already_registered/.test(error.message),
+      }
+    }
+    try {
+      localStorage.setItem(key, data as string)
+    } catch {
+      /* تجاهل */
     }
     return { id: data as string }
   } catch (e) {

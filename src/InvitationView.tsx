@@ -671,6 +671,7 @@ function WisalTemplateView({
   const [previewSuccess, setPreviewSuccess] = useState(false)
   const [qrId, setQrId] = useState<string | null>(null)
   const [qrFull, setQrFull] = useState(false)
+  const [qrDup, setQrDup] = useState(false)
   const [showFlash, setShowFlash] = useState(false)
   // يصير true من لحظة ما الضيف يضغط "إرسال التأكيد" لحد ما الطلب يخلص —
   // نعطّل الزر ونعرض مؤشر تحميل عليه عشان الضيف يتأكد إن ضغطته سجّلت.
@@ -822,10 +823,15 @@ function WisalTemplateView({
     try {
       // لو الدعوة فيها باركود وانتهى العدد المحدد: ما نقبل تأكيد الحضور أبداً
       setQrFull(false)
+      setQrDup(false)
       if (!editable && isQrEnabled(inv) && attendance === "نعم" && guestName.trim()) {
         const r = await registerRsvpQr(inv, guestName, attendance, companionsValue, guestNote)
         if (r.full) {
           setQrFull(true)
+          return
+        }
+        if (r.dup) {
+          setQrDup(true)
           return
         }
         if (r.id) setQrId(r.id)
@@ -1242,6 +1248,11 @@ function WisalTemplateView({
 {qrFull && (
   <p className="text-center text-sm font-bold text-red-600 bg-red-50 rounded-xl py-3 px-4">
     <EditableText id="rsvp-qr-full-message">عذراً، اكتمل العدد المحدد لهذه الدعوة ولا يمكن تأكيد الحضور.</EditableText>
+  </p>
+)}
+{qrDup && (
+  <p className="text-center text-sm font-bold text-red-600 bg-red-50 rounded-xl py-3 px-4">
+    <EditableText id="rsvp-qr-dup-message">هذا الاسم مسجّل مسبقاً ولا يمكن إنشاء باركود ثاني.</EditableText>
   </p>
 )}
                     <div>
@@ -1689,6 +1700,7 @@ function WisalTemplateTwoView({
   const [previewSuccess, setPreviewSuccess] = useState(false)
   const [qrId, setQrId] = useState<string | null>(null)
   const [qrFull, setQrFull] = useState(false)
+  const [qrDup, setQrDup] = useState(false)
   const [showFlash, setShowFlash] = useState(false)
   // يصير true من لحظة ما الضيف يضغط "إرسال التأكيد" لحد ما الطلب يخلص —
   // نعطّل الزر ونعرض مؤشر تحميل عليه عشان الضيف يتأكد إن ضغطته سجّلت.
@@ -1873,10 +1885,15 @@ function WisalTemplateTwoView({
     try {
       // لو الدعوة فيها باركود وانتهى العدد المحدد: ما نقبل تأكيد الحضور أبداً
       setQrFull(false)
+      setQrDup(false)
       if (!editable && isQrEnabled(inv) && attendance === "نعم" && guestName.trim()) {
         const r = await registerRsvpQr(inv, guestName, attendance, companionsValue, guestNote)
         if (r.full) {
           setQrFull(true)
+          return
+        }
+        if (r.dup) {
+          setQrDup(true)
           return
         }
         if (r.id) setQrId(r.id)
@@ -2297,6 +2314,11 @@ function WisalTemplateTwoView({
 {qrFull && (
   <p className="text-center text-sm font-bold text-red-600 bg-red-50 rounded-xl py-3 px-4">
     <EditableText id="rsvp-qr-full-message">عذراً، اكتمل العدد المحدد لهذه الدعوة ولا يمكن تأكيد الحضور.</EditableText>
+  </p>
+)}
+{qrDup && (
+  <p className="text-center text-sm font-bold text-red-600 bg-red-50 rounded-xl py-3 px-4">
+    <EditableText id="rsvp-qr-dup-message">هذا الاسم مسجّل مسبقاً ولا يمكن إنشاء باركود ثاني.</EditableText>
   </p>
 )}
                     <div>
@@ -2784,6 +2806,7 @@ function WisalTemplateThreeView({
   const [previewSuccess, setPreviewSuccess] = useState(false)
   const [qrId, setQrId] = useState<string | null>(null)
   const [qrFull, setQrFull] = useState(false)
+  const [qrDup, setQrDup] = useState(false)
   const [showFlash, setShowFlash] = useState(false)
   // يصير true من لحظة ما الضيف يضغط "إرسال التأكيد" لحد ما الطلب يخلص —
   // نعطّل الزر ونعرض مؤشر تحميل عليه عشان الضيف يتأكد إن ضغطته سجّلت.
@@ -2968,10 +2991,15 @@ function WisalTemplateThreeView({
     try {
       // لو الدعوة فيها باركود وانتهى العدد المحدد: ما نقبل تأكيد الحضور أبداً
       setQrFull(false)
+      setQrDup(false)
       if (!editable && isQrEnabled(inv) && attendance === "نعم" && guestName.trim()) {
         const r = await registerRsvpQr(inv, guestName, attendance, companionsValue, guestNote)
         if (r.full) {
           setQrFull(true)
+          return
+        }
+        if (r.dup) {
+          setQrDup(true)
           return
         }
         if (r.id) setQrId(r.id)
@@ -3392,6 +3420,11 @@ function WisalTemplateThreeView({
 {qrFull && (
   <p className="text-center text-sm font-bold text-red-600 bg-red-50 rounded-xl py-3 px-4">
     <EditableText id="rsvp-qr-full-message">عذراً، اكتمل العدد المحدد لهذه الدعوة ولا يمكن تأكيد الحضور.</EditableText>
+  </p>
+)}
+{qrDup && (
+  <p className="text-center text-sm font-bold text-red-600 bg-red-50 rounded-xl py-3 px-4">
+    <EditableText id="rsvp-qr-dup-message">هذا الاسم مسجّل مسبقاً ولا يمكن إنشاء باركود ثاني.</EditableText>
   </p>
 )}
                     <div>
