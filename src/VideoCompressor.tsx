@@ -194,14 +194,15 @@ export default function VideoCompressor() {
               <tbody>
                 {recs.map((c) => (
                   <tr key={c.id} className="border-b border-[#f0e8d8]">
-                    <td className="py-2 px-2 font-bold text-[#2C1810]">{c.titles || "—"}</td>
+                    <td className="py-2 px-2 font-bold text-[#2C1810]">{c.titles || <span className="text-[#8a7561] font-normal">ما عاد مستخدم بأي دعوة</span>}</td>
                     <td className="py-2 px-2">{c.old_size ? mb(c.old_size) + " MB" : "—"}</td>
                     <td className="py-2 px-2">{c.new_size ? mb(c.new_size) + " MB" : "—"}</td>
                     <td className="py-2 px-2 text-xs text-[#8a7561]">{new Date(c.created_at).toLocaleDateString("ar-IQ")}</td>
                     <td className="py-2 px-2">
                       <button
                         onClick={() => restore(c)}
-                        disabled={recBusy === c.id}
+                        disabled={recBusy === c.id || !c.titles}
+                        title={c.titles ? "" : "هذا الفيديو ما عاد مستخدم بأي دعوة، ما فيه شي يرجّعه"}
                         className="px-3 py-1.5 rounded-full text-xs font-bold border border-[#2C1810] text-[#2C1810] disabled:opacity-40"
                       >
                         ↩ استرجاع الأصلي
