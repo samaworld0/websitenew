@@ -82,11 +82,41 @@ function Field({
   label,
   children,
   hint,
+  on,
+  onToggle,
 }: {
   label: string
   children: React.ReactNode
   hint?: string
+  // خيار "يظهر بالدعوة": لو انشال الصح، الحقل ينحذف من الدعوة نهائياً (مع مساحته)
+  on?: boolean
+  onToggle?: (v: boolean) => void
 }) {
+  if (onToggle) {
+    return (
+      <div className="flex flex-col gap-1.5 text-sm">
+        <div className="flex items-center justify-between gap-3">
+          <span className="font-bold text-[#2C1810]">{label}</span>
+          <label
+            className={`flex items-center gap-1.5 text-xs font-bold cursor-pointer select-none rounded-full px-2.5 py-1 border ${
+              on ? "border-[#16a34a] text-[#16a34a] bg-[#16a34a]/10" : "border-red-300 text-red-600 bg-red-50"
+            }`}
+            title="لو شلتي الصح، هذا الحقل ما يدخل الدعوة نهائياً"
+          >
+            <input
+              type="checkbox"
+              className="h-4 w-4 accent-[#16a34a]"
+              checked={!!on}
+              onChange={(e) => onToggle(e.target.checked)}
+            />
+            {on ? "يظهر بالدعوة" : "محذوف من الدعوة"}
+          </label>
+        </div>
+        <div className={on ? "" : "opacity-50"}>{children}</div>
+        {hint && <span className="text-xs text-[#8a7561]">{hint}</span>}
+      </div>
+    )
+  }
   return (
     <label className="flex flex-col gap-1.5 text-sm">
       <span className="font-bold text-[#2C1810]">{label}</span>
@@ -832,6 +862,16 @@ function InvitationForm({
   add column if not exists "flashColor" text,
   add column if not exists "schedule" jsonb;`
 
+  const fieldToggle = (k: string) => ({
+    on: !(inv.textStyles as any)?.[`field-off-${k}`]?.hidden,
+    onToggle: (v: boolean) =>
+      setInv((prev) => {
+        const st: any = { ...(prev.textStyles || {}) }
+        if (v) delete st[`field-off-${k}`]
+        else st[`field-off-${k}`] = { hidden: true }
+        return { ...prev, textStyles: st }
+      }),
+  })
   const set = <K extends keyof Invitation>(key: K, value: Invitation[K]) =>
     setInv((prev) => ({ ...prev, [key]: value }))
 
@@ -1220,14 +1260,14 @@ function InvitationForm({
         <legend className="col-span-full text-sm font-bold text-[#D4AF37] mb-1">
           العروسين والعوائل
         </legend>
-        <Field label="اسم العريس">
+        <Field label="اسم العريس" {...fieldToggle("groom")}>
           <input
             className={inputClass}
             value={inv.groom}
             onChange={(e) => set("groom", e.target.value)}
           />
         </Field>
-        <Field label="اسم العروس">
+        <Field label="اسم العروس" {...fieldToggle("bride")}>
           <input
             className={inputClass}
             value={inv.bride}
@@ -1242,7 +1282,7 @@ function InvitationForm({
           تفاصيل المناسبة
         </legend>
         <Field
-          label="موعد المناسبة (للعداد التنازلي)"
+          label="موعد المناسبة (للعداد التنازلي)" {...fieldToggle("eventDateTime")}
           hint="هذا التاريخ والوقت هو اللي يُحسب عليه العداد التنازلي الحقيقي بصفحة الدعوة"
         >
           <input
@@ -1252,7 +1292,7 @@ function InvitationForm({
             onChange={(e) => set("eventDateTime", e.target.value)}
           />
         </Field>
-        <Field label="القاعة / الموقع (venue)">
+        <Field label="القاعة / الموقع (venue)" {...fieldToggle("venue")}>
           <input
             className={inputClass}
             value={inv.venue}
@@ -1260,7 +1300,7 @@ function InvitationForm({
           />
         </Field>
         <Field
-          label="رابط الموقع (خرائط جوجل)"
+          label="رابط الموقع (خرائط جوجل)" {...fieldToggle("mapUrl")}
           hint="الرابط اللي ينفتح لما الضيف يضغط زر «الموقع على الخريطة». اتركه فاضي لاستخدام رابط خرائط جوجل الافتراضي"
         >
           <input
@@ -1382,7 +1422,7 @@ function InvitationForm({
           </div>
         </Field>
         <Field
-          label="الآية / النص الديني"
+          label="الآية / النص الديني" {...fieldToggle("verse")}
           hint="يظهر أعلى الدعوة — كل سطر تكتبه يظهر بسطر مستقل بنفس الشكل"
         >
           <textarea

@@ -21,6 +21,9 @@ import {
   useEditMode,
 } from "./LiveEditor"
 
+// حقول انشال منها الصح بـ "تعديل البيانات": ما تدخل الدعوة نهائياً (مع مساحتها)
+const fieldOff = (inv: any, k: string) => !!inv?.textStyles?.[`field-off-${k}`]?.hidden
+
 // فيديو خلفية القسم الأول: يبدأ لما ينتهي فيديو الفتح من مهمته (تنفتح
 // الدعوة) بدل ما يشتغل خلف الباب من البداية.
 function GatedBgVideo({
@@ -968,15 +971,15 @@ function WisalTemplateView({
                 <span className="text-[var(--gold)] text-xl mb-4">
                   <EditableText id="intro-icon">✿</EditableText>
                 </span>
-                <h1 className="text-5xl min-[380px]:text-6xl min-[440px]:text-7xl md:text-9xl max-w-full break-words text-white mb-1 leading-none custom-font-ruqaa drop-shadow-2xl">
+                {!fieldOff(inv, "groom") && (<h1 className="text-5xl min-[380px]:text-6xl min-[440px]:text-7xl md:text-9xl max-w-full break-words text-white mb-1 leading-none custom-font-ruqaa drop-shadow-2xl">
                   <EditableText id="groom">{inv.groom}</EditableText>
-                </h1>
-                <span className="text-3xl text-[var(--gold)] my-3 custom-font-ruqaa">
+                </h1>)}
+                {!fieldOff(inv, "groom") && !fieldOff(inv, "bride") && (<span className="text-3xl text-[var(--gold)] my-3 custom-font-ruqaa">
                   <EditableText id="names-separator">و</EditableText>
-                </span>
-                <h1 className="text-5xl min-[380px]:text-6xl min-[440px]:text-7xl md:text-9xl max-w-full break-words text-white mt-1 leading-none custom-font-ruqaa drop-shadow-2xl">
+                </span>)}
+                {!fieldOff(inv, "bride") && (<h1 className="text-5xl min-[380px]:text-6xl min-[440px]:text-7xl md:text-9xl max-w-full break-words text-white mt-1 leading-none custom-font-ruqaa drop-shadow-2xl">
                   <EditableText id="bride">{inv.bride}</EditableText>
-                </h1>
+                </h1>)}
                 <div className="mt-8 space-y-2">
                   <p className="text-xl md:text-2xl text-[#FDFBF7] custom-font-amiri">
                     <EditableText id="date">{inv.date}</EditableText>
@@ -1012,14 +1015,14 @@ function WisalTemplateView({
               className="py-24 px-6 flex flex-col items-center"
               style={{ backgroundColor: "#FAF7F2" }}
             >
-              <Reveal write className="text-center max-w-xl mb-20">
+              {!fieldOff(inv, "verse") && (<Reveal write className="text-center max-w-xl mb-20">
                 <p
                   className="whitespace-pre-line leading-loose text-[#5A4A3C] custom-font-amiri break-keep"
                   style={{ fontSize: "clamp(1rem, 4.2vw, 1.5rem)" }}
                 >
                   <EditableText id="verse">{inv.verse}</EditableText>
                 </p>
-              </Reveal>
+              </Reveal>)}
 
               {/* بطاقة الدعوة التقليدية — نص تقليدي مكوّن من 9 أسطر منفصلة
                   (كل سطر EditableText مستقل، قابل للتعديل والتحكم بحجمه
@@ -1054,11 +1057,11 @@ function WisalTemplateView({
                   </EditableText>
                 </p>
 
-                <h2 className="text-4xl md:text-5xl font-bold text-[#4A3B2C] mb-8 custom-font-amiri">
+                {(!fieldOff(inv, "groom") || !fieldOff(inv, "bride")) && (<h2 className="text-4xl md:text-5xl font-bold text-[#4A3B2C] mb-8 custom-font-amiri">
                   <EditableText id="invite-line-7">
-                    {inv.groom} &amp; {inv.bride}
+                    {[!fieldOff(inv, "groom") && inv.groom, !fieldOff(inv, "bride") && inv.bride].filter(Boolean).join(" & ")}
                   </EditableText>
-                </h2>
+                </h2>)}
 
                 <p className="text-lg md:text-xl text-[#5A4A3C] leading-relaxed custom-font-amiri mb-6">
                   <EditableText id="invite-line-8">
@@ -1078,7 +1081,7 @@ function WisalTemplateView({
             {/* قسم العداد التنازلي (باقي على فرحنا) — منفصل عن قسم الآية
                 وبطاقة الدعوة، خلفية كريمية مستقلة قابلة للتلوين/الإخفاء
                 لحالها من التصميم المباشر (معرّفها bg-countdown-section). */}
-<DuplicableSection sectionKey="countdown">
+{!fieldOff(inv, "eventDateTime") && (<DuplicableSection sectionKey="countdown">
             <EditableBackground
               id="bg-countdown-section"
               className="py-16 px-6 flex flex-col items-center"
@@ -1139,7 +1142,7 @@ function WisalTemplateView({
                 </div>
               </Reveal>
             </EditableBackground>
-</DuplicableSection>
+</DuplicableSection>)}
 
             {/* قسم برنامج الحفل — خلفية حمراء (قابلة للتلوين من التصميم المباشر) */}
 <DuplicableSection sectionKey="venue">
@@ -1181,13 +1184,13 @@ function WisalTemplateView({
                 <h3 className="text-3xl font-bold text-[#F1D989] mb-7 custom-font-amiri">
                   <EditableText id="venue-title">مكان الحفل</EditableText>
                 </h3>
-                <h4 className="text-2xl font-bold text-[#F5EBE0] mb-3">
+                {!fieldOff(inv, "venue") && (<h4 className="text-2xl font-bold text-[#F5EBE0] mb-3">
                   <EditableText id="venue">{inv.venue}</EditableText>
-                </h4>
+                </h4>)}
                 <p className="text-base text-[#E8DCC4]/80 mb-7">
                   <EditableText id="city">{inv.city}</EditableText>
                 </p>
-                <EditableLinkBackground
+                {!fieldOff(inv, "mapUrl") && (<EditableLinkBackground
                   id="bg-map-button"
                   href={normalizeExternalUrl(inv.mapUrl, "https://maps.google.com")}
                   target="_blank"
@@ -1196,7 +1199,7 @@ function WisalTemplateView({
                   style={{ backgroundColor: "var(--gold)" }}
                 >
                   <EditableText id="map-button-text">الموقع على الخريطة</EditableText>
-                </EditableLinkBackground>
+                </EditableLinkBackground>)}
               </Reveal>
             </EditableBackground>
 </DuplicableSection>
@@ -2034,15 +2037,15 @@ function WisalTemplateTwoView({
                 <span className="text-[var(--gold)] text-xl mb-4">
                   <EditableText id="intro-icon">✿</EditableText>
                 </span>
-                <h1 className="text-5xl min-[380px]:text-6xl min-[440px]:text-7xl md:text-9xl max-w-full break-words text-white mb-1 leading-none custom-font-ruqaa drop-shadow-2xl">
+                {!fieldOff(inv, "groom") && (<h1 className="text-5xl min-[380px]:text-6xl min-[440px]:text-7xl md:text-9xl max-w-full break-words text-white mb-1 leading-none custom-font-ruqaa drop-shadow-2xl">
                   <EditableText id="groom">{inv.groom}</EditableText>
-                </h1>
-                <span className="text-3xl text-[var(--gold)] my-3 custom-font-ruqaa">
+                </h1>)}
+                {!fieldOff(inv, "groom") && !fieldOff(inv, "bride") && (<span className="text-3xl text-[var(--gold)] my-3 custom-font-ruqaa">
                   <EditableText id="names-separator">و</EditableText>
-                </span>
-                <h1 className="text-5xl min-[380px]:text-6xl min-[440px]:text-7xl md:text-9xl max-w-full break-words text-white mt-1 leading-none custom-font-ruqaa drop-shadow-2xl">
+                </span>)}
+                {!fieldOff(inv, "bride") && (<h1 className="text-5xl min-[380px]:text-6xl min-[440px]:text-7xl md:text-9xl max-w-full break-words text-white mt-1 leading-none custom-font-ruqaa drop-shadow-2xl">
                   <EditableText id="bride">{inv.bride}</EditableText>
-                </h1>
+                </h1>)}
                 <div className="mt-8 space-y-2">
                   <p className="text-xl md:text-2xl text-[#FDFBF7] custom-font-amiri">
                     <EditableText id="date">{inv.date}</EditableText>
@@ -2078,14 +2081,14 @@ function WisalTemplateTwoView({
               className="py-24 px-6 flex flex-col items-center"
               style={{ backgroundColor: "#FAF7F2" }}
             >
-              <Reveal write className="text-center max-w-xl mb-20">
+              {!fieldOff(inv, "verse") && (<Reveal write className="text-center max-w-xl mb-20">
                 <p
                   className="whitespace-pre-line leading-loose text-[#5A4A3C] custom-font-amiri break-keep"
                   style={{ fontSize: "clamp(1rem, 4.2vw, 1.5rem)" }}
                 >
                   <EditableText id="verse">{inv.verse}</EditableText>
                 </p>
-              </Reveal>
+              </Reveal>)}
 
               {/* بطاقة الدعوة التقليدية — نص تقليدي مكوّن من 9 أسطر منفصلة
                   (كل سطر EditableText مستقل، قابل للتعديل والتحكم بحجمه
@@ -2120,11 +2123,11 @@ function WisalTemplateTwoView({
                   </EditableText>
                 </p>
 
-                <h2 className="text-4xl md:text-5xl font-bold text-[#4A3B2C] mb-8 custom-font-amiri">
+                {(!fieldOff(inv, "groom") || !fieldOff(inv, "bride")) && (<h2 className="text-4xl md:text-5xl font-bold text-[#4A3B2C] mb-8 custom-font-amiri">
                   <EditableText id="invite-line-7">
-                    {inv.groom} &amp; {inv.bride}
+                    {[!fieldOff(inv, "groom") && inv.groom, !fieldOff(inv, "bride") && inv.bride].filter(Boolean).join(" & ")}
                   </EditableText>
-                </h2>
+                </h2>)}
 
                 <p className="text-lg md:text-xl text-[#5A4A3C] leading-relaxed custom-font-amiri mb-6">
                   <EditableText id="invite-line-8">
@@ -2144,7 +2147,7 @@ function WisalTemplateTwoView({
             {/* قسم العداد التنازلي (باقي على فرحنا) — منفصل عن قسم الآية
                 وبطاقة الدعوة، خلفية كريمية مستقلة قابلة للتلوين/الإخفاء
                 لحالها من التصميم المباشر (معرّفها bg-countdown-section). */}
-<DuplicableSection sectionKey="countdown">
+{!fieldOff(inv, "eventDateTime") && (<DuplicableSection sectionKey="countdown">
             <EditableBackground
               id="bg-countdown-section"
               className="py-16 px-6 flex flex-col items-center"
@@ -2205,7 +2208,7 @@ function WisalTemplateTwoView({
                 </div>
               </Reveal>
             </EditableBackground>
-</DuplicableSection>
+</DuplicableSection>)}
 
             {/* قسم برنامج الحفل — خلفية حمراء (قابلة للتلوين من التصميم المباشر) */}
 <DuplicableSection sectionKey="venue">
@@ -2247,13 +2250,13 @@ function WisalTemplateTwoView({
                 <h3 className="text-3xl font-bold text-[#F1D989] mb-7 custom-font-amiri">
                   <EditableText id="venue-title">مكان الحفل</EditableText>
                 </h3>
-                <h4 className="text-2xl font-bold text-[#F5EBE0] mb-3">
+                {!fieldOff(inv, "venue") && (<h4 className="text-2xl font-bold text-[#F5EBE0] mb-3">
                   <EditableText id="venue">{inv.venue}</EditableText>
-                </h4>
+                </h4>)}
                 <p className="text-base text-[#E8DCC4]/80 mb-7">
                   <EditableText id="city">{inv.city}</EditableText>
                 </p>
-                <EditableLinkBackground
+                {!fieldOff(inv, "mapUrl") && (<EditableLinkBackground
                   id="bg-map-button"
                   href={normalizeExternalUrl(inv.mapUrl, "https://maps.google.com")}
                   target="_blank"
@@ -2262,7 +2265,7 @@ function WisalTemplateTwoView({
                   style={{ backgroundColor: "var(--gold)" }}
                 >
                   <EditableText id="map-button-text">الموقع على الخريطة</EditableText>
-                </EditableLinkBackground>
+                </EditableLinkBackground>)}
               </Reveal>
             </EditableBackground>
 </DuplicableSection>
@@ -3140,15 +3143,15 @@ function WisalTemplateThreeView({
                 <span className="text-[var(--gold)] text-xl mb-4">
                   <EditableText id="intro-icon">✿</EditableText>
                 </span>
-                <h1 className="text-5xl min-[380px]:text-6xl min-[440px]:text-7xl md:text-9xl max-w-full break-words text-white mb-1 leading-none custom-font-ruqaa drop-shadow-2xl">
+                {!fieldOff(inv, "groom") && (<h1 className="text-5xl min-[380px]:text-6xl min-[440px]:text-7xl md:text-9xl max-w-full break-words text-white mb-1 leading-none custom-font-ruqaa drop-shadow-2xl">
                   <EditableText id="groom">{inv.groom}</EditableText>
-                </h1>
-                <span className="text-3xl text-[var(--gold)] my-3 custom-font-ruqaa">
+                </h1>)}
+                {!fieldOff(inv, "groom") && !fieldOff(inv, "bride") && (<span className="text-3xl text-[var(--gold)] my-3 custom-font-ruqaa">
                   <EditableText id="names-separator">و</EditableText>
-                </span>
-                <h1 className="text-5xl min-[380px]:text-6xl min-[440px]:text-7xl md:text-9xl max-w-full break-words text-white mt-1 leading-none custom-font-ruqaa drop-shadow-2xl">
+                </span>)}
+                {!fieldOff(inv, "bride") && (<h1 className="text-5xl min-[380px]:text-6xl min-[440px]:text-7xl md:text-9xl max-w-full break-words text-white mt-1 leading-none custom-font-ruqaa drop-shadow-2xl">
                   <EditableText id="bride">{inv.bride}</EditableText>
-                </h1>
+                </h1>)}
                 <div className="mt-8 space-y-2">
                   <p className="text-xl md:text-2xl text-[#FDFBF7] custom-font-amiri">
                     <EditableText id="date">{inv.date}</EditableText>
@@ -3184,14 +3187,14 @@ function WisalTemplateThreeView({
               className="py-24 px-6 flex flex-col items-center"
               style={{ backgroundColor: "#FAF7F2" }}
             >
-              <Reveal write className="text-center max-w-xl mb-20">
+              {!fieldOff(inv, "verse") && (<Reveal write className="text-center max-w-xl mb-20">
                 <p
                   className="whitespace-pre-line leading-loose text-[#5A4A3C] custom-font-amiri break-keep"
                   style={{ fontSize: "clamp(1rem, 4.2vw, 1.5rem)" }}
                 >
                   <EditableText id="verse">{inv.verse}</EditableText>
                 </p>
-              </Reveal>
+              </Reveal>)}
 
               {/* بطاقة الدعوة التقليدية — نص تقليدي مكوّن من 9 أسطر منفصلة
                   (كل سطر EditableText مستقل، قابل للتعديل والتحكم بحجمه
@@ -3226,11 +3229,11 @@ function WisalTemplateThreeView({
                   </EditableText>
                 </p>
 
-                <h2 className="text-4xl md:text-5xl font-bold text-[#4A3B2C] mb-8 custom-font-amiri">
+                {(!fieldOff(inv, "groom") || !fieldOff(inv, "bride")) && (<h2 className="text-4xl md:text-5xl font-bold text-[#4A3B2C] mb-8 custom-font-amiri">
                   <EditableText id="invite-line-7">
-                    {inv.groom} &amp; {inv.bride}
+                    {[!fieldOff(inv, "groom") && inv.groom, !fieldOff(inv, "bride") && inv.bride].filter(Boolean).join(" & ")}
                   </EditableText>
-                </h2>
+                </h2>)}
 
                 <p className="text-lg md:text-xl text-[#5A4A3C] leading-relaxed custom-font-amiri mb-6">
                   <EditableText id="invite-line-8">
@@ -3250,7 +3253,7 @@ function WisalTemplateThreeView({
             {/* قسم العداد التنازلي (باقي على فرحنا) — منفصل عن قسم الآية
                 وبطاقة الدعوة، خلفية كريمية مستقلة قابلة للتلوين/الإخفاء
                 لحالها من التصميم المباشر (معرّفها bg-countdown-section). */}
-<DuplicableSection sectionKey="countdown">
+{!fieldOff(inv, "eventDateTime") && (<DuplicableSection sectionKey="countdown">
             <EditableBackground
               id="bg-countdown-section"
               className="py-16 px-6 flex flex-col items-center"
@@ -3311,7 +3314,7 @@ function WisalTemplateThreeView({
                 </div>
               </Reveal>
             </EditableBackground>
-</DuplicableSection>
+</DuplicableSection>)}
 
             {/* قسم برنامج الحفل — خلفية حمراء (قابلة للتلوين من التصميم المباشر) */}
 <DuplicableSection sectionKey="venue">
@@ -3353,13 +3356,13 @@ function WisalTemplateThreeView({
                 <h3 className="text-3xl font-bold text-[#F1D989] mb-7 custom-font-amiri">
                   <EditableText id="venue-title">مكان الحفل</EditableText>
                 </h3>
-                <h4 className="text-2xl font-bold text-[#F5EBE0] mb-3">
+                {!fieldOff(inv, "venue") && (<h4 className="text-2xl font-bold text-[#F5EBE0] mb-3">
                   <EditableText id="venue">{inv.venue}</EditableText>
-                </h4>
+                </h4>)}
                 <p className="text-base text-[#E8DCC4]/80 mb-7">
                   <EditableText id="city">{inv.city}</EditableText>
                 </p>
-                <EditableLinkBackground
+                {!fieldOff(inv, "mapUrl") && (<EditableLinkBackground
                   id="bg-map-button"
                   href={normalizeExternalUrl(inv.mapUrl, "https://maps.google.com")}
                   target="_blank"
@@ -3368,7 +3371,7 @@ function WisalTemplateThreeView({
                   style={{ backgroundColor: "var(--gold)" }}
                 >
                   <EditableText id="map-button-text">الموقع على الخريطة</EditableText>
-                </EditableLinkBackground>
+                </EditableLinkBackground>)}
               </Reveal>
             </EditableBackground>
 </DuplicableSection>
