@@ -143,7 +143,6 @@ export default function ImageConverter() {
       {msg && <p className="text-sm text-[#8a7561]">{msg}</p>}
       {rows?.map((r) => (
         <div key={r.url} className="flex flex-wrap items-center gap-3 border border-[#e5d9c3] rounded-xl p-3">
-          <img src={r.url} alt="" loading="lazy" className="w-12 h-12 rounded-lg object-cover border border-[#e5d9c3]" />
           <div className="min-w-0 flex-1 text-sm">
             <div className="font-bold text-[#2C1810]">
               {mb(r.size)} — {r.titles.join("، ")}
@@ -151,6 +150,9 @@ export default function ImageConverter() {
             <div className="text-xs text-[#8a7561] truncate" dir="ltr">
               {decodeURIComponent(r.url.split("/").pop() || "")}
             </div>
+            <a href={r.url} target="_blank" rel="noopener noreferrer" className="text-xs text-[#1a7f4b] underline">
+              عرض الصورة
+            </a>
             {r.state && <div className="text-xs mt-1 text-[#2C1810]">{r.state}</div>}
           </div>
           <button
