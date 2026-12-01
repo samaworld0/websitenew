@@ -15,6 +15,7 @@ import DesignPanel from "./DesignPanel"
 import MediaCleanup from "./MediaCleanup"
 import AccountsPanel from "./AccountsPanel"
 import VideoCompressor from "./VideoCompressor"
+import InvitationSizes from "./InvitationSizes"
 import { useViewStat, useSizeStat } from "./views"
 import { createDoorLink, revokeDoorLink, AttendancePanel } from "./rsvpQr"
 import HomePageDesignPanel from "./HomePageDesignPanel"
@@ -3171,6 +3172,7 @@ export default function AdminPanel({
 
         {activeTab === "settings" && (
           <>
+            <InvitationSizes invitations={invitations} />
             <VideoCompressor />
             <MediaCleanup />
             <div className="flex items-center justify-between rounded-2xl border border-[#e5d9c3] bg-white p-5 sm:p-7">

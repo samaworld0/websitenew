@@ -27,7 +27,7 @@ export async function trackView(invId: number) {
 export type ViewStat = { total: number; uniq: number; last24: number }
 let cache: { at: number; p: Promise<Map<number, ViewStat>> } | null = null
 
-function fetchViews(): Promise<Map<number, ViewStat>> {
+export function fetchViews(): Promise<Map<number, ViewStat>> {
   if (cache && Date.now() - cache.at < 20_000) return cache.p
   const p = (async () => {
     const m = new Map<number, ViewStat>()
@@ -57,7 +57,7 @@ export function useViewStat(id: number): ViewStat | null | undefined {
 export type SizeStat = { total: number; files: number; biggest: number; biggestName: string }
 let sizeCache: { at: number; p: Promise<Map<number, SizeStat>> } | null = null
 
-function fetchSizes(): Promise<Map<number, SizeStat>> {
+export function fetchSizes(): Promise<Map<number, SizeStat>> {
   if (sizeCache && Date.now() - sizeCache.at < 60_000) return sizeCache.p
   const p = (async () => {
     const m = new Map<number, SizeStat>()
