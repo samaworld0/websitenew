@@ -109,7 +109,7 @@ export default function VideoCompressor() {
   }, [])
 
   const restore = async (rec: Rec) => {
-    if (!confirm("ترجيع الفيديو الأصلي (غير المضغوط) للدعوة؟")) return
+    if (!confirm("ترجيع الملف الأصلي للدعوة؟")) return
     setRecBusy(rec.id)
     setRecMsg("")
     try {
@@ -127,7 +127,7 @@ export default function VideoCompressor() {
         n++
       }
       await supabase.from("video_replacements").delete().eq("id", rec.id)
-      setRecMsg(`↩ رجع الفيديو الأصلي بـ ${n} دعوة`)
+      setRecMsg(`↩ رجع الملف الأصلي بـ ${n} دعوة`)
       await loadRecs()
     } catch (e: any) {
       setRecMsg("⚠️ " + (e?.message || "خطأ"))
@@ -175,7 +175,7 @@ export default function VideoCompressor() {
         </div>
       ))}
       <div className="mt-3 border-t border-[#e5d9c3] pt-4">
-        <h4 className="font-bold text-[#2C1810] mb-2">الفيديوهات اللي انضغطت</h4>
+        <h4 className="font-bold text-[#2C1810] mb-2">الملفات اللي انضغطت أو تحوّلت</h4>
         {recMsg && <p className="text-sm text-[#8a7561] mb-2">{recMsg}</p>}
         {recs.length === 0 ? (
           <p className="text-sm text-[#8a7561]">ما فيه فيديوهات مضغوطة لحد الحين.</p>

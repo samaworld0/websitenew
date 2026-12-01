@@ -43,6 +43,11 @@ export async function uploadMedia(
       file = await compressVideo(file, (p) => onStatus?.(`جارٍ ضغط الفيديو... ${p}%`))
       onStatus?.("جارٍ الرفع...")
     }
+    // صور المعاينة (واتساب) نتركها بصيغتها الأصلية حتى ما تتأثر معاينة الرابط
+    if (opts?.compress !== false && file.type.startsWith("image/") && !["share-image", "cover-image", "intro-poster"].includes(folder)) {
+      const { convertToWebp } = await import("./toWebp")
+      file = await convertToWebp(file)
+    }
     const safeName = file.name
       .replace(/[^a-zA-Z0-9.\-_]/g, "-")
       .toLowerCase()
