@@ -47,12 +47,6 @@ export async function uploadMedia(
   bucketMissing?: boolean
 }> {
   try {
-    if (opts?.compress !== false && file.type.startsWith("video/")) {
-      onStatus?.("جارٍ ضغط الفيديو... 0%")
-      const { compressVideo } = await lazyLoad(() => import("./compressVideo"))
-      file = await compressVideo(file, (p) => onStatus?.(`جارٍ ضغط الفيديو... ${p}%`))
-      onStatus?.("جارٍ الرفع...")
-    }
     // صور المعاينة (واتساب) نتركها بصيغتها الأصلية حتى ما تتأثر معاينة الرابط
     if (opts?.compress !== false && file.type.startsWith("image/") && !["share-image", "cover-image", "intro-poster"].includes(folder)) {
       const { convertToWebp } = await lazyLoad(() => import("./toWebp"))
