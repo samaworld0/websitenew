@@ -18,7 +18,7 @@ export async function registerRsvpQr(
   attendance: string,
   companions: number,
   message: string,
-): Promise<{ id?: string; full?: boolean; dup?: boolean }> {
+): Promise<{ id?: string; full?: boolean; dup?: boolean; existing?: boolean; name?: string }> {
   // الحماية حسب الجهاز (مو الاسم): لو هذا الجهاز سجّل بهالدعوة قبل ما نسمح بتسجيل ثاني.
   // نحفظ العلامة بمكانين (localStorage + كوكي) حتى لو واحد انمسح يبقى الثاني.
   const key = `qr-reg-${inv.id}`
@@ -58,6 +58,10 @@ export async function registerRsvpQr(
       try {
         const { data, error } = await supabase.rpc("get_rsvp", { p_id: mark })
         deleted = !error && Array.isArray(data) && data.length === 0
+        // سجّل قبل ولسا باركوده موجود وفعّال: نرجّع له باركوده نفسه بدل ما نسجّله من جديد
+        if (!error && Array.isArray(data) && data.length > 0 && !data[0].disabled) {
+          return { id: mark, existing: true, name: data[0].name }
+        }
       } catch {
         /* تجاهل */
       }

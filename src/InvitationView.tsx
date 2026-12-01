@@ -837,6 +837,13 @@ function WisalTemplateView({
           setQrDup(true)
           return
         }
+        if (r.existing && r.id) {
+          // سجّل قبل: نعرض له باركوده القديم بدون إعادة تسجيل ولا إرسال للشيت
+          if (r.name) setGuestName(r.name)
+          setQrId(r.id)
+          setSubmitted(true)
+          return
+        }
         if (r.id) setQrId(r.id)
       }
       // يترسل فعلياً لشيت جوجل بس لو الدعوة عندها sheetId (دعوة خاصة
@@ -1897,6 +1904,13 @@ function WisalTemplateTwoView({
         }
         if (r.dup) {
           setQrDup(true)
+          return
+        }
+        if (r.existing && r.id) {
+          // سجّل قبل: نعرض له باركوده القديم بدون إعادة تسجيل ولا إرسال للشيت
+          if (r.name) setGuestName(r.name)
+          setQrId(r.id)
+          setSubmitted(true)
           return
         }
         if (r.id) setQrId(r.id)
@@ -3003,6 +3017,13 @@ function WisalTemplateThreeView({
         }
         if (r.dup) {
           setQrDup(true)
+          return
+        }
+        if (r.existing && r.id) {
+          // سجّل قبل: نعرض له باركوده القديم بدون إعادة تسجيل ولا إرسال للشيت
+          if (r.name) setGuestName(r.name)
+          setQrId(r.id)
+          setSubmitted(true)
           return
         }
         if (r.id) setQrId(r.id)
