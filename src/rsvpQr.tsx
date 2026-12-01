@@ -22,24 +22,49 @@ export async function registerRsvpQr(
   // الحماية حسب الجهاز (مو الاسم): لو هذا الجهاز سجّل بهالدعوة قبل ما نسمح بتسجيل ثاني.
   // نحفظ العلامة بمكانين (localStorage + كوكي) حتى لو واحد انمسح يبقى الثاني.
   const key = `qr-reg-${inv.id}`
-  const hasMark = () => {
-    let a = false
+  const readMark = (): string => {
+    let a = ""
     try {
-      a = !!localStorage.getItem(key)
+      a = localStorage.getItem(key) || ""
     } catch {
       /* تجاهل */
     }
-    return a || document.cookie.split("; ").some((c) => c.startsWith(key + "="))
+    if (a) return a
+    const c = document.cookie.split("; ").find((x) => x.startsWith(key + "="))
+    return c ? decodeURIComponent(c.slice(key.length + 1)) : ""
   }
-  const setMark = () => {
+  const setMark = (id: string) => {
     try {
-      localStorage.setItem(key, "1")
+      localStorage.setItem(key, id)
     } catch {
       /* تجاهل */
     }
-    document.cookie = `${key}=1; max-age=${60 * 60 * 24 * 730}; path=/; SameSite=Lax`
+    document.cookie = `${key}=${encodeURIComponent(id)}; max-age=${60 * 60 * 24 * 730}; path=/; SameSite=Lax`
   }
-  if (hasMark()) return { dup: true }
+  const clearMark = () => {
+    try {
+      localStorage.removeItem(key)
+    } catch {
+      /* تجاهل */
+    }
+    document.cookie = `${key}=; max-age=0; path=/`
+  }
+  const mark = readMark()
+  if (mark) {
+    // لو باركوده انحذف من لوحة الإدارة (خطأ مثلاً) نسمح له يسجّل من جديد.
+    // علامة قديمة بدون رقم ("1") أو فشل التحقق = نبقي المنع.
+    let deleted = false
+    if (mark !== "1") {
+      try {
+        const { data, error } = await supabase.rpc("get_rsvp", { p_id: mark })
+        deleted = !error && Array.isArray(data) && data.length === 0
+      } catch {
+        /* تجاهل */
+      }
+    }
+    if (!deleted) return { dup: true }
+    clearMark()
+  }
   try {
     const { data, error } = await supabase.rpc("submit_rsvp", {
       p_invitation_id: inv.id,
@@ -55,7 +80,7 @@ export async function registerRsvpQr(
         dup: /already_registered/.test(error.message),
       }
     }
-    setMark()
+    setMark(data as string)
     return { id: data as string }
   } catch (e) {
     console.error(e)
@@ -471,6 +496,12 @@ export function AttendancePanel({ inv, onClose }: { inv: Invitation; onClose: ()
     await supabase.rpc("admin_set_disabled", { p_id: id, p_disabled: off })
     load()
   }
+  const remove = async (r: any) => {
+    if (!window.confirm(`حذف باركود «${r.name}» نهائياً؟ بيتفرغ مكانه ويقدر الزبون يسجّل من جديد.`)) return
+    const { error } = await supabase.rpc("admin_delete_rsvp", { p_id: r.id })
+    if (error) window.alert("تعذّر الحذف: " + error.message)
+    load()
+  }
   const arrived = rows?.filter((r) => r.checked_in_at).length ?? 0
   return (
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" dir="rtl">
@@ -506,6 +537,12 @@ export function AttendancePanel({ inv, onClose }: { inv: Invitation; onClose: ()
                   onClick={() => toggleOff(r.id, !r.disabled_at)}
                 >
                   {r.disabled_at ? "تفعيل" : "تعطيل"}
+                </button>
+                <button
+                  className="px-3 py-1 rounded-full border border-red-300 bg-red-50 text-xs text-red-700"
+                  onClick={() => remove(r)}
+                >
+                  🗑 حذف الباركود
                 </button>
               </span>
             </li>
