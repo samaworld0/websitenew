@@ -50,6 +50,8 @@ export interface TextStyle {
   // يخفي الخط الفاصل العلوي نهائياً (بدون ما يأثر على أي حدود ثانية).
   hideBorder?: boolean
   hidden?: boolean
+  // حذف نهائي للنص (زر "حذف النص نهائياً"): ما يظهر ولا بالمحرر ولا للزوار (بدون ظل 35%)
+  deleted?: boolean
   // إطفاء محتويات القسم فقط (EditableBackground): كل ما داخل القسم من نصوص
   // وصور وبطاقات يختفي، وتبقى خلفية القسم (لون/صورة/فيديو) وحجمه فاضيين.
   hideContents?: boolean
@@ -848,6 +850,9 @@ export function EditableText({
     userSelect: "none",
     touchAction: "none",
   }
+
+  // نص محذوف نهائياً: ما نعرضه بالمحرر أبداً (لا ظل ولا إطار)، ونعرض نسخه فقط
+  if (st.deleted) return duplicatesNode
 
   return (
     <>
@@ -1907,6 +1912,20 @@ export function EditPanel() {
         </>
       )}
 
+      {!isBackground && !isDuplicate && (
+        <div style={{ marginTop: 8 }}>
+          <button
+            style={{ ...btn, width: "100%", borderColor: "#8B2A2A", color: "#FF9A9A" }}
+            onClick={() => {
+              if (!window.confirm("حذف هذا النص نهائياً من الدعوة؟ (تقدرين ترجعينه بزر التراجع ↩ قبل الحفظ)")) return
+              updateStyle(selectedId, { hidden: true, deleted: true })
+              setSelectedId(null)
+            }}
+          >
+            🗑 حذف النص نهائياً من الدعوة
+          </button>
+        </div>
+      )}
       <div style={{ marginTop: 8 }}>
         <button
           style={{ ...btn, width: "100%" }}

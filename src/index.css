@@ -156,3 +156,12 @@ body {
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
 }
+
+/* لو نص انحذف/انخفى من الدعوة يترك وسمه (p/h) فاضي — نخفيه عشان ما يترك فراغ بالهوامش */
+p:empty,
+h1:empty,
+h2:empty,
+h3:empty,
+h4:empty {
+  display: none;
+}
