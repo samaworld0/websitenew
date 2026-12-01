@@ -16,6 +16,7 @@ import MediaCleanup from "./MediaCleanup"
 import AccountsPanel from "./AccountsPanel"
 import VideoCompressor from "./VideoCompressor"
 import ImageConverter from "./ImageConverter"
+import CustomElementsCleaner from "./CustomElementsCleaner"
 import InvitationSizes from "./InvitationSizes"
 import { useViewStat, useSizeStat } from "./views"
 import { createDoorLink, revokeDoorLink, AttendancePanel } from "./rsvpQr"
@@ -3216,6 +3217,7 @@ export default function AdminPanel({
             <InvitationSizes invitations={invitations} />
             <VideoCompressor />
             <ImageConverter />
+            <CustomElementsCleaner />
             <MediaCleanup />
             <div className="flex items-center justify-between rounded-2xl border border-[#e5d9c3] bg-white p-5 sm:p-7">
               <div>
