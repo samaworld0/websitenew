@@ -139,43 +139,13 @@ export default function VideoCompressor() {
     <div className="rounded-2xl border border-[#e5d9c3] bg-white p-5 sm:p-7 flex flex-col gap-3">
       <div>
         <h3 className="text-lg font-bold" style={{ fontFamily: "Amiri, serif" }}>
-          ضغط الفيديوهات الثقيلة
+          الملفات اللي انضغطت أو تحوّلت
         </h3>
         <p className="text-sm text-[#8a7561] mt-1">
-          تفحص فيديوهات الدعوات الأكبر من 6 MB، وبضغطة وحدة تضغط الفيديو لحدود 5–6 MB مع الحفاظ على الدقة وتستبدله بالدعوة تلقائياً. الملف
-          القديم يبقى بالمخزن وتحذفينه بعدين من «تنظيف الملفات». لا تغلقين الصفحة أثناء الضغط.
+          سجل الملفات اللي انضغطت أو تحوّلت إلى WebP، مع زر لإرجاع الأصلي.
         </p>
       </div>
-      <button
-        onClick={scan}
-        disabled={busy}
-        className="self-start px-5 py-2 rounded-full text-sm font-bold bg-[#2C1810] text-white disabled:opacity-40"
-      >
-        {busy ? "جارٍ الفحص..." : "🔍 فحص الفيديوهات"}
-      </button>
-      {msg && <p className="text-sm text-[#8a7561]">{msg}</p>}
-      {rows?.map((r) => (
-        <div key={r.url} className="flex flex-wrap items-center gap-3 border border-[#e5d9c3] rounded-xl p-3">
-          <div className="min-w-0 flex-1 text-sm">
-            <div className="font-bold text-[#2C1810]">
-              {mb(r.size)} MB — {r.titles.join("، ")}
-            </div>
-            <div className="text-xs text-[#8a7561] truncate" dir="ltr">
-              {decodeURIComponent(r.url.split("/").pop() || "")}
-            </div>
-            {r.state && <div className="text-xs mt-1 text-[#2C1810]">{r.state}</div>}
-          </div>
-          <button
-            onClick={() => run(r)}
-            disabled={r.busy}
-            className="px-4 py-2 rounded-full text-sm font-bold text-white bg-[#1a7f4b] disabled:opacity-40"
-          >
-            ضغط واستبدال
-          </button>
-        </div>
-      ))}
-      <div className="mt-3 border-t border-[#e5d9c3] pt-4">
-        <h4 className="font-bold text-[#2C1810] mb-2">الملفات اللي انضغطت أو تحوّلت</h4>
+      <div>
         {recMsg && <p className="text-sm text-[#8a7561] mb-2">{recMsg}</p>}
         {recs.length === 0 ? (
           <p className="text-sm text-[#8a7561]">ما فيه فيديوهات مضغوطة لحد الحين.</p>
