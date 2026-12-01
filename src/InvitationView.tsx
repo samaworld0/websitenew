@@ -957,7 +957,7 @@ function WisalTemplateView({
                 key={inv.doorBgVideo || "default-door-bg"}
                 src={inv.doorBgVideo || "/videos/door-bg.mp4"}
                 play={isOpen || editable}
-                loop
+                loop={!inv.textStyles?.["door-video-loop"]?.hidden}
                 muted
                 playsInline
                 onError={() => setDoorBgVideoFailed(true)}
@@ -2030,7 +2030,7 @@ function WisalTemplateTwoView({
                 key={inv.doorBgVideo || "default-door-bg"}
                 src={inv.doorBgVideo || "/videos/door-bg.mp4"}
                 play={isOpen || editable}
-                loop
+                loop={!inv.textStyles?.["door-video-loop"]?.hidden}
                 muted
                 playsInline
                 onError={() => setDoorBgVideoFailed(true)}
@@ -3143,7 +3143,7 @@ function WisalTemplateThreeView({
                 key={inv.doorBgVideo || "default-door-bg"}
                 src={inv.doorBgVideo || "/videos/door-bg.mp4"}
                 play={isOpen || editable}
-                loop
+                loop={!inv.textStyles?.["door-video-loop"]?.hidden}
                 muted
                 playsInline
                 onError={() => setDoorBgVideoFailed(true)}

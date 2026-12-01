@@ -1598,6 +1598,28 @@ function InvitationForm({
           onChangeDoorBgVideo={(url) => set("doorBgVideo", url)}
         />
 
+        <label className="sm:col-span-2 flex items-start gap-3 rounded-lg px-4 py-3 cursor-pointer border border-[#e5d9c3]">
+          <input
+            type="checkbox"
+            className="mt-1 h-4 w-4 accent-[#D4AF37]"
+            checked={!(inv.textStyles as any)?.["door-video-loop"]?.hidden}
+            onChange={(e) =>
+              setInv((prev) => {
+                const st: any = { ...(prev.textStyles || {}) }
+                if (e.target.checked) delete st["door-video-loop"]
+                else st["door-video-loop"] = { hidden: true }
+                return { ...prev, textStyles: st }
+              })
+            }
+          />
+          <span className="flex flex-col gap-0.5 text-sm">
+            <span className="font-bold text-[#2C1810]">Loop — إعادة فيديو القسم الأول باستمرار</span>
+            <span className="text-xs text-[#8a7561]">
+              مفعّلة: الفيديو يعيد نفسه بدون توقف. لو شلتي الصح: يشتغل مرة وحدة ويتوقف عند آخر لقطة.
+            </span>
+          </span>
+        </label>
+
         <div className="sm:col-span-2 flex flex-col gap-1.5 text-sm">
           <span className="font-bold text-[#2C1810]">
             شكل شاشة "اضغط لفتح الدعوة"
