@@ -1,0 +1,55 @@
+import { useEffect, useState } from "react"
+import { supabase } from "./backend"
+
+// عدّاد الزيارات: كل زائر (جهاز) يُحسب مرة كل 30 دقيقة لكل دعوة. ما نعدّ
+// زيارات المشرفة (لو فيه تسجيل دخول) ولا المعاينة داخل لوحة التصميم (iframe).
+export async function trackView(invId: number) {
+  try {
+    if (window.self !== window.top) return
+    const { data } = await supabase.auth.getSession()
+    if (data.session) return
+    let vid = ""
+    try {
+      vid = localStorage.getItem("vid") || ""
+      if (!vid) {
+        vid = (crypto.randomUUID?.() || String(Math.random()).slice(2) + Date.now()).replace(/-/g, "")
+        localStorage.setItem("vid", vid)
+      }
+    } catch {
+      vid = String(Math.random()).slice(2) + Date.now()
+    }
+    await supabase.rpc("track_view", { p_invitation_id: invId, p_visitor: vid })
+  } catch {
+    /* العدّاد ما يكسر الدعوة */
+  }
+}
+
+export type ViewStat = { total: number; uniq: number; last24: number }
+let cache: { at: number; p: Promise<Map<number, ViewStat>> } | null = null
+
+function fetchViews(): Promise<Map<number, ViewStat>> {
+  if (cache && Date.now() - cache.at < 20_000) return cache.p
+  const p = (async () => {
+    const m = new Map<number, ViewStat>()
+    const { data } = await supabase.rpc("views_summary")
+    for (const r of (data as any[]) || [])
+      m.set(Number(r.invitation_id), { total: Number(r.total), uniq: Number(r.uniq), last24: Number(r.last_24h) })
+    return m
+  })()
+  cache = { at: Date.now(), p }
+  return p
+}
+
+export function useViewStat(id: number): ViewStat | null | undefined {
+  const [s, setS] = useState<ViewStat | null | undefined>(undefined)
+  useEffect(() => {
+    let dead = false
+    fetchViews()
+      .then((m) => !dead && setS(m.get(id) || null))
+      .catch(() => !dead && setS(null))
+    return () => {
+      dead = true
+    }
+  }, [id])
+  return s
+}

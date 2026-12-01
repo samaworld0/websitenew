@@ -15,6 +15,7 @@ import DesignPanel from "./DesignPanel"
 import MediaCleanup from "./MediaCleanup"
 import AccountsPanel from "./AccountsPanel"
 import VideoCompressor from "./VideoCompressor"
+import { useViewStat } from "./views"
 import { createDoorLink, revokeDoorLink, AttendancePanel } from "./rsvpQr"
 import HomePageDesignPanel from "./HomePageDesignPanel"
 import { DEFAULT_SCHEDULE } from "./InvitationView"
@@ -2517,6 +2518,7 @@ function InvitationRow({
 }) {
   const [moreOpen, setMoreOpen] = useState(false)
   const [showAtt, setShowAtt] = useState(false)
+  const viewStat = useViewStat(inv.id)
   const qrOn = !!inv.textStyles?.["qr-checkin"]?.hidden
   const created = createdTime(inv)
   const sheetLink = resolveSheetLink(inv)
@@ -2637,6 +2639,15 @@ function InvitationRow({
           </p>
           <p className="text-xs text-[#8a7561] truncate">
             📍 {inv.venue || "بدون قاعة"}
+          </p>
+          <p className="text-xs text-[#2C1810] font-bold">
+            👁 الزيارات: {viewStat === undefined ? "..." : viewStat ? viewStat.total : 0}
+            {viewStat ? (
+              <span className="text-[#8a7561] font-normal">
+                {" "}
+                — {viewStat.uniq} زائر مختلف، آخر 24 ساعة: {viewStat.last24}
+              </span>
+            ) : null}
           </p>
           <p className="text-xs text-[#B8862F] font-bold">
             🕒 أُنشئت:{" "}

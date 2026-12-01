@@ -6,6 +6,7 @@ import AdminPanel from "./AdminPanel"
 import HomePage from "./HomePage"
 import InvitationFullView from "./InvitationView"
 import { ScanPage, DoorPage } from "./rsvpQr"
+import { trackView } from "./views"
 
 // App.tsx مسؤول فقط عن التوجيه (routing) بين:
 // 1) لوحة التحكم (?admin=1)
@@ -38,6 +39,13 @@ function AppInner() {
   // تلقائياً من إعدادات الموقع (لوحة التحكم → إعدادات الواجهة). لو رفعت
   // صورة شعار (logoImageUrl) نستخدمها كأيقونة مباشرة، وإلا نولّد أيقونة
   // بسيطة من الإيموجي/الرمز النصي (logoIcon) بدالها.
+  // عدّاد الزيارات (للرابط العام فقط، مو لوحة الإدارة)
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search)
+    const id = p.get("preview")
+    if (id && /^\d+$/.test(id) && p.get("admin") !== "1") trackView(Number(id))
+  }, [])
+
   useEffect(() => {
     document.title = siteSettings.siteName
       ? `${siteSettings.siteName} | للدعوات الألكترونية`
