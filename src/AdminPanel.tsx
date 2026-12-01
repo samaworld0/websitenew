@@ -15,7 +15,7 @@ import DesignPanel from "./DesignPanel"
 import MediaCleanup from "./MediaCleanup"
 import AccountsPanel from "./AccountsPanel"
 import VideoCompressor from "./VideoCompressor"
-import { useViewStat } from "./views"
+import { useViewStat, useSizeStat } from "./views"
 import { createDoorLink, revokeDoorLink, AttendancePanel } from "./rsvpQr"
 import HomePageDesignPanel from "./HomePageDesignPanel"
 import { DEFAULT_SCHEDULE } from "./InvitationView"
@@ -2519,6 +2519,7 @@ function InvitationRow({
   const [moreOpen, setMoreOpen] = useState(false)
   const [showAtt, setShowAtt] = useState(false)
   const viewStat = useViewStat(inv.id)
+  const sizeStat = useSizeStat(inv.id)
   const qrOn = !!inv.textStyles?.["qr-checkin"]?.hidden
   const created = createdTime(inv)
   const sheetLink = resolveSheetLink(inv)
@@ -2639,6 +2640,19 @@ function InvitationRow({
           </p>
           <p className="text-xs text-[#8a7561] truncate">
             📍 {inv.venue || "بدون قاعة"}
+          </p>
+          <p
+            className={`text-xs font-bold ${sizeStat && sizeStat.total > 20 * 1048576 ? "text-red-600" : "text-[#2C1810]"}`}
+            title={sizeStat?.biggestName || ""}
+          >
+            📦 حجم الدعوة: {sizeStat === undefined ? "..." : sizeStat ? (sizeStat.total / 1048576).toFixed(1) + " MB" : "—"}
+            {sizeStat ? (
+              <span className="text-[#8a7561] font-normal">
+                {" "}
+                — {sizeStat.files} ملف، أكبرها {(sizeStat.biggest / 1048576).toFixed(1)} MB (
+                {decodeURIComponent(sizeStat.biggestName.split("/")[0])})
+              </span>
+            ) : null}
           </p>
           <p className="text-xs text-[#2C1810] font-bold">
             👁 الزيارات: {viewStat === undefined ? "..." : viewStat ? viewStat.total : 0}

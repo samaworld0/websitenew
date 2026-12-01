@@ -53,3 +53,38 @@ export function useViewStat(id: number): ViewStat | null | undefined {
   }, [id])
   return s
 }
+
+export type SizeStat = { total: number; files: number; biggest: number; biggestName: string }
+let sizeCache: { at: number; p: Promise<Map<number, SizeStat>> } | null = null
+
+function fetchSizes(): Promise<Map<number, SizeStat>> {
+  if (sizeCache && Date.now() - sizeCache.at < 60_000) return sizeCache.p
+  const p = (async () => {
+    const m = new Map<number, SizeStat>()
+    const { data } = await supabase.rpc("invitation_sizes")
+    for (const r of (data as any[]) || [])
+      m.set(Number(r.invitation_id), {
+        total: Number(r.total_bytes),
+        files: Number(r.files),
+        biggest: Number(r.biggest_bytes),
+        biggestName: String(r.biggest_name || ""),
+      })
+    return m
+  })()
+  sizeCache = { at: Date.now(), p }
+  return p
+}
+
+export function useSizeStat(id: number): SizeStat | null | undefined {
+  const [s, setS] = useState<SizeStat | null | undefined>(undefined)
+  useEffect(() => {
+    let dead = false
+    fetchSizes()
+      .then((m) => !dead && setS(m.get(id) || null))
+      .catch(() => !dead && setS(null))
+    return () => {
+      dead = true
+    }
+  }, [id])
+  return s
+}
