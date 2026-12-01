@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { loadInvitations, saveInvitationMerged, supabase, uploadMedia } from "./backend"
+import { loadInvitations, saveInvitationMerged, supabase, uploadMedia, lazyLoad } from "./backend"
 import type { Invitation } from "./types"
 
 type Row = { url: string; size: number; titles: string[]; state: string; busy: boolean }
@@ -58,7 +58,7 @@ export default function VideoCompressor() {
       const blob = await res.blob()
       const name = decodeURIComponent(row.url.split("/").pop() || "video.mp4")
       const file = new File([blob], name, { type: blob.type || "video/mp4" })
-      const { compressVideo } = await import("./compressVideo")
+      const { compressVideo } = await lazyLoad(() => import("./compressVideo"))
       const small = await compressVideo(file, (p) => patch(row.url, { state: `جارٍ الضغط... ${p}%` }))
       if (small === file) {
         patch(row.url, { busy: false, state: "ما أمكن تقليل حجمه (أو المتصفح ما يدعم الضغط) — ما تغيّر شي" })

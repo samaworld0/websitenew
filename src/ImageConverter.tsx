@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { loadInvitations, saveInvitationMerged, supabase, uploadMedia } from "./backend"
+import { loadInvitations, saveInvitationMerged, supabase, uploadMedia, lazyLoad } from "./backend"
 import type { Invitation } from "./types"
 
 type Row = { url: string; size: number; titles: string[]; state: string; busy: boolean }
@@ -65,7 +65,7 @@ export default function ImageConverter() {
       const blob = await res.blob()
       const name = decodeURIComponent(row.url.split("/").pop() || "image.png")
       const file = new File([blob], name, { type: blob.type || "image/png" })
-      const { convertToWebp } = await import("./toWebp")
+      const { convertToWebp } = await lazyLoad(() => import("./toWebp"))
       const webp = await convertToWebp(file)
       if (webp === file) {
         patch(row.url, { busy: false, state: "ما نقص حجمها بالتحويل — ما تغيّر شي" })

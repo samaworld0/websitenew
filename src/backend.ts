@@ -25,6 +25,16 @@ function isMissingBucketError(error: any) {
 // رفع ملف وسائط (صورة/فيديو/صوت) لـ Supabase Storage وإرجاع رابطه
 // العام. folder ينظم الملفات داخل الـ bucket (مثلاً "hero-bg"،
 // "intro-video"...) بس ما يأثر على الرابط النهائي.
+// تحميل وحدات الضغط عند الحاجة. لو الصفحة مفتوحة من نسخة قديمة للموقع (انرفع
+// تحديث جديد وتغيّرت أسماء الملفات) يفشل التحميل، فنعطي رسالة واضحة.
+export async function lazyLoad<T>(load: () => Promise<T>): Promise<T> {
+  try {
+    return await load()
+  } catch {
+    throw new Error("تم تحديث الموقع — حدّثي الصفحة (Ctrl+Shift+R) وأعيدي المحاولة")
+  }
+}
+
 export async function uploadMedia(
   file: File,
   folder: string,
@@ -39,13 +49,13 @@ export async function uploadMedia(
   try {
     if (opts?.compress !== false && file.type.startsWith("video/")) {
       onStatus?.("جارٍ ضغط الفيديو... 0%")
-      const { compressVideo } = await import("./compressVideo")
+      const { compressVideo } = await lazyLoad(() => import("./compressVideo"))
       file = await compressVideo(file, (p) => onStatus?.(`جارٍ ضغط الفيديو... ${p}%`))
       onStatus?.("جارٍ الرفع...")
     }
     // صور المعاينة (واتساب) نتركها بصيغتها الأصلية حتى ما تتأثر معاينة الرابط
     if (opts?.compress !== false && file.type.startsWith("image/") && !["share-image", "cover-image", "intro-poster"].includes(folder)) {
-      const { convertToWebp } = await import("./toWebp")
+      const { convertToWebp } = await lazyLoad(() => import("./toWebp"))
       file = await convertToWebp(file)
     }
     const safeName = file.name
