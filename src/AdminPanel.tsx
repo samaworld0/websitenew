@@ -1092,6 +1092,20 @@ function InvitationForm({
         (item) => item.label.trim() || item.time.trim(),
       ),
     }
+    // نصوص برنامج الحفل المثبّتة من التصميم المباشر (textStyles[..].text) تتغلّب
+    // على قيم النموذج، فأي تعديل بالبرنامج هنا ما كان يبان بالتصميم. لو البرنامج
+    // تغيّر بالنموذج نشيل النصوص المثبّتة (نبقي الألوان والأحجام والمواقع).
+    if (!isNew && JSON.stringify(cleanInv.schedule ?? []) !== JSON.stringify(baseRef.current.schedule ?? [])) {
+      const ts: Record<string, any> = { ...(cleanInv.textStyles || {}) }
+      for (const k of Object.keys(ts)) {
+        if (/schedule-item-\d+-(label|time)$/.test(k) && ts[k] && "text" in ts[k]) {
+          const { text: _drop, ...rest } = ts[k]
+          if (Object.keys(rest).length) ts[k] = rest
+          else delete ts[k]
+        }
+      }
+      cleanInv.textStyles = ts
+    }
     const result = isNew ? await saveInvitation(cleanInv) : await saveInvitationMerged(baseRef.current, cleanInv)
     if (result.success) baseRef.current = cleanInv
     setSaving(false)
