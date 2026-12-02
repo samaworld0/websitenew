@@ -60,6 +60,36 @@ const HeartIcon = () => (
   <svg {...ico}><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z" /></svg>
 )
 
+// بطاقة تظهر بسلاسة لما تدخل الشاشة وتختفي لما تطلع منها، وتعيد الظهور كل مرة
+function InViewCard({ active, always, style, children }: { active: boolean; always: boolean; style: React.CSSProperties; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [inView, setInView] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.3 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+  const show = always || (active && inView)
+  return (
+    <div
+      ref={ref}
+      className="w-full max-w-[360px] rounded-[32px] px-7 py-10 text-center"
+      style={{
+        ...style,
+        opacity: show ? 1 : 0,
+        transform: show ? "translate3d(0,0,0) scale(1)" : "translate3d(0,48px,0) scale(.96)",
+        filter: show ? "blur(0)" : "blur(10px)",
+        transition: `opacity 1.1s ${SOFT}, transform 1.2s ${SOFT}, filter 1.1s ${SOFT}`,
+        willChange: "opacity, transform",
+      }}
+    >
+      {children}
+    </div>
+  )
+}
+
 export default function GlassTemplateView({
   inv,
   editable = false,
@@ -222,10 +252,10 @@ export default function GlassTemplateView({
       ? { animation: `glassIn 1.1s ${SOFT} ${0.15 + i * 0.12}s both` }
       : { opacity: 0 }
 
-  const card = (children: ReactNode, i = 0) => (
-    <div className="w-full max-w-[360px] rounded-[32px] px-7 py-10 text-center" style={{ ...glass, background: "rgba(255,250,244,.58)", ...reveal(i) }}>
+  const card = (children: ReactNode, _i = 0) => (
+    <InViewCard active={phase === "open"} always={editable} style={{ ...glass, background: "rgba(255,250,244,.58)" }}>
       {children}
-    </div>
+    </InViewCard>
   )
 
   const halfBg = (side: "left" | "right"): React.CSSProperties => ({
