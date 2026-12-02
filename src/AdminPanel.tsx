@@ -1728,39 +1728,6 @@ function InvitationForm({
           </span>
         </label>
 
-        <div className="sm:col-span-2 rounded-lg px-4 py-3 border border-[#e5d9c3] flex flex-col gap-3">
-          <label className="flex items-start gap-3 cursor-pointer">
-            <input
-              type="checkbox"
-              className="mt-1 h-4 w-4 accent-[#D4AF37]"
-              checked={!!inv.textStyles?.["rsvp-companions"]?.hidden}
-              onChange={(e) => setCompanionsOpt({ hidden: e.target.checked })}
-            />
-            <span className="text-sm">
-              <span className="font-bold block">إلغاء خانة المرافقين</span>
-              <span className="text-[#8a7561]">تختفي خانة «عدد المرافقين» من نموذج تأكيد الحضور ويُسجَّل الضيف بدون مرافقين.</span>
-            </span>
-          </label>
-          {!inv.textStyles?.["rsvp-companions"]?.hidden && (
-            <label className="flex items-center gap-3 text-sm">
-              <span className="font-bold">أقصى عدد للمرافقين</span>
-              <input
-                type="number"
-                min={0}
-                max={20}
-                placeholder="بدون حد (20)"
-                className="w-28 rounded-lg border border-[#e5d9c3] px-3 py-1.5"
-                value={inv.textStyles?.["rsvp-companions"]?.max ?? ""}
-                onChange={(e) =>
-                  setCompanionsOpt({
-                    max: e.target.value === "" ? undefined : Math.max(0, Math.min(20, Number(e.target.value))),
-                  })
-                }
-              />
-            </label>
-          )}
-        </div>
-
         <label className="sm:col-span-2 flex flex-col gap-1.5 text-sm">
           <span className="font-bold text-[#2C1810]">عنوان معاينة الرابط (العنوان الأزرق عند إرسال الدعوة)</span>
           <input
@@ -1786,45 +1753,6 @@ function InvitationForm({
             يظهر كعنوان لما ترسلين الرابط بواتساب وغيره، ومستقل عن اسم الدعوة بالموقع. لو تركتيه فاضي يطلع العنوان الافتراضي.
           </span>
         </label>
-
-        <label className="sm:col-span-2 flex items-start gap-3 rounded-lg px-4 py-3 cursor-pointer border border-[#e5d9c3]">
-          <input
-            type="checkbox"
-            className="mt-1 h-4 w-4 accent-[#D4AF37]"
-            checked={!!inv.textStyles?.["qr-checkin"]?.hidden}
-            onChange={(e) => setQrCheckin(e.target.checked)}
-          />
-          <span className="text-sm">
-            <span className="font-bold block">باركود تأكيد الحضور</span>
-            <span className="text-[#8a7561]">
-              لما الضيف يأكد حضوره (نعم) يطلع له باركود باسمه يحفظه ويبرزه عند الاستقبال. بعد الحفظ، من «المزيد» بالقائمة تطلعين رابط الاستقبال للموظفين وقائمة الحضور.
-            </span>
-          </span>
-        </label>
-        {inv.textStyles?.["qr-checkin"]?.hidden && (
-          <label className="sm:col-span-2 flex items-center gap-3 text-sm -mt-1 px-4">
-            <span className="font-bold">أقصى عدد للباركودات</span>
-            <input
-              type="number"
-              min={1}
-              max={3000}
-              placeholder="بدون حد"
-              className="w-28 rounded-lg border border-[#e5d9c3] px-3 py-1.5"
-              value={inv.textStyles?.["qr-checkin"]?.max ?? ""}
-              onChange={(e) =>
-                setInv((prev) => {
-                  const prevStyles = prev.textStyles || {}
-                  const v = e.target.value === "" ? undefined : Math.max(1, Math.min(3000, Number(e.target.value)))
-                  return {
-                    ...prev,
-                    textStyles: { ...prevStyles, "qr-checkin": { ...(prevStyles["qr-checkin"] || {}), max: v } },
-                  }
-                })
-              }
-            />
-            <span className="text-[#8a7561]">لو وصل العدد ما يطلع باركود جديد (تأكيد الحضور يبقى يتسجل).</span>
-          </label>
-        )}
 
         <label
           className={`sm:col-span-2 flex items-start gap-3 rounded-lg px-4 py-3 cursor-pointer border ${
@@ -1905,12 +1833,13 @@ function InvitationForm({
         />
       </fieldset>
 
-      {/* ربط تأكيد الحضور RSVP */}
+      {/* تأكيد الحضور — كل شي يخصه بمكان واحد */}
       <fieldset className="grid grid-cols-1 gap-3">
         <legend className="text-sm font-bold text-[#D4AF37] mb-1">
-          تأكيد الحضور (Google Sheet)
+          ✅ تأكيد الحضور (الشيت + الباركود + المرافقين)
         </legend>
 
+        <div className="text-xs font-bold text-[#8a7561]">١) شيت الردود</div>
         {creatingSheet && (
           <div className="flex items-center gap-2 text-sm text-[#8a7561] bg-[#fdf8ee] border border-[#e5d9c3] rounded-lg px-4 py-3">
             <span className="animate-spin">🪄</span>
@@ -1987,6 +1916,82 @@ function InvitationForm({
             </Field>
           </div>
         )}
+
+        <div className="text-xs font-bold text-[#8a7561] mt-2">٢) المرافقين</div>
+        <div className="rounded-lg px-4 py-3 border border-[#e5d9c3] flex flex-col gap-3">
+          <label className="flex items-start gap-3 cursor-pointer">
+            <input
+              type="checkbox"
+              className="mt-1 h-4 w-4 accent-[#D4AF37]"
+              checked={!!inv.textStyles?.["rsvp-companions"]?.hidden}
+              onChange={(e) => setCompanionsOpt({ hidden: e.target.checked })}
+            />
+            <span className="text-sm">
+              <span className="font-bold block">إلغاء خانة المرافقين</span>
+              <span className="text-[#8a7561]">تختفي خانة «عدد المرافقين» من نموذج تأكيد الحضور ويُسجَّل الضيف بدون مرافقين.</span>
+            </span>
+          </label>
+          {!inv.textStyles?.["rsvp-companions"]?.hidden && (
+            <label className="flex items-center gap-3 text-sm">
+              <span className="font-bold">أقصى عدد للمرافقين</span>
+              <input
+                type="number"
+                min={0}
+                max={20}
+                placeholder="بدون حد (20)"
+                className="w-28 rounded-lg border border-[#e5d9c3] px-3 py-1.5"
+                value={inv.textStyles?.["rsvp-companions"]?.max ?? ""}
+                onChange={(e) =>
+                  setCompanionsOpt({
+                    max: e.target.value === "" ? undefined : Math.max(0, Math.min(20, Number(e.target.value))),
+                  })
+                }
+              />
+            </label>
+          )}
+        </div>
+
+
+        <div className="text-xs font-bold text-[#8a7561] mt-2">٣) الباركود</div>
+        <label className="flex items-start gap-3 rounded-lg px-4 py-3 cursor-pointer border border-[#e5d9c3]">
+          <input
+            type="checkbox"
+            className="mt-1 h-4 w-4 accent-[#D4AF37]"
+            checked={!!inv.textStyles?.["qr-checkin"]?.hidden}
+            onChange={(e) => setQrCheckin(e.target.checked)}
+          />
+          <span className="text-sm">
+            <span className="font-bold block">باركود تأكيد الحضور</span>
+            <span className="text-[#8a7561]">
+              لما الضيف يأكد حضوره (نعم) يطلع له باركود باسمه يحفظه ويبرزه عند الاستقبال. بعد الحفظ، من «المزيد» بالقائمة تطلعين رابط الاستقبال للموظفين وقائمة الحضور.
+            </span>
+          </span>
+        </label>
+        {inv.textStyles?.["qr-checkin"]?.hidden && (
+          <label className="flex items-center gap-3 text-sm px-1">
+            <span className="font-bold">أقصى عدد للباركودات</span>
+            <input
+              type="number"
+              min={1}
+              max={3000}
+              placeholder="بدون حد"
+              className="w-28 rounded-lg border border-[#e5d9c3] px-3 py-1.5"
+              value={inv.textStyles?.["qr-checkin"]?.max ?? ""}
+              onChange={(e) =>
+                setInv((prev) => {
+                  const prevStyles = prev.textStyles || {}
+                  const v = e.target.value === "" ? undefined : Math.max(1, Math.min(3000, Number(e.target.value)))
+                  return {
+                    ...prev,
+                    textStyles: { ...prevStyles, "qr-checkin": { ...(prevStyles["qr-checkin"] || {}), max: v } },
+                  }
+                })
+              }
+            />
+            <span className="text-[#8a7561]">لو وصل العدد ما يطلع باركود جديد (تأكيد الحضور يبقى يتسجل).</span>
+          </label>
+        )}
+
       </fieldset>
 
       {/* الخصوصية */}
