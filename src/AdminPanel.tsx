@@ -1023,12 +1023,6 @@ function InvitationForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const setGradientAt = (idx: number, value: string) => {
-    const next = [...(inv.gradient ?? [])]
-    next[idx] = value
-    set("gradient", next)
-  }
-
   // تحرير برنامج الحفل (الجدول الزمني الذهبي بصفحة الدعوة): إضافة/حذف/
   // تعديل عنصر (نص + وقت)، مع الحفاظ على الترتيب اللي يتحكم فيه المشرف.
   const setScheduleField = (
@@ -1421,19 +1415,6 @@ function InvitationForm({
               value={inv.accentColor}
               onChange={(e) => set("accentColor", e.target.value)}
             />
-          </div>
-        </Field>
-        <Field label="التدرج اللوني (gradient)">
-          <div className="flex items-center gap-2">
-            {[0, 1, 2].map((i) => (
-              <input
-                key={i}
-                type="color"
-                value={inv.gradient?.[i] ?? "#000000"}
-                onChange={(e) => setGradientAt(i, e.target.value)}
-                className="h-9 w-full rounded border border-[#e5d9c3]"
-              />
-            ))}
           </div>
         </Field>
         <Field
