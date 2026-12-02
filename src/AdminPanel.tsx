@@ -71,6 +71,7 @@ function emptyInvitation(nextId: number): Invitation {
     sheetId: "",
     sheetUrl: "",
     isPrivate: false,
+    textStyles: { "rsvp-companions": { hidden: true } } as any,
     schedule: [
       { label: "استقبال الضيوف", time: "٧:٠٠ مساءً" },
       { label: "عقد القران", time: "٧:٣٠ مساءً" },
@@ -1923,12 +1924,12 @@ function InvitationForm({
             <input
               type="checkbox"
               className="mt-1 h-4 w-4 accent-[#D4AF37]"
-              checked={!!inv.textStyles?.["rsvp-companions"]?.hidden}
-              onChange={(e) => setCompanionsOpt({ hidden: e.target.checked })}
+              checked={!inv.textStyles?.["rsvp-companions"]?.hidden}
+              onChange={(e) => setCompanionsOpt({ hidden: !e.target.checked })}
             />
             <span className="text-sm">
-              <span className="font-bold block">إلغاء خانة المرافقين</span>
-              <span className="text-[#8a7561]">تختفي خانة «عدد المرافقين» من نموذج تأكيد الحضور ويُسجَّل الضيف بدون مرافقين.</span>
+              <span className="font-bold block">إضافة مرافقين</span>
+              <span className="text-[#8a7561]">لو مفعّلة تطلع خانة «عدد المرافقين» بنموذج تأكيد الحضور. لو مطفية يُسجَّل الضيف بدون مرافقين.</span>
             </span>
           </label>
           {!inv.textStyles?.["rsvp-companions"]?.hidden && (
@@ -1961,7 +1962,7 @@ function InvitationForm({
             onChange={(e) => setQrCheckin(e.target.checked)}
           />
           <span className="text-sm">
-            <span className="font-bold block">باركود تأكيد الحضور</span>
+            <span className="font-bold block">إضافة باركود الحضور</span>
             <span className="text-[#8a7561]">
               لما الضيف يأكد حضوره (نعم) يطلع له باركود باسمه يحفظه ويبرزه عند الاستقبال. بعد الحفظ، من «المزيد» بالقائمة تطلعين رابط الاستقبال للموظفين وقائمة الحضور.
             </span>
