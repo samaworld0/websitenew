@@ -1373,6 +1373,27 @@ export function EditPanel() {
                 تشوفها بالمعاينة العادية (مو بوضع التعديل).
               </div>
             </div>
+          ) : baseSelId === "bg-glass-blur" || baseSelId === "bg-glass-card-blur" ? (
+            <div style={row}>
+              <label style={label}>
+                نسبة الـ Blur ({st.size ?? (baseSelId === "bg-glass-blur" ? 7 : 18)}px)
+              </label>
+              <input
+                type="range"
+                min={0}
+                max={40}
+                step={1}
+                value={st.size ?? (baseSelId === "bg-glass-blur" ? 7 : 18)}
+                onChange={(e) => updateStyle(selectedId, { size: Number(e.target.value) })}
+                style={{ width: "100%" }}
+              />
+              <button style={{ ...btn, marginTop: 6 }} onClick={() => updateStyle(selectedId, { size: undefined })}>
+                افتراضي ({baseSelId === "bg-glass-blur" ? 7 : 18}px)
+              </button>
+              <button style={{ ...btn, marginTop: 6, marginInlineStart: 6 }} onClick={() => updateStyle(selectedId, { size: 0 })}>
+                بدون Blur
+              </button>
+            </div>
           ) : baseSelId === "bg-hero-glow" ? (
             <div style={row}>
               <label style={label}>نسبة التوهج ({st.size ?? 20}%)</label>
@@ -1503,7 +1524,7 @@ export function EditPanel() {
           {/* حجم القسم: ارتفاع + مسافة داخلية + تكبير/تصغير. نخفيه عن
               العناصر الخاصة (خط البرنامج، لمعة الفتح، التوهج) لأن حجمها
               محسوب تلقائياً من مكان ثاني. */}
-          {!["bg-schedule-line", "bg-open-flash", "bg-knock-ripple", "bg-hero-glow"].includes(baseSelId) && (
+          {!["bg-schedule-line", "bg-open-flash", "bg-knock-ripple", "bg-hero-glow", "bg-glass-blur", "bg-glass-card-blur"].includes(baseSelId) && (
             <div style={row}>
               <label style={label}>📐 حجم القسم</label>
 
