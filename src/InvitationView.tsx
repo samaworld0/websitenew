@@ -4,6 +4,7 @@ import { submitRSVP, uploadMedia } from "./backend"
 import Reveal from "./Reveal"
 import { TextRevealGateContext } from "./LiveEditor"
 import { RoseIcon } from "./icons"
+import GlassTemplateView from "./GlassTemplate"
 import { isQrEnabled, registerRsvpQr, RsvpQrCard } from "./rsvpQr"
 import {
   EditModeProvider,
@@ -3892,6 +3893,8 @@ heroBg=${tail(inv.heroBg)} doorBgVideo=${tail(inv.doorBgVideo)}`}
           customFonts={customFonts}
           skipIntro={skipIntro}
         />
+      ) : inv.templateType === "wisal4" ? (
+        <GlassTemplateView inv={inv} editable={editable} onStylesChange={onStylesChange} customFonts={customFonts} skipIntro={skipIntro} />
       ) : (
         <EditModeProvider
           editable={editable}

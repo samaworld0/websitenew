@@ -39,7 +39,7 @@ export interface Invitation {
   // فوق الصورة بكرت الدعوة، وتظهر الصورة نظيفة بدونها.
   hideCoverOverlay?: boolean
   // حقول اختيارية خاصة بقالب "وصال" (باب متحرك) — لو الدعوة تستخدمه
-  templateType?: "wisal" | "wisal2" | "wisal3"
+  templateType?: "wisal" | "wisal2" | "wisal3" | "wisal4"
   heroBg?: string
   doorBgVideo?: string
   introVideo?: string
