@@ -58,6 +58,7 @@ export interface TextStyle {
   // --- أحجام الأقسام (EditableBackground) ---
   // أدنى ارتفاع للقسم كنسبة % من ارتفاع الشاشة (vh). غير محدد = تلقائي.
   sectionHeight?: number
+  videoLoop?: boolean // false = الفيديو يتوقف عند نهايته (الافتراضي: يكرر)
   // المسافة الداخلية العلوية والسفلية للقسم بالبكسل. غير محدد = الافتراضي.
   sectionPadding?: number
   // تكبير/تصغير القسم كامل بمحتواه (%). غير محدد = 100.
@@ -554,7 +555,7 @@ export function EditModeProvider({
       const tag = target?.tagName
       if (tag === "INPUT" || tag === "TEXTAREA" || target?.isContentEditable) return
       // عناصر الخلفية (EditableBackground) ما تدعم تحريك أصلاً (بس لون/صورة)
-      if (!selectedRef.current || selectedRef.current.startsWith("bg-")) return
+      if (!selectedRef.current || selectedRef.current.replace(/^.*--/, "").startsWith("bg-")) return
       e.preventDefault()
       const step = e.shiftKey ? STEP_FAST : STEP
       setStyles((prev) => {
@@ -1174,7 +1175,7 @@ export function EditableBackground({
           src={st.videoUrl}
           preload="auto"
           autoPlay={editable || videoGateOpen}
-          loop
+          loop={st.videoLoop !== false}
           muted
           playsInline
           style={{
@@ -1288,7 +1289,8 @@ export function EditPanel() {
   // عناصر الخلفية (EditableBackground) معرّفها يبدأ بـ "bg-" — نعرض لها
   // لوحة مختصرة (لون خلفية + صورة + إخفاء) بدل كل خصائص النص اللي ما
   // تنطبق عليها (حجم خط، خط، تدوير...).
-  const isBackground = selectedId.startsWith("bg-")
+  const baseSelId = selectedId.replace(/^.*--/, "")
+  const isBackground = baseSelId.startsWith("bg-")
 
   const panelStyle: React.CSSProperties = {
     position: "fixed",
@@ -1341,9 +1343,9 @@ export function EditPanel() {
 
       {isBackground ? (
         <>
-          {selectedId === "bg-open-flash" || selectedId === "bg-knock-ripple" ? (
+          {baseSelId === "bg-open-flash" || baseSelId === "bg-knock-ripple" ? (
             <div style={row}>
-              <label style={label}>{selectedId === "bg-knock-ripple" ? "دائرة الدق (ومضة الضغط على شاشة الباب)" : "لمعة لحظة فتح الدعوة"}</label>
+              <label style={label}>{baseSelId === "bg-knock-ripple" ? "دائرة الدق (ومضة الضغط على شاشة الباب)" : "لمعة لحظة فتح الدعوة"}</label>
               <button
                 style={{
                   ...btn,
@@ -1359,7 +1361,7 @@ export function EditPanel() {
               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                 <input
                   type="color"
-                  value={st.bgColor || (selectedId === "bg-knock-ripple" ? "#F1D989" : "#D4AF37")}
+                  value={st.bgColor || (baseSelId === "bg-knock-ripple" ? "#F1D989" : "#D4AF37")}
                   onChange={(e) => updateStyle(selectedId, { bgColor: e.target.value })}
                   style={{ width: 32, height: 28, padding: 0, border: "none", background: "none" }}
                 />
@@ -1371,7 +1373,7 @@ export function EditPanel() {
                 تشوفها بالمعاينة العادية (مو بوضع التعديل).
               </div>
             </div>
-          ) : selectedId === "bg-hero-glow" ? (
+          ) : baseSelId === "bg-hero-glow" ? (
             <div style={row}>
               <label style={label}>نسبة التوهج ({st.size ?? 20}%)</label>
               <input
@@ -1402,7 +1404,7 @@ export function EditPanel() {
                 </button>
               </div>
             </div>
-          ) : selectedId === "bg-rsvp-option-selected" ? (
+          ) : baseSelId === "bg-rsvp-option-selected" ? (
             <div style={row}>
               <label style={label}>خيار "تأكيد الحضور" وقت ما يكون محدد</label>
               <div style={{ fontSize: 11, color: "#C9B896", lineHeight: 1.6 }}>
@@ -1448,6 +1450,16 @@ export function EditPanel() {
                   <div style={{ fontSize: 10, color: "#8C7A6B", marginTop: 4 }}>
                     اختاري صورة (jpg/png...) أو مقطع فيديو (mp4...) — يشتغل خلفية متحركة تلقائيًا.
                   </div>
+                  {st.videoUrl && (
+                    <label style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 6, fontSize: 12, color: "#C9B896" }}>
+                      <input
+                        type="checkbox"
+                        checked={st.videoLoop !== false}
+                        onChange={(e) => updateStyle(selectedId, { videoLoop: e.target.checked ? undefined : false })}
+                      />
+                      Loop — يعيد الفيديو باستمرار
+                    </label>
+                  )}
                   {(st.imageUrl || st.videoUrl) && (
                     <button
                       style={{ ...btn, marginTop: 6 }}
@@ -1491,7 +1503,7 @@ export function EditPanel() {
           {/* حجم القسم: ارتفاع + مسافة داخلية + تكبير/تصغير. نخفيه عن
               العناصر الخاصة (خط البرنامج، لمعة الفتح، التوهج) لأن حجمها
               محسوب تلقائياً من مكان ثاني. */}
-          {!["bg-schedule-line", "bg-open-flash", "bg-knock-ripple", "bg-hero-glow"].includes(selectedId) && (
+          {!["bg-schedule-line", "bg-open-flash", "bg-knock-ripple", "bg-hero-glow"].includes(baseSelId) && (
             <div style={row}>
               <label style={label}>📐 حجم القسم</label>
 
