@@ -9,7 +9,6 @@ import {
   EditableBackground,
   EditPanel,
   BackgroundsMenu,
-  useEditMode,
 } from "./LiveEditor"
 
 // ─── قالب "زجاج" (wisal4): شاشة أولى بشعار داخل زجاج ناعم → ضغطة تشق الشاشة
@@ -61,23 +60,8 @@ const HeartIcon = () => (
   <svg {...ico}><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z" /></svg>
 )
 
-// يمرّر قيم الـ Blur من التصميم المباشر كمتغيرات CSS
-function BlurScope({ children, className, style }: { children: ReactNode; className?: string; style?: React.CSSProperties }) {
-  const { styles } = useEditMode()
-  const sp = styles["bg-glass-blur"]?.size
-  const gl = styles["bg-glass-card-blur"]?.size
-  const vars: any = {}
-  if (sp !== undefined) vars["--splash-blur"] = `${sp}px`
-  if (gl !== undefined) vars["--glass-blur"] = `${gl}px`
-  return (
-    <div className={className} dir="rtl" style={{ ...style, ...vars }}>
-      {children}
-    </div>
-  )
-}
-
 // بطاقة تظهر بسلاسة لما تدخل الشاشة وتختفي لما تطلع منها، وتعيد الظهور كل مرة
-function InViewCard({ active, always, style, children }: { active: boolean; always: boolean; style: React.CSSProperties; children: ReactNode }) {
+function InViewCard({ id, active, always, style, children }: { id: string; active: boolean; always: boolean; style: React.CSSProperties; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   const [inView, setInView] = useState(false)
   useEffect(() => {
@@ -89,19 +73,21 @@ function InViewCard({ active, always, style, children }: { active: boolean; alwa
   }, [])
   const show = always || (active && inView)
   return (
-    <div
-      ref={ref}
-      className="w-full max-w-[360px] rounded-[32px] px-7 py-10 text-center"
-      style={{
-        ...style,
-        opacity: show ? 1 : 0,
-        transform: show ? "translate3d(0,0,0) scale(1)" : "translate3d(0,48px,0) scale(.96)",
-        filter: show ? "blur(0)" : "blur(10px)",
-        transition: `opacity 1.1s ${SOFT}, transform 1.2s ${SOFT}, filter 1.1s ${SOFT}`,
-        willChange: "opacity, transform",
-      }}
-    >
-      {children}
+    <div ref={ref} className="w-full max-w-[360px] flex justify-center">
+      <EditableBackground
+        id={id}
+        className="w-full rounded-[32px] px-7 py-10 text-center"
+        style={{
+          ...style,
+          opacity: show ? 1 : 0,
+          transform: show ? "translate3d(0,0,0) scale(1)" : "translate3d(0,48px,0) scale(.96)",
+          filter: show ? "blur(0)" : "blur(10px)",
+          transition: `opacity 1.1s ${SOFT}, transform 1.2s ${SOFT}, filter 1.1s ${SOFT}`,
+          willChange: "opacity, transform",
+        }}
+      >
+        {children}
+      </EditableBackground>
     </div>
   )
 }
@@ -252,8 +238,8 @@ export default function GlassTemplateView({
   // ── ستايلات مشتركة ──
   const glass: React.CSSProperties = {
     background: "rgba(255,255,255,.22)",
-    backdropFilter: "blur(var(--glass-blur, 18px)) saturate(1.25)",
-    WebkitBackdropFilter: "blur(var(--glass-blur, 18px)) saturate(1.25)",
+    backdropFilter: "blur(18px) saturate(1.25)",
+    WebkitBackdropFilter: "blur(18px) saturate(1.25)",
     border: "1px solid rgba(255,255,255,.45)",
     boxShadow: "0 10px 40px rgba(60,30,20,.12), inset 0 1px 0 rgba(255,255,255,.5)",
   }
@@ -268,8 +254,8 @@ export default function GlassTemplateView({
       ? { animation: `glassIn 1.1s ${SOFT} ${0.15 + i * 0.12}s both` }
       : { opacity: 0 }
 
-  const card = (children: ReactNode, _i = 0) => (
-    <InViewCard active={phase === "open"} always={editable} style={{ ...glass, background: "rgba(255,250,244,.58)" }}>
+  const card = (id: string, children: ReactNode) => (
+    <InViewCard id={id} active={phase === "open"} always={editable} style={{ ...glass, background: "rgba(255,250,244,.58)" }}>
       {children}
     </InViewCard>
   )
@@ -281,7 +267,7 @@ export default function GlassTemplateView({
     width: "200%",
     [side]: 0,
     ...sectionStyle(bg),
-    filter: "blur(var(--splash-blur, 7px)) saturate(1.05)",
+    filter: "blur(7px) saturate(1.05)",
     transform: "scale(1.04)",
   })
 
@@ -398,7 +384,8 @@ export default function GlassTemplateView({
         transition: `transform 1.2s ${SOFT} .5s, opacity 1s ${SOFT} .5s`,
       }}
     >
-      <div
+      <EditableBackground
+        id="bg-glass-dock"
         className="flex items-end justify-center gap-1 px-3 pt-3 pb-2 rounded-[34px]"
         style={{ ...glass, background: "rgba(255,255,255,.32)" }}
       >
@@ -406,7 +393,7 @@ export default function GlassTemplateView({
         {dockBtn(playing ? "الصوت" : "صامت", playing ? <MusicIcon /> : <MuteIcon />, toggleMusic)}
         {dockBtn("تأكيد الحضور", <HeartIcon />, () => setSheet(true), undefined, true)}
         {showMapBtn && dockBtn("الموقع", <PinIcon />, undefined, normalizeUrl(inv.mapUrl, "https://maps.google.com"))}
-      </div>
+      </EditableBackground>
     </div>
   )
 
@@ -435,8 +422,8 @@ export default function GlassTemplateView({
         style={{
           ...glass,
           background: "rgba(255,250,244,.78)",
-          backdropFilter: "blur(var(--glass-blur, 28px)) saturate(1.3)",
-          WebkitBackdropFilter: "blur(var(--glass-blur, 28px)) saturate(1.3)",
+          backdropFilter: "blur(28px) saturate(1.3)",
+          WebkitBackdropFilter: "blur(28px) saturate(1.3)",
           transform: sheet ? "translateY(0)" : "translateY(105%)",
           transition: `transform .9s ${SOFT}`,
           color: "#3d2f27",
@@ -535,7 +522,7 @@ export default function GlassTemplateView({
       customFonts={customFonts}
     >
       <DeselectSurface>
-        <BlurScope className="relative h-full w-full overflow-hidden text-[#3d2f27]" style={{ background: "#efe2d3", fontFamily: "Tajawal, sans-serif" }}>
+        <div dir="rtl" className="relative h-full w-full overflow-hidden text-[#3d2f27]" style={{ background: "#efe2d3", fontFamily: "Tajawal, sans-serif" }}>
           <style>{`
             @import url('https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Tajawal:wght@300;400;500;700&display=swap');
             @keyframes glassIn { 0% { opacity:0; transform: translate3d(0,26px,0) scale(.98); filter: blur(8px) } 100% { opacity:1; transform:none; filter: blur(0) } }
@@ -551,7 +538,7 @@ export default function GlassTemplateView({
           <div className="absolute inset-0 overflow-y-auto overflow-x-hidden glass-scroll z-10" style={{ scrollSnapType: "none" }}>
             {/* القسم الأول */}
             <EditableBackground id="bg-glass-hero" className={sectionCls} style={sectionStyle(bg)}>
-              {card(
+              {card("bg-glass-card-hero",
                 <>
                   <EditableText id="glass-hero-title" as="h1" className="ruqaa text-6xl leading-tight mb-5" style={{ color: GOLD }}>
                     تتشرف
@@ -582,7 +569,7 @@ export default function GlassTemplateView({
             {/* العداد */}
             {!fieldOff(inv, "eventDateTime") && (
               <EditableBackground id="bg-glass-countdown" className={sectionCls} style={sectionStyle(bg2)}>
-                {card(
+                {card("bg-glass-card-count",
                   <>
                     <EditableText id="glass-count-title" as="h2" className="ruqaa text-4xl mb-7" style={{ color: GOLD }}>
                       باقي على فرحنا
@@ -607,7 +594,7 @@ export default function GlassTemplateView({
 
             {/* برنامج الحفل والمكان */}
             <EditableBackground id="bg-glass-program" className={sectionCls} style={sectionStyle(bg)}>
-              {card(
+              {card("bg-glass-card-program",
                 <>
                   <EditableText id="glass-program-title" as="h2" className="ruqaa text-4xl mb-7" style={{ color: GOLD }}>
                     برنامج الحفل
@@ -640,8 +627,10 @@ export default function GlassTemplateView({
             <BackgroundsMenu
               sections={[
                 { id: "bg-glass-logo", label: "🔘 دائرة اللوقو (الشاشة الأولى)" },
-                { id: "bg-glass-blur", label: "🌫 نسبة Blur خلفية الشاشة الأولى" },
-                { id: "bg-glass-card-blur", label: "🪟 نسبة Blur الزجاج (البطاقات، الشريط، الدائرة)" },
+                { id: "bg-glass-card-hero", label: "🪟 بطاقة القسم الأول (موضع، حجم، Blur، حد)" },
+                { id: "bg-glass-card-count", label: "🪟 بطاقة العداد التنازلي" },
+                { id: "bg-glass-card-program", label: "🪟 بطاقة برنامج الحفل" },
+                { id: "bg-glass-dock", label: "🪟 شريط الأيقونات السفلي" },
                 { id: "bg-glass-hero", label: "القسم الأول — الخلفية والحجم" },
                 { id: "bg-glass-countdown", label: "قسم العداد التنازلي" },
                 { id: "bg-glass-program", label: "قسم برنامج الحفل" },
@@ -659,7 +648,7 @@ export default function GlassTemplateView({
               🔄 ابدأ من الشاشة الأولى
             </button>
           )}
-        </BlurScope>
+        </div>
       </DeselectSurface>
     </EditModeProvider>
   )

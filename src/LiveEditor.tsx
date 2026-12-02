@@ -120,6 +120,9 @@ export const TEXT_REVEAL_OPTIONS: { id: TextRevealStyle; label: string }[] = [
   { id: "none", label: "🚫 بدون حركة" },
 ]
 
+// عناصر القالب الزجاجي (wisal4) اللي لها لوحة تحكم كاملة (موضع، حجم، Blur، حد...)
+export const GLASS_IDS = ["bg-glass-logo", "bg-glass-card-hero", "bg-glass-card-count", "bg-glass-card-program", "bg-glass-dock"]
+
 function boxStyleFrom(st: TextStyle): React.CSSProperties {
   const o: any = {}
   if (st.boxWidth !== undefined) {
@@ -1154,6 +1157,15 @@ export function EditableBackground({
         ...(st.sectionScale && st.sectionScale !== 100
           ? ({ zoom: st.sectionScale / 100 } as React.CSSProperties)
           : null),
+        ...(GLASS_IDS.includes(rawId)
+          ? ({
+              ...(st.blur !== undefined
+                ? { backdropFilter: `blur(${st.blur}px)`, WebkitBackdropFilter: `blur(${st.blur}px)` }
+                : null),
+              ...boxStyleFrom(st),
+              ...(st.x || st.y ? { translate: `${st.x ?? 0}vw ${st.y ?? 0}vw` } : null),
+            } as React.CSSProperties)
+          : null),
         position,
         overflow: st.videoUrl ? "hidden" : undefined,
         outline: isSelected ? "2px dashed #B8862F" : "2px dashed transparent",
@@ -1373,27 +1385,6 @@ export function EditPanel() {
                 تشوفها بالمعاينة العادية (مو بوضع التعديل).
               </div>
             </div>
-          ) : baseSelId === "bg-glass-blur" || baseSelId === "bg-glass-card-blur" ? (
-            <div style={row}>
-              <label style={label}>
-                نسبة الـ Blur ({st.size ?? (baseSelId === "bg-glass-blur" ? 7 : 18)}px)
-              </label>
-              <input
-                type="range"
-                min={0}
-                max={40}
-                step={1}
-                value={st.size ?? (baseSelId === "bg-glass-blur" ? 7 : 18)}
-                onChange={(e) => updateStyle(selectedId, { size: Number(e.target.value) })}
-                style={{ width: "100%" }}
-              />
-              <button style={{ ...btn, marginTop: 6 }} onClick={() => updateStyle(selectedId, { size: undefined })}>
-                افتراضي ({baseSelId === "bg-glass-blur" ? 7 : 18}px)
-              </button>
-              <button style={{ ...btn, marginTop: 6, marginInlineStart: 6 }} onClick={() => updateStyle(selectedId, { size: 0 })}>
-                بدون Blur
-              </button>
-            </div>
           ) : baseSelId === "bg-hero-glow" ? (
             <div style={row}>
               <label style={label}>نسبة التوهج ({st.size ?? 20}%)</label>
@@ -1524,7 +1515,96 @@ export function EditPanel() {
           {/* حجم القسم: ارتفاع + مسافة داخلية + تكبير/تصغير. نخفيه عن
               العناصر الخاصة (خط البرنامج، لمعة الفتح، التوهج) لأن حجمها
               محسوب تلقائياً من مكان ثاني. */}
-          {!["bg-schedule-line", "bg-open-flash", "bg-knock-ripple", "bg-hero-glow", "bg-glass-blur", "bg-glass-card-blur"].includes(baseSelId) && (
+          {GLASS_IDS.includes(baseSelId) && (
+            <div style={row}>
+              <label style={label}>🪟 تحكم بالعنصر الزجاجي</label>
+              {(
+                [
+                  { key: "x", text: "الموضع الأفقي", min: -60, max: 60, def: 0, unit: "%" },
+                  { key: "y", text: "الموضع العمودي", min: -100, max: 100, def: 0, unit: "%" },
+                  { key: "boxWidth", text: "العرض", min: 60, max: 600, def: 300, unit: "px" },
+                  { key: "boxHeight", text: "الارتفاع", min: 40, max: 900, def: 300, unit: "px" },
+                  { key: "sectionScale", text: "تكبير/تصغير", min: 50, max: 150, def: 100, unit: "%" },
+                  { key: "blur", text: "نسبة الـ Blur", min: 0, max: 40, def: 18, unit: "px" },
+                  { key: "radius", text: "انحناء الزوايا", min: 0, max: 120, def: 32, unit: "px" },
+                  { key: "borderWidth", text: "سماكة الحد (Border)", min: 0, max: 10, def: 1, unit: "px" },
+                ] as const
+              ).map((f) => {
+                const v = (st as any)[f.key] as number | undefined
+                return (
+                  <div key={f.key} style={{ marginBottom: 8 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, opacity: 0.85 }}>
+                      <span>{f.text}: {v === undefined ? "افتراضي" : `${v}${f.unit}`}</span>
+                      {v !== undefined && (
+                        <span style={{ textDecoration: "underline", cursor: "pointer" }} onClick={() => updateStyle(selectedId, { [f.key]: undefined })}>
+                          افتراضي
+                        </span>
+                      )}
+                    </div>
+                    <input
+                      type="range"
+                      min={f.min}
+                      max={f.max}
+                      step={1}
+                      value={v ?? f.def}
+                      onChange={(e) => updateStyle(selectedId, { [f.key]: Number(e.target.value) })}
+                      style={{ width: "100%" }}
+                    />
+                  </div>
+                )
+              })}
+              <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11, marginBottom: 8 }}>
+                <span>لون الحد</span>
+                <input
+                  type="color"
+                  value={st.borderColor || "#ffffff"}
+                  onChange={(e) => updateStyle(selectedId, { borderColor: e.target.value })}
+                  style={{ width: 48, height: 32, padding: 0, border: "1px solid #3A2A1E", borderRadius: 8, background: "none", cursor: "pointer" }}
+                />
+                {st.borderColor && (
+                  <span style={{ textDecoration: "underline", cursor: "pointer" }} onClick={() => updateStyle(selectedId, { borderColor: undefined })}>
+                    افتراضي
+                  </span>
+                )}
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11 }}>
+                <span>لون الزجاج</span>
+                <input
+                  type="color"
+                  value={(st.bgColor || "#fffaf4").slice(0, 7)}
+                  onChange={(e) => updateStyle(selectedId, { bgColor: e.target.value + (st.bgColor && st.bgColor.length === 9 ? st.bgColor.slice(7) : "94") })}
+                  style={{ width: 48, height: 32, padding: 0, border: "1px solid #3A2A1E", borderRadius: 8, background: "none", cursor: "pointer" }}
+                />
+                {st.bgColor && (
+                  <span style={{ textDecoration: "underline", cursor: "pointer" }} onClick={() => updateStyle(selectedId, { bgColor: undefined })}>
+                    افتراضي
+                  </span>
+                )}
+              </div>
+              {st.bgColor && (
+                <div style={{ marginTop: 8 }}>
+                  <div style={{ fontSize: 11, opacity: 0.85 }}>
+                    شفافية الزجاج: {Math.round((st.bgColor.length === 9 ? parseInt(st.bgColor.slice(7), 16) / 255 : 1) * 100)}%
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={Math.round((st.bgColor.length === 9 ? parseInt(st.bgColor.slice(7), 16) / 255 : 1) * 100)}
+                    onChange={(e) => {
+                      const a = Math.round((Number(e.target.value) / 100) * 255)
+                      const base = st.bgColor!.slice(0, 7)
+                      updateStyle(selectedId, { bgColor: a >= 255 ? base : base + a.toString(16).padStart(2, "0") })
+                    }}
+                    style={{ width: "100%" }}
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          {!["bg-schedule-line", "bg-open-flash", "bg-knock-ripple", "bg-hero-glow", ...GLASS_IDS].includes(baseSelId) && (
             <div style={row}>
               <label style={label}>📐 حجم القسم</label>
 
