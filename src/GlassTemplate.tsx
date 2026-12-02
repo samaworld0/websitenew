@@ -338,6 +338,8 @@ export default function GlassTemplateView({
             height: 168,
             ...glass,
             background: "rgba(250,232,210,.78)",
+            border: "none",
+            boxShadow: "0 16px 36px rgba(40,20,10,.32), 0 4px 10px rgba(40,20,10,.14)",
           }}
         >
           <div style={{ color: "#4a3a30", lineHeight: 1.5 }}>
