@@ -2980,7 +2980,7 @@ export default function AdminPanel({
   const [checkingSession, setCheckingSession] = useState(true)
   const [authed, setAuthed] = useState(false)
   const [activeTab, setActiveTab] = useState<
-    "invitations" | "private" | "favorites" | "inprogress" | "done" | "accounts" | "settings"
+    "invitations" | "private" | "favorites" | "inprogress" | "done" | "expired" | "accounts" | "settings"
   >("invitations")
   const [editing, setEditing] = useState<Invitation | null>(null)
   const [editingIsNew, setEditingIsNew] = useState(false)
@@ -3025,21 +3025,29 @@ export default function AdminPanel({
 
   // الدعوة اللي علّمتيها "مفضلة" أو "مكتمل" تنتقل لتبويبها وتختفي من
   // تبويبي "الدعوات" و"الدعوات الخاصة" (ترجع لما تشيلين العلامة).
+  // دعوة "انتهت": مرّ موعد مناسبتها (+6 ساعات) وما هي مكتملة يدوياً → تنتقل تلقائياً لتبويب "انتهى"
+  const isExpired = (inv: Invitation) => {
+    if (inv.textStyles?.["admin-done"]?.hidden) return false
+    const t = inv.eventDateTime ? new Date(inv.eventDateTime).getTime() : NaN
+    return !isNaN(t) && Date.now() > t + 6 * 36e5
+  }
   const movedOut = (inv: Invitation) =>
-    isFavorite(inv) || !!inv.textStyles?.["admin-done"]?.hidden
+    isFavorite(inv) || !!inv.textStyles?.["admin-done"]?.hidden || isExpired(inv)
   const publicInvitations = invitations.filter((inv) => !inv.isPrivate && !movedOut(inv))
   const privateInvitations = invitations.filter((inv) => inv.isPrivate && !movedOut(inv))
-  const favoriteInvitations = groupByMonth(invitations.filter(isFavorite)).flatMap(
+  const favoriteInvitations = groupByMonth(invitations.filter((i) => isFavorite(i) && !isExpired(i))).flatMap(
     (g) => g.items,
   )
 
   const hasFlag = (inv: Invitation, key: string) => !!inv.textStyles?.[key]?.hidden
   const inProgressInvitations = groupByMonth(
-    invitations.filter((i) => hasFlag(i, "admin-inprogress")),
+    invitations.filter((i) => hasFlag(i, "admin-inprogress") && !isExpired(i)),
   ).flatMap((g) => g.items)
   const doneInvitations = groupByMonth(
     invitations.filter((i) => hasFlag(i, "admin-done")),
   ).flatMap((g) => g.items)
+
+  const expiredInvitations = groupByMonth(invitations.filter(isExpired)).flatMap((g) => g.items)
 
   const handleDelete = async (id: number) => {
     setDeleteError("")
@@ -3173,6 +3181,21 @@ export default function AdminPanel({
         </div>
       </nav>
 
+      {expiredInvitations.length > 0 && activeTab !== "expired" && !editing && !creating && (
+        <div className="max-w-5xl mx-auto px-5 pt-3">
+          <button
+            type="button"
+            onClick={() => setActiveTab("expired")}
+            className="w-full text-right rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-sm px-4 py-3 cursor-pointer"
+          >
+            ⌛ تنبيه: <b>{expiredInvitations.length}</b> دعوة انتهى موعد مناسبتها وانتقلت لتبويب «انتهى»
+            {" — "}
+            {expiredInvitations.slice(0, 3).map((i) => i.title || "بدون عنوان").join("، ")}
+            {expiredInvitations.length > 3 ? "..." : ""}
+          </button>
+        </div>
+      )}
+
       <div className="max-w-5xl mx-auto px-5 pt-3 flex items-center justify-between">
         <div className="flex items-center gap-1 bg-[#f5efe2] rounded-full p-1">
           <button
@@ -3239,6 +3262,19 @@ export default function AdminPanel({
             }`}
           >
             ✅ مكتمل{doneInvitations.length > 0 ? ` (${doneInvitations.length})` : ""}
+          </button>
+          <button
+            onClick={() => {
+              closeForm()
+              setActiveTab("expired")
+            }}
+            className={`px-4 py-1.5 rounded-full text-xs font-bold transition ${
+              activeTab === "expired"
+                ? "bg-[#D4AF37] text-[#2C1810]"
+                : "text-[#8a7561]"
+            }`}
+          >
+            ⌛ انتهى{expiredInvitations.length > 0 ? ` (${expiredInvitations.length})` : ""}
           </button>
           <button
             onClick={() => {
@@ -3465,6 +3501,47 @@ export default function AdminPanel({
             ) : (
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {doneInvitations.map((inv) => (
+                  <InvitationRow
+                    key={inv.id}
+                    inv={inv}
+                    nextId={nextId}
+                    deletingId={deletingId}
+                    setDeletingId={setDeletingId}
+                    onDelete={handleDelete}
+                    onEdit={startEdit}
+                    onCopyAsPrivate={startCopyAsPrivate}
+                    onDesignEdit={setDesignEditingInv}
+                    onToggleFavorite={handleToggleFavorite}
+ onToggleFlag={handleToggleFlag}
+                  />
+                ))}
+              </div>
+            )}
+          </>
+        )}
+
+        {activeTab === "expired" && !editing && !creating && (
+          <>
+            <div>
+              <h2 className="text-base font-bold">⌛ انتهى</h2>
+              <p className="text-sm text-[#8a7561] mt-1">
+                الدعوات اللي مرّ موعد مناسبتها (عامة وخاصة) انتقلت هنا تلقائياً. إذا غيّرتي موعدها لتاريخ قادم ترجع مكانها.
+              </p>
+            </div>
+
+            {deleteError && (
+              <div className="rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3">
+                {deleteError}
+              </div>
+            )}
+
+            {expiredInvitations.length === 0 ? (
+              <p className="text-sm text-[#8a7561] text-center py-10">
+                ما أكو دعوات منتهية.
+              </p>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {expiredInvitations.map((inv) => (
                   <InvitationRow
                     key={inv.id}
                     inv={inv}
