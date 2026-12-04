@@ -146,20 +146,89 @@ function Timeline({ items }: { items: { label: string; time: string }[] }) {
   )
 }
 
+// يرجّع [ref, inView] — يتكرر كل ما دخل/طلع العنصر من الشاشة
+function useInView<T extends HTMLElement>(threshold = 0.35) {
+  const ref = useRef<T>(null)
+  const [inView, setInView] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+  return [ref, inView] as const
+}
+
 // صف تفصيلة: يختفي بالدعوة الحقيقية لو انحذف نصه من التصميم المباشر
-function DetailRow({ id, icon, children }: { id: string; icon: ReactNode; children: ReactNode }) {
+function DetailRow({ id, icon, index, children }: { id: string; icon: ReactNode; index: number; children: ReactNode }) {
   const { styles, editable } = useEditMode()
+  const [ref, inView] = useInView<HTMLDivElement>(0.5)
   if (styles[id]?.hidden && !editable) return null
+  const show = editable || inView
   return (
-    <div className="flex items-center gap-3" dir="ltr">
-      <span style={{ width: 16, height: 16, borderRadius: 99, background: "#2b2623", boxShadow: "0 0 0 6px rgba(43,38,35,.14)", flexShrink: 0 }} />
+    <div
+      ref={ref}
+      className="flex items-center gap-3"
+      dir="ltr"
+      style={{
+        opacity: show ? 1 : 0,
+        transform: show ? "translate3d(0,0,0)" : "translate3d(70px,0,0)",
+        filter: show ? "blur(0)" : "blur(6px)",
+        transition: "opacity 1s cubic-bezier(.22,.61,.36,1), transform 1.1s cubic-bezier(.22,.61,.36,1), filter 1s cubic-bezier(.22,.61,.36,1)",
+        transitionDelay: show ? `${index * 0.12}s` : "0s",
+        willChange: "opacity, transform",
+        pointerEvents: "auto",
+      }}
+    >
+      <span style={{ width: 16, height: 16, borderRadius: 99, background: "#2b2623", boxShadow: "0 0 0 6px rgba(43,38,35,.14)", flexShrink: 0, zIndex: 1 }} />
       <div
         className="flex-1 flex items-center justify-between gap-3 rounded-2xl px-4 py-3.5"
         dir="rtl"
-        style={{ background: "rgba(255,250,244,.5)", border: "1px solid rgba(255,255,255,.6)", boxShadow: "0 6px 20px rgba(60,30,20,.08)" }}
+        style={{
+          background: "rgba(255,250,244,.5)",
+          border: "1px solid rgba(255,255,255,.6)",
+          boxShadow: "0 6px 20px rgba(60,30,20,.08)",
+          backdropFilter: "blur(14px)",
+          WebkitBackdropFilter: "blur(14px)",
+        }}
       >
         <EditableText id={id} as="span" className="text-[15px]">{children}</EditableText>
         <span className="flex items-center justify-center" style={{ width: 26, height: 26, borderRadius: 99, background: "rgba(255,255,255,.7)", fontSize: 13 }}>{icon}</span>
+      </div>
+    </div>
+  )
+}
+
+function DetailsBlock() {
+  const [ref, inView] = useInView<HTMLDivElement>(0.4)
+  const { editable } = useEditMode()
+  const show = editable || inView
+  return (
+    <div className="w-full max-w-[360px]" style={{ pointerEvents: "none" }}>
+      <div ref={ref}>
+        <EditableText
+          id="glass-details-title"
+          as="h2"
+          className="text-3xl mb-7 text-center"
+          style={{
+            fontFamily: "Amiri, serif",
+            color: "#3d3530",
+            opacity: show ? 1 : 0,
+            transform: show ? "none" : "translate3d(0,24px,0)",
+            transition: "opacity 1s cubic-bezier(.22,.61,.36,1), transform 1s cubic-bezier(.22,.61,.36,1)",
+            textShadow: "0 1px 12px rgba(255,255,255,.45)",
+            pointerEvents: "auto",
+          }}
+        >
+          تفاصيل الحفل
+        </EditableText>
+      </div>
+      <div className="relative flex flex-col gap-4">
+        <div className="absolute" style={{ left: 7, top: 22, bottom: 22, width: 2, background: "rgba(60,48,40,.28)", opacity: show ? 1 : 0, transition: "opacity 1s" }} />
+        <DetailRow id="glass-detail-1" icon="ⓘ" index={0}>الدخول عبر رمز QR فقط</DetailRow>
+        <DetailRow id="glass-detail-2" icon="ⓘ" index={1}>فعالية للكبار فقط</DetailRow>
+        <DetailRow id="glass-detail-3" icon="🔒" index={2}>فعالية خاصة</DetailRow>
       </div>
     </div>
   )
@@ -565,20 +634,6 @@ export default function GlassTemplateView({
               )}
             </>
   )
-  const detailsInner = (
-    <>
-              <EditableText id="glass-details-title" as="h2" className="text-3xl mb-6" style={{ fontFamily: "Amiri, serif", color: "#3d3530" }}>
-                تفاصيل الحفل
-              </EditableText>
-              <div className="relative flex flex-col gap-3">
-                <div className="absolute" style={{ left: 7, top: 20, bottom: 20, width: 2, background: "rgba(60,48,40,.28)" }} />
-                <DetailRow id="glass-detail-1" icon="ⓘ">الدخول عبر رمز QR فقط</DetailRow>
-                <DetailRow id="glass-detail-2" icon="ⓘ">فعالية للكبار فقط</DetailRow>
-                <DetailRow id="glass-detail-3" icon="🔒">فعالية خاصة</DetailRow>
-              </div>
-            </>
-  )
-
   const venueInner = (
     <>
       <EditableText id="glass-venue-names" as="p" className="text-xl mb-4" style={{ fontFamily: "Amiri, serif" }}>
@@ -658,7 +713,7 @@ export default function GlassTemplateView({
       {gap(230)}
       {card("bg-glass-card-program", programInner)}
       {gap(230)}
-      {card("bg-glass-card-details", detailsInner)}
+      <DetailsBlock />
       {gap(200)}
       {card("bg-glass-card-closing", closingInner)}
       {gap(200)}
@@ -991,7 +1046,6 @@ export default function GlassTemplateView({
                 { id: "bg-glass-card-date", label: "🪟 بطاقة التقويم (التاريخ)" },
                 { id: "bg-glass-card-count", label: "🪟 بطاقة العداد التنازلي" },
                 { id: "bg-glass-card-program", label: "🪟 بطاقة برنامج المناسبة" },
-                { id: "bg-glass-card-details", label: "🪟 بطاقة تفاصيل الحفل" },
                 { id: "bg-glass-card-venue", label: "🪟 بطاقة المكان" },
                 { id: "bg-glass-card-closing", label: "🪟 بطاقة الدعاء الختامي" },
                 { id: "bg-glass-gallery", label: "🖼 صورة المعرض" },
