@@ -8,6 +8,7 @@ import {
   EditableText,
   EditableBackground,
   EditPanel,
+  useEditMode,
   BackgroundsMenu,
 } from "./LiveEditor"
 
@@ -58,6 +59,111 @@ const PinIcon = () => (
 const HeartIcon = () => (
   <svg {...ico}><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z" /></svg>
 )
+
+// ── خط زمني: دائرة بيضاء تنزل مع السكرول، والنقاط تتحول للأسود بعد ما تعدّيها ──
+function Timeline({ items }: { items: { label: string; time: string }[] }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const dotRef = useRef<HTMLDivElement>(null)
+  const [reached, setReached] = useState(0)
+  const ROW = 58
+  const H = items.length * ROW
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const scroller = el.closest(".glass-scroll") as HTMLElement | null
+    if (!scroller) return
+    let raf = 0
+    let cur = 0
+    let target = 0
+    const calc = () => {
+      const sr = scroller.getBoundingClientRect()
+      const r = el.getBoundingClientRect()
+      const p = (sr.top + sr.height * 0.6 - r.top) / r.height
+      target = Math.max(0, Math.min(1, p))
+    }
+    const tick = () => {
+      cur += (target - cur) * 0.12
+      if (Math.abs(target - cur) < 0.0005) cur = target
+      if (dotRef.current) dotRef.current.style.transform = `translate3d(-50%, ${cur * (H - ROW) + ROW / 2 - 12}px, 0)`
+      const y = cur * (H - ROW) + ROW / 2
+      let n = 0
+      for (let i = 0; i < items.length; i++) if (y >= i * ROW + ROW / 2 - 1) n = i + 1
+      setReached((o) => (o === n ? o : n))
+      raf = requestAnimationFrame(tick)
+    }
+    calc()
+    scroller.addEventListener("scroll", calc, { passive: true })
+    window.addEventListener("resize", calc)
+    raf = requestAnimationFrame(tick)
+    return () => {
+      cancelAnimationFrame(raf)
+      scroller.removeEventListener("scroll", calc)
+      window.removeEventListener("resize", calc)
+    }
+  }, [items.length])
+  return (
+    <div ref={ref} className="relative" style={{ height: H }} dir="rtl">
+      {/* الخط */}
+      <div className="absolute left-1/2 -translate-x-1/2" style={{ top: ROW / 2, bottom: ROW / 2, width: 2, background: "rgba(60,48,40,.28)" }} />
+      {items.map((it, i) => {
+        const on = i < reached
+        return (
+          <div key={i} className="grid items-center" style={{ height: ROW, gridTemplateColumns: "1fr 28px 1fr" }}>
+            <EditableText id={`schedule-item-${i}-label`} as="span" className="text-[15px] font-medium text-right pr-1">{it.label}</EditableText>
+            <div className="flex justify-center">
+              <span
+                style={{
+                  width: on ? 16 : 10,
+                  height: on ? 16 : 10,
+                  borderRadius: 99,
+                  background: on ? "#2b2623" : "rgba(60,48,40,.35)",
+                  boxShadow: on ? "0 0 0 6px rgba(43,38,35,.14)" : "none",
+                  transition: "all .6s cubic-bezier(.22,.61,.36,1)",
+                }}
+              />
+            </div>
+            <EditableText id={`schedule-item-${i}-time`} as="span" className="text-sm text-left pl-1" style={{ direction: "ltr", opacity: 0.8 }}>{it.time}</EditableText>
+          </div>
+        )
+      })}
+      {/* الدائرة البيضاء */}
+      <div
+        ref={dotRef}
+        className="absolute left-1/2"
+        style={{
+          top: 0,
+          width: 24,
+          height: 24,
+          borderRadius: 99,
+          background: "#fff",
+          border: "1px solid rgba(60,48,40,.25)",
+          boxShadow: "0 3px 10px rgba(40,30,20,.25)",
+          transform: `translate3d(-50%, ${ROW / 2 - 12}px, 0)`,
+          willChange: "transform",
+        }}
+      />
+    </div>
+  )
+}
+
+// صف تفصيلة: يختفي بالدعوة الحقيقية لو انحذف نصه من التصميم المباشر
+function DetailRow({ id, icon, children }: { id: string; icon: ReactNode; children: ReactNode }) {
+  const { styles, editable } = useEditMode()
+  if (styles[id]?.hidden && !editable) return null
+  return (
+    <div className="flex items-center gap-3" dir="ltr">
+      <span style={{ width: 16, height: 16, borderRadius: 99, background: "#2b2623", boxShadow: "0 0 0 6px rgba(43,38,35,.14)", flexShrink: 0 }} />
+      <div
+        className="flex-1 flex items-center justify-between gap-3 rounded-2xl px-4 py-3.5"
+        dir="rtl"
+        style={{ background: "rgba(255,250,244,.5)", border: "1px solid rgba(255,255,255,.6)", boxShadow: "0 6px 20px rgba(60,30,20,.08)" }}
+      >
+        <EditableText id={id} as="span" className="text-[15px]">{children}</EditableText>
+        <span className="flex items-center justify-center" style={{ width: 26, height: 26, borderRadius: 99, background: "rgba(255,255,255,.7)", fontSize: 13 }}>{icon}</span>
+      </div>
+    </div>
+  )
+}
 
 // بطاقة تظهر بسلاسة لما تدخل الشاشة وتختفي لما تطلع منها، وتعيد الظهور كل مرة
 function InViewCard({ id, active, always, style, children, flush }: { id: string; active: boolean; always: boolean; style: React.CSSProperties; children: ReactNode; flush?: boolean }) {
@@ -375,6 +481,38 @@ export default function GlassTemplateView({
     </div>
   )
 
+  const programUi = (
+    <>
+      {card("bg-glass-card-program",
+        <>
+          <EditableText id="glass-program-title" as="h2" className="text-3xl mb-6" style={{ fontFamily: "Amiri, serif", color: "#3d3530" }}>
+            برنامج المناسبة
+          </EditableText>
+          <Timeline items={schedule} />
+          {!fieldOff(inv, "venue") && (inv.venue || inv.city) && (
+            <div className="mt-5">
+              <EditableText id="glass-venue-name" as="p" className="text-lg font-bold">{inv.venue}</EditableText>
+              <EditableText id="glass-venue-city" as="p" className="text-sm opacity-70 mt-1">{inv.city}</EditableText>
+            </div>
+          )}
+        </>,
+      )}
+      {card("bg-glass-card-details",
+        <>
+          <EditableText id="glass-details-title" as="h2" className="text-3xl mb-6" style={{ fontFamily: "Amiri, serif", color: "#3d3530" }}>
+            تفاصيل الحفل
+          </EditableText>
+          <div className="relative flex flex-col gap-3">
+            <div className="absolute" style={{ left: 7, top: 20, bottom: 20, width: 2, background: "rgba(60,48,40,.28)" }} />
+            <DetailRow id="glass-detail-1" icon="ⓘ">الدخول عبر رمز QR فقط</DetailRow>
+            <DetailRow id="glass-detail-2" icon="ⓘ">فعالية للكبار فقط</DetailRow>
+            <DetailRow id="glass-detail-3" icon="🔒">فعالية خاصة</DetailRow>
+          </div>
+        </>,
+      )}
+    </>
+  )
+
   const closedUi = phase !== "open" && (
     <div
       className="absolute inset-0 z-40 overflow-hidden"
@@ -686,27 +824,7 @@ export default function GlassTemplateView({
 
             {/* برنامج الحفل والمكان */}
             <div className={sectionCls} >
-              {card("bg-glass-card-program",
-                <>
-                  <EditableText id="glass-program-title" as="h2" className="ruqaa text-4xl mb-7" style={{ color: GOLD }}>
-                    برنامج الحفل
-                  </EditableText>
-                  <div className="flex flex-col gap-4 text-right">
-                    {schedule.map((s, i) => (
-                      <div key={i} className="flex items-center justify-between gap-3 border-b border-white/50 pb-3 last:border-0">
-                        <EditableText id={`schedule-item-${i}-label`} as="span" className="text-[15px] font-medium">{s.label}</EditableText>
-                        <EditableText id={`schedule-item-${i}-time`} as="span" className="text-sm opacity-70">{s.time}</EditableText>
-                      </div>
-                    ))}
-                  </div>
-                  {!fieldOff(inv, "venue") && (inv.venue || inv.city) && (
-                    <div className="mt-7">
-                      <EditableText id="glass-venue-name" as="p" className="text-lg font-bold">{inv.venue}</EditableText>
-                      <EditableText id="glass-venue-city" as="p" className="text-sm opacity-70 mt-1">{inv.city}</EditableText>
-                    </div>
-                  )}
-                </>,
-              )}
+              {programUi}
             </div>
               </EditableBackground>
             ) : (
@@ -757,28 +875,8 @@ export default function GlassTemplateView({
             )}
 
             {/* برنامج الحفل والمكان */}
-            <div className={sectionCls} style={{ pointerEvents: "none" }}>
-              {card("bg-glass-card-program",
-                <>
-                  <EditableText id="glass-program-title" as="h2" className="ruqaa text-4xl mb-7" style={{ color: GOLD }}>
-                    برنامج الحفل
-                  </EditableText>
-                  <div className="flex flex-col gap-4 text-right">
-                    {schedule.map((s, i) => (
-                      <div key={i} className="flex items-center justify-between gap-3 border-b border-white/50 pb-3 last:border-0">
-                        <EditableText id={`schedule-item-${i}-label`} as="span" className="text-[15px] font-medium">{s.label}</EditableText>
-                        <EditableText id={`schedule-item-${i}-time`} as="span" className="text-sm opacity-70">{s.time}</EditableText>
-                      </div>
-                    ))}
-                  </div>
-                  {!fieldOff(inv, "venue") && (inv.venue || inv.city) && (
-                    <div className="mt-7">
-                      <EditableText id="glass-venue-name" as="p" className="text-lg font-bold">{inv.venue}</EditableText>
-                      <EditableText id="glass-venue-city" as="p" className="text-sm opacity-70 mt-1">{inv.city}</EditableText>
-                    </div>
-                  )}
-                </>,
-              )}
+            <div className={sectionCls + " flex-col gap-6"} style={{ pointerEvents: "none" }}>
+              {programUi}
             </div>
                 </div>
               </>
@@ -797,7 +895,8 @@ export default function GlassTemplateView({
                 { id: "bg-glass-card-hero", label: "🪟 بطاقة القسم الأول (موضع، حجم، Blur، حد)" },
                 { id: "bg-glass-card-date", label: "🪟 بطاقة التقويم (التاريخ)" },
                 { id: "bg-glass-card-count", label: "🪟 بطاقة العداد التنازلي" },
-                { id: "bg-glass-card-program", label: "🪟 بطاقة برنامج الحفل" },
+                { id: "bg-glass-card-program", label: "🪟 بطاقة برنامج المناسبة" },
+                { id: "bg-glass-card-details", label: "🪟 بطاقة تفاصيل الحفل" },
                 { id: "bg-glass-dock", label: "🪟 شريط الأيقونات السفلي" },
                 { id: "bg-glass-page", label: scrollBg ? "🖼 خلفية الدعوة (تتحرك مع السكرول)" : "🖼 خلفية الدعوة (ثابتة بدون أقسام)" },
               ]}
