@@ -579,6 +579,43 @@ export default function GlassTemplateView({
             </>
   )
 
+  const venueInner = (
+    <>
+      <EditableText id="glass-venue-names" as="p" className="text-xl mb-4" style={{ fontFamily: "Amiri, serif" }}>
+        {`${inv.groom || "العريس"} & ${inv.bride || "العروس"}`}
+      </EditableText>
+      {!fieldOff(inv, "venue") && (
+        <>
+          <EditableText id="glass-venue-name2" as="p" className="text-lg font-bold">{inv.venue || "اسم القاعة"}</EditableText>
+          {inv.city && <EditableText id="glass-venue-city2" as="p" className="text-sm opacity-70 mt-1">{inv.city}</EditableText>}
+        </>
+      )}
+      {showMapBtn && (
+        <a
+          href={normalizeUrl(inv.mapUrl, "https://maps.google.com")}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-2 mt-5 rounded-full px-6 py-2.5 text-sm"
+          style={{ background: "rgba(255,255,255,.55)", border: "1px solid rgba(255,255,255,.7)", color: "#3d3530" }}
+        >
+          <PinIcon />
+          <EditableText id="glass-venue-map" as="span">افتح الموقع على الخريطة</EditableText>
+        </a>
+      )}
+    </>
+  )
+  const closingInner = (
+    <>
+      <EditableText id="glass-closing-1" as="p" className="text-[17px] leading-9" style={{ fontFamily: "Amiri, serif" }}>
+        اللهم بارك لهما وبارك عليهما واجمع بينهما في خير
+      </EditableText>
+      <EditableText id="glass-closing-2" as="p" className="text-sm leading-8 opacity-80 mt-4">
+        يسعدنا حضوركم ومشاركتنا هذه الفرحة بكل حب
+      </EditableText>
+    </>
+  )
+
+
   // ── ترتيب الدعوة بالبكسل: 1080 فاضية للتصميم، ثم البطاقات بمسافات مريحة ──
   const gap = (h: number) => <div style={{ height: h, pointerEvents: "none" }} />
   const flowUi = (
@@ -622,7 +659,15 @@ export default function GlassTemplateView({
       {card("bg-glass-card-program", programInner)}
       {gap(230)}
       {card("bg-glass-card-details", detailsInner)}
-      {gap(230)}
+      {gap(200)}
+      {card("bg-glass-card-closing", closingInner)}
+      {gap(200)}
+      <EditableBackground
+        id="bg-glass-gallery"
+        className="w-full max-w-[360px] rounded-[32px] overflow-hidden"
+        style={{ height: 460, ...sectionStyle(PLACEHOLDER_BG), pointerEvents: "auto", boxShadow: "0 14px 40px rgba(60,30,20,.2)" }}
+      />
+      {gap(200)}
       <Wishes phone={phone} />
       {gap(90)}
       <div className="w-full max-w-[360px] text-center" style={{ pointerEvents: "auto", color: "#4a4038" }}>
@@ -947,6 +992,9 @@ export default function GlassTemplateView({
                 { id: "bg-glass-card-count", label: "🪟 بطاقة العداد التنازلي" },
                 { id: "bg-glass-card-program", label: "🪟 بطاقة برنامج المناسبة" },
                 { id: "bg-glass-card-details", label: "🪟 بطاقة تفاصيل الحفل" },
+                { id: "bg-glass-card-venue", label: "🪟 بطاقة المكان" },
+                { id: "bg-glass-card-closing", label: "🪟 بطاقة الدعاء الختامي" },
+                { id: "bg-glass-gallery", label: "🖼 صورة المعرض" },
                 { id: "bg-glass-dock", label: "🪟 شريط الأيقونات السفلي" },
                 { id: "bg-glass-page", label: scrollBg ? "🖼 خلفية الدعوة (تتحرك مع السكرول)" : "🖼 خلفية الدعوة (ثابتة بدون أقسام)" },
               ]}
