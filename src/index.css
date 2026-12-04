@@ -165,3 +165,7 @@ h3:empty,
 h4:empty {
   display: none;
 }
+
+/* إخفاء زر ▶ الأصلي للمتصفح على فيديوهات الخلفية (نشغّلها نحن بأول لمسة) */
+video::-webkit-media-controls-start-playback-button { display: none !important; -webkit-appearance: none; }
+video::-webkit-media-controls { display: none !important; }

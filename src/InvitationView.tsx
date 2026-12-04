@@ -35,8 +35,30 @@ function GatedBgVideo({
   useEffect(() => {
     const v = ref.current
     if (!v) return
-    if (play) v.play().catch(() => {})
-    else v.pause()
+    if (!play) return v.pause()
+    // بعض الجوالات (وضع توفير الطاقة بالآيفون ومتصفحات التطبيقات) تمنع التشغيل
+    // التلقائي وتعرض زر ▶ — نشغّل الفيديو بأول لمسة بأي مكان بدل ما ينتظر ضغطة على الزر.
+    let cleanup = () => {}
+    const arm = () => {
+      const kick = () => {
+        v.play().catch(() => {})
+        cleanup()
+      }
+      window.addEventListener("pointerdown", kick, { once: true })
+      window.addEventListener("touchend", kick, { once: true })
+      cleanup = () => {
+        window.removeEventListener("pointerdown", kick)
+        window.removeEventListener("touchend", kick)
+      }
+    }
+    v.play().catch(arm)
+    const t = setTimeout(() => {
+      if (v.paused && !v.ended) arm()
+    }, 900)
+    return () => {
+      clearTimeout(t)
+      cleanup()
+    }
   }, [play])
   return <video ref={ref} preload="auto" autoPlay={play} {...props} />
 }
