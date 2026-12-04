@@ -1013,7 +1013,7 @@ export default function GlassTemplateView({
               <EditableBackground
                 id="bg-glass-page"
                 className="w-full"
-                style={{ minHeight: "300dvh", ...sectionStyle(bg), backgroundPosition: "top center" }}
+                style={{ minHeight: "300dvh", ...sectionStyle(bg), backgroundSize: "100% auto", backgroundRepeat: "repeat-y", backgroundPosition: "top center" }}
               >
             {flowUi}
               </EditableBackground>
