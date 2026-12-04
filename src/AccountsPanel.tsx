@@ -1,11 +1,30 @@
 import { useEffect, useState } from "react"
 import { supabase } from "./backend"
 
-type Entry = { id: number; kind: "canva" | "website" | "custom"; amount: number; created_at: string; customer?: string | null }
+type Entry = { id: number; kind: "canva" | "website" | "custom" | "supabase_sub" | "canva_sub"; amount: number; created_at: string; customer?: string | null }
 
 const PEOPLE = ["فاطمة", "عبدالله"]
-const KIND_LABEL: Record<Entry["kind"], string> = { canva: "كانفا", website: "ويب سايت", custom: "مخصص" }
+const KIND_LABEL: Record<Entry["kind"], string> = { canva: "كانفا", website: "ويب سايت", custom: "مخصص", supabase_sub: "اشتراك Supabase", canva_sub: "اشتراك كانفا" }
 const money = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(2)} ريال`
+
+const SupabaseLogo = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden>
+    <path d="M13.4 22.2c-.6.8-1.9.3-1.9-.7V13h8.6c1.4 0 2.1 1.6 1.2 2.6z" fill="#3ECF8E" />
+    <path d="M10.6 1.8c.6-.8 1.9-.3 1.9.7V11H3.9c-1.4 0-2.1-1.6-1.2-2.6z" fill="#249361" />
+  </svg>
+)
+const CanvaLogo = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden>
+    <defs>
+      <linearGradient id="cv" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#00C4CC" />
+        <stop offset="1" stopColor="#7D2AE8" />
+      </linearGradient>
+    </defs>
+    <circle cx="12" cy="12" r="11" fill="url(#cv)" />
+    <path d="M15.6 15.2a4.2 4.2 0 1 1 0-6.4" fill="none" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" />
+  </svg>
+)
 
 // الحسابات: كل ضغطة تسجّل مبلغ ويتقسم نصين بين فاطمة وعبدالله.
 export default function AccountsPanel() {
@@ -29,16 +48,18 @@ export default function AccountsPanel() {
   }, [])
 
   const add = async (kind: Entry["kind"], amount: number): Promise<boolean> => {
-    if (!customer.trim()) return setErr("اكتبي اسم صاحب الطلب أول"), false
-    if (!(amount > 0)) return setErr("اكتبي مبلغ صحيح"), false
+    const expense = amount < 0
+    if (!expense && !customer.trim()) return setErr("اكتبي اسم صاحب الطلب أول"), false
+    if (!amount) return setErr("اكتبي مبلغ صحيح"), false
+    if (expense && !window.confirm(`خصم ${money(-amount)} (${KIND_LABEL[kind]}) من الحصالة؟ يتقسم بين فاطمة وعبدالله.`)) return false
     setBusy(true)
     setErr("")
     const { error } = await supabase
       .from("accounts_ledger")
-      .insert({ kind, amount, customer: customer.trim().slice(0, 80) })
+      .insert({ kind, amount, customer: expense ? null : customer.trim().slice(0, 80) })
     setBusy(false)
     if (error) return setErr("تعذّر الحفظ: " + error.message), false
-    setCustomer("")
+    if (!expense) setCustomer("")
     await load()
     return true
   }
@@ -91,6 +112,14 @@ export default function AccountsPanel() {
           </button>
           <button disabled={busy} onClick={() => add("website", 55)} className={btn} style={{ background: "#3B8C6E" }}>
             ويب سايت — 55 ريال
+          </button>
+        </div>
+        <div className="flex flex-wrap gap-3 border-t border-dashed border-[#e5d9c3] pt-4">
+          <button disabled={busy} onClick={() => add("supabase_sub", -90)} className={btn + " flex items-center gap-2"} style={{ background: "#1c1c1c" }}>
+            <SupabaseLogo /> خصم 90 ريال — اشتراك Supabase
+          </button>
+          <button disabled={busy} onClick={() => add("canva_sub", -50)} className={btn + " flex items-center gap-2"} style={{ background: "#5b2bb5" }}>
+            <CanvaLogo /> خصم 50 ريال — اشتراك كانفا
           </button>
         </div>
         <form
@@ -146,8 +175,8 @@ export default function AccountsPanel() {
           <li key={r.id} className="p-3 flex items-center justify-between gap-3 text-sm">
             <span>
               {r.customer && <b className="block text-base">{r.customer}</b>}
-              <b>{KIND_LABEL[r.kind]}</b> — {money(r.amount)}
-              <span className="text-[#8a7561]"> (لكل واحد {money(r.amount / PEOPLE.length)})</span>
+              <b>{KIND_LABEL[r.kind]}</b> — {r.amount < 0 ? "خصم " + money(-r.amount) : money(r.amount)}
+              <span className="text-[#8a7561]"> ({r.amount < 0 ? "على كل واحد" : "لكل واحد"} {money(Math.abs(r.amount) / PEOPLE.length)})</span>
               <span className="block text-xs text-[#8a7561]">
                 {new Date(r.created_at).toLocaleString("ar", { dateStyle: "medium", timeStyle: "short" })}
               </span>
