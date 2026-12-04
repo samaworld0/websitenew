@@ -337,6 +337,44 @@ export default function GlassTemplateView({
       </>
     ) : null
 
+  // ── العد التنازلي (تصميم هادئ: وحدات بفواصل رفيعة) — تشغيل/إطفاء كل وحدة من تعديل البيانات ──
+  const unitOff = (u: string) => !!inv.textStyles?.[`glass-count-off-${u}`]?.hidden
+  const countUnits = ([
+    ["d", left.d, "أيام"],
+    ["h", left.h, "ساعات"],
+    ["m", left.m, "دقائق"],
+    ["s", left.s, "ثواني"],
+  ] as const).filter(([k]) => !unitOff(k))
+  const untilText = evDate && !isNaN(evDate.getTime())
+    ? `UNTIL ${pad(evDate.getDate())} ${evDate.toLocaleString("en-US", { month: "long" }).toUpperCase()} ${evDate.getFullYear()}`
+    : ""
+  const countdownUi = (
+    <div style={{ color: "#4a4038" }}>
+      <EditableText id="glass-count-title" as="h2" className="text-4xl mb-2" style={{ fontFamily: "Amiri, serif", color: "#3d3530" }}>
+        العد التنازلي
+      </EditableText>
+      {untilText && (
+        <EditableText id="glass-count-until" as="div" className="mb-7" style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 12, letterSpacing: 3 }}>
+          {untilText}
+        </EditableText>
+      )}
+      <div className="flex items-stretch justify-center" dir="rtl">
+        {countUnits.map(([k, n, label], i) => (
+          <div
+            key={k}
+            className="flex-1 flex flex-col items-center gap-2 py-1"
+            style={{ borderInlineStart: i === 0 ? "none" : "1px solid rgba(74,64,56,.25)" }}
+          >
+            <span className="tabular-nums" style={{ fontFamily: "'Cormorant Garamond', serif", fontStyle: "italic", fontSize: 40, lineHeight: 1.1 }}>
+              {n}
+            </span>
+            <EditableText id={`glass-count-label-${k}`} as="span" style={{ fontSize: 11 }}>{label}</EditableText>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+
   const closedUi = phase !== "open" && (
     <div
       className="absolute inset-0 z-40 overflow-hidden"
@@ -590,7 +628,7 @@ export default function GlassTemplateView({
       <DeselectSurface>
         <div dir="rtl" className="relative h-full w-full overflow-hidden text-[#3d2f27]" style={{ background: "#efe2d3", fontFamily: "Tajawal, sans-serif" }}>
           <style>{`
-            @import url('https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Tajawal:wght@300;400;500;700&display=swap');
+            @import url('https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Amiri:wght@400;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=Tajawal:wght@300;400;500;700&display=swap');
             @keyframes glassIn { 0% { opacity:0; transform: translate3d(0,26px,0) scale(.98); filter: blur(8px) } 100% { opacity:1; transform:none; filter: blur(0) } }
             @keyframes glassFloat { 0%,100% { transform: translate3d(0,0,0) } 50% { transform: translate3d(0,-8px,0) } }
             @keyframes glassPulse { 0%,100% { box-shadow: 0 10px 40px rgba(60,30,20,.15), 0 0 0 0 rgba(255,255,255,.5) } 50% { box-shadow: 0 10px 40px rgba(60,30,20,.15), 0 0 0 18px rgba(255,255,255,0) } }
@@ -642,26 +680,7 @@ export default function GlassTemplateView({
             {!fieldOff(inv, "eventDateTime") && (
               <div className={sectionCls + " flex-col gap-6"} >
                 {calBlock}
-                {card("bg-glass-card-count",
-                  <>
-                    <EditableText id="glass-count-title" as="h2" className="ruqaa text-4xl mb-7" style={{ color: GOLD }}>
-                      باقي على فرحنا
-                    </EditableText>
-                    <div className="grid grid-cols-4 gap-2">
-                      {[
-                        [left.d, "يوم"],
-                        [left.h, "ساعة"],
-                        [left.m, "دقيقة"],
-                        [left.s, "ثانية"],
-                      ].map(([n, l]) => (
-                        <div key={l as string} className="rounded-2xl py-3" style={{ background: "rgba(255,255,255,.4)" }}>
-                          <div className="text-2xl font-bold tabular-nums">{n}</div>
-                          <div className="text-[11px] opacity-70">{l}</div>
-                        </div>
-                      ))}
-                    </div>
-                  </>,
-                )}
+                {card("bg-glass-card-count", countdownUi)}
               </div>
             )}
 
@@ -733,26 +752,7 @@ export default function GlassTemplateView({
             {!fieldOff(inv, "eventDateTime") && (
               <div className={sectionCls + " flex-col gap-6"} style={{ pointerEvents: "none" }}>
                 {calBlock}
-                {card("bg-glass-card-count",
-                  <>
-                    <EditableText id="glass-count-title" as="h2" className="ruqaa text-4xl mb-7" style={{ color: GOLD }}>
-                      باقي على فرحنا
-                    </EditableText>
-                    <div className="grid grid-cols-4 gap-2">
-                      {[
-                        [left.d, "يوم"],
-                        [left.h, "ساعة"],
-                        [left.m, "دقيقة"],
-                        [left.s, "ثانية"],
-                      ].map(([n, l]) => (
-                        <div key={l as string} className="rounded-2xl py-3" style={{ background: "rgba(255,255,255,.4)" }}>
-                          <div className="text-2xl font-bold tabular-nums">{n}</div>
-                          <div className="text-[11px] opacity-70">{l}</div>
-                        </div>
-                      ))}
-                    </div>
-                  </>,
-                )}
+                {card("bg-glass-card-count", countdownUi)}
               </div>
             )}
 

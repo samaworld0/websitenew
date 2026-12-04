@@ -1583,6 +1583,35 @@ function InvitationForm({
           </div>
 
           {(inv.templateType === "wisal4" || inv.templateType === "wisal5") && (
+            <div className="rounded-lg border border-[#e5d9c3] px-4 py-3 text-sm">
+              <span className="font-bold text-[#2C1810] block mb-2">وحدات العد التنازلي (القالب الزجاجي)</span>
+              <div className="flex flex-wrap gap-x-5 gap-y-2">
+                {([
+                  ["d", "أيام"],
+                  ["h", "ساعات"],
+                  ["m", "دقائق"],
+                  ["s", "ثواني"],
+                ] as const).map(([k, label]) => (
+                  <label key={k} className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4 accent-[#D4AF37]"
+                      checked={!(inv.textStyles as any)?.[`glass-count-off-${k}`]?.hidden}
+                      onChange={(e) =>
+                        setInv((prev) => {
+                          const ps: any = prev.textStyles || {}
+                          return { ...prev, textStyles: { ...ps, [`glass-count-off-${k}`]: { ...(ps[`glass-count-off-${k}`] || {}), hidden: !e.target.checked } } }
+                        })
+                      }
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {(inv.templateType === "wisal4" || inv.templateType === "wisal5") && (
             <label className="flex flex-col gap-1.5 text-sm">
               <span className="font-bold text-[#2C1810]">رقم التواصل (أيقونة «تواصل» بالقالب 4)</span>
               <input
