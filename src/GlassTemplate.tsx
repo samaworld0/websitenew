@@ -20,7 +20,6 @@ const EASE = "cubic-bezier(.65,.02,.2,1)"
 const SOFT = "cubic-bezier(.22,.61,.36,1)"
 const GOLD = "#C9971C"
 const PLACEHOLDER_BG = "/images/hero-bg.jpg"
-const PLACEHOLDER_BG2 = "/images/hero-bg-2.jpg"
 
 const fieldOff = (inv: any, k: string) => !!inv?.textStyles?.[`field-off-${k}`]?.hidden
 
@@ -73,7 +72,7 @@ function InViewCard({ id, active, always, style, children }: { id: string; activ
   }, [])
   const show = always || (active && inView)
   return (
-    <div ref={ref} className="w-full max-w-[360px] flex justify-center">
+    <div ref={ref} className="w-full max-w-[360px] flex justify-center" style={{ pointerEvents: "auto" }}>
       <EditableBackground
         id={id}
         className="w-full rounded-[32px] px-7 py-10 text-center"
@@ -115,7 +114,6 @@ export default function GlassTemplateView({
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const bg = inv.heroBg || PLACEHOLDER_BG
-  const bg2 = inv.coverImage || PLACEHOLDER_BG2
 
   const tryPlay = () => {
     const a = audioRef.current
@@ -536,8 +534,15 @@ export default function GlassTemplateView({
           <audio ref={audioRef} src={inv.musicUrl || "/music/background.mp3"} loop preload="auto" />
 
           <div className="absolute inset-0 overflow-y-auto overflow-x-hidden glass-scroll z-10" style={{ scrollSnapType: "none" }}>
-            {/* القسم الأول */}
-            <EditableBackground id="bg-glass-hero" className={sectionCls} style={sectionStyle(bg)}>
+            {/* خلفية واحدة ثابتة بدون أقسام، والبطاقات تمرّ فوقها بنفس الطول */}
+            <EditableBackground
+              id="bg-glass-page"
+              position="sticky"
+              className="top-0 w-full z-0"
+              style={{ height: "100dvh", ...sectionStyle(bg) }}
+            />
+            <div className="relative z-10" style={{ marginTop: "-100dvh", pointerEvents: "none" }}>
+            <div className={sectionCls} style={{ pointerEvents: "none" }}>
               {card("bg-glass-card-hero",
                 <>
                   <EditableText id="glass-hero-title" as="h1" className="ruqaa text-6xl leading-tight mb-5" style={{ color: GOLD }}>
@@ -564,11 +569,11 @@ export default function GlassTemplateView({
                   )}
                 </>,
               )}
-            </EditableBackground>
+            </div>
 
             {/* العداد */}
             {!fieldOff(inv, "eventDateTime") && (
-              <EditableBackground id="bg-glass-countdown" className={sectionCls} style={sectionStyle(bg2)}>
+              <div className={sectionCls} style={{ pointerEvents: "none" }}>
                 {card("bg-glass-card-count",
                   <>
                     <EditableText id="glass-count-title" as="h2" className="ruqaa text-4xl mb-7" style={{ color: GOLD }}>
@@ -589,11 +594,11 @@ export default function GlassTemplateView({
                     </div>
                   </>,
                 )}
-              </EditableBackground>
+              </div>
             )}
 
             {/* برنامج الحفل والمكان */}
-            <EditableBackground id="bg-glass-program" className={sectionCls} style={sectionStyle(bg)}>
+            <div className={sectionCls} style={{ pointerEvents: "none" }}>
               {card("bg-glass-card-program",
                 <>
                   <EditableText id="glass-program-title" as="h2" className="ruqaa text-4xl mb-7" style={{ color: GOLD }}>
@@ -615,7 +620,8 @@ export default function GlassTemplateView({
                   )}
                 </>,
               )}
-            </EditableBackground>
+            </div>
+            </div>
           </div>
 
           {closedUi}
@@ -631,9 +637,7 @@ export default function GlassTemplateView({
                 { id: "bg-glass-card-count", label: "🪟 بطاقة العداد التنازلي" },
                 { id: "bg-glass-card-program", label: "🪟 بطاقة برنامج الحفل" },
                 { id: "bg-glass-dock", label: "🪟 شريط الأيقونات السفلي" },
-                { id: "bg-glass-hero", label: "القسم الأول — الخلفية والحجم" },
-                { id: "bg-glass-countdown", label: "قسم العداد التنازلي" },
-                { id: "bg-glass-program", label: "قسم برنامج الحفل" },
+                { id: "bg-glass-page", label: "🖼 خلفية الدعوة (ثابتة بدون أقسام)" },
               ]}
             />
           )}
