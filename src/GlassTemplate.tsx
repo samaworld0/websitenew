@@ -354,7 +354,7 @@ export default function GlassTemplateView({
     backgroundSize: "cover",
     backgroundPosition: "center",
   })
-  const sectionCls = "relative w-full min-h-dvh flex items-center justify-center px-6 py-24"
+  const sectionCls = "relative w-full min-h-[200dvh] flex items-center justify-center px-6 py-24"
   const reveal = (i = 0): React.CSSProperties =>
     phase === "open"
       ? { animation: `glassIn 1.1s ${SOFT} ${0.15 + i * 0.12}s both` }
