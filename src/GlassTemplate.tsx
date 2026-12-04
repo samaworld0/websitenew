@@ -97,12 +97,14 @@ export default function GlassTemplateView({
   onStylesChange,
   customFonts = [],
   skipIntro = false,
+  scrollBg = false,
 }: {
   inv: Invitation
   editable?: boolean
   onStylesChange?: (styles: Record<string, TextStyle>) => void
   customFonts?: CustomFont[]
   skipIntro?: boolean
+  scrollBg?: boolean
 }) {
   const startRemoved = !!inv.textStyles?.["start-screen-removed"]?.hidden && !editable
   const startsOpen = skipIntro || startRemoved
@@ -534,14 +536,103 @@ export default function GlassTemplateView({
           <audio ref={audioRef} src={inv.musicUrl || "/music/background.mp3"} loop preload="auto" />
 
           <div className="absolute inset-0 overflow-y-auto overflow-x-hidden glass-scroll z-10" style={{ scrollSnapType: "none" }}>
-            {/* خلفية واحدة ثابتة بدون أقسام، والبطاقات تمرّ فوقها بنفس الطول */}
-            <EditableBackground
-              id="bg-glass-page"
-              position="sticky"
-              className="top-0 w-full z-0"
-              style={{ height: "100dvh", ...sectionStyle(bg) }}
-            />
-            <div className="relative z-10" style={{ marginTop: "-100dvh", pointerEvents: "none" }}>
+            {scrollBg ? (
+              /* القالب 5: خلفية وحدة طويلة تتحرك مع السكرول */
+              <EditableBackground
+                id="bg-glass-page"
+                className="w-full"
+                style={{ minHeight: "300dvh", ...sectionStyle(bg), backgroundPosition: "top center" }}
+              >
+            <div className={sectionCls} >
+              {card("bg-glass-card-hero",
+                <>
+                  <EditableText id="glass-hero-title" as="h1" className="ruqaa text-6xl leading-tight mb-5" style={{ color: GOLD }}>
+                    تتشرف
+                  </EditableText>
+                  <EditableText id="glass-hero-families" as="p" className="text-lg mb-5">
+                    {inv.groomFamily && inv.brideFamily ? `${inv.groomFamily} & ${inv.brideFamily}` : inv.subtitle || "أسرة العريس & أسرة العروس"}
+                  </EditableText>
+                  <EditableText id="glass-hero-invite" as="p" className="text-[15px] leading-8 opacity-85 mb-4">
+                    بدعوتكم لحضور حفل زفاف أبنائهما
+                  </EditableText>
+                  {!fieldOff(inv, "verse") && inv.verse && (
+                    <EditableText id="glass-hero-verse" as="p" className="text-sm leading-8 opacity-75 mb-4 whitespace-pre-line">
+                      {inv.verse}
+                    </EditableText>
+                  )}
+                  <EditableText id="glass-hero-names" as="p" className="text-xl font-bold mt-2">
+                    {`${inv.groom || "العريس"} & ${inv.bride || "العروس"}`}
+                  </EditableText>
+                  {(inv.date || inv.time) && (
+                    <EditableText id="glass-hero-date" as="p" className="text-sm opacity-70 mt-3">
+                      {[inv.date, inv.time].filter(Boolean).join(" — ")}
+                    </EditableText>
+                  )}
+                </>,
+              )}
+            </div>
+
+            {/* العداد */}
+            {!fieldOff(inv, "eventDateTime") && (
+              <div className={sectionCls} >
+                {card("bg-glass-card-count",
+                  <>
+                    <EditableText id="glass-count-title" as="h2" className="ruqaa text-4xl mb-7" style={{ color: GOLD }}>
+                      باقي على فرحنا
+                    </EditableText>
+                    <div className="grid grid-cols-4 gap-2">
+                      {[
+                        [left.d, "يوم"],
+                        [left.h, "ساعة"],
+                        [left.m, "دقيقة"],
+                        [left.s, "ثانية"],
+                      ].map(([n, l]) => (
+                        <div key={l as string} className="rounded-2xl py-3" style={{ background: "rgba(255,255,255,.4)" }}>
+                          <div className="text-2xl font-bold tabular-nums">{n}</div>
+                          <div className="text-[11px] opacity-70">{l}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </>,
+                )}
+              </div>
+            )}
+
+            {/* برنامج الحفل والمكان */}
+            <div className={sectionCls} >
+              {card("bg-glass-card-program",
+                <>
+                  <EditableText id="glass-program-title" as="h2" className="ruqaa text-4xl mb-7" style={{ color: GOLD }}>
+                    برنامج الحفل
+                  </EditableText>
+                  <div className="flex flex-col gap-4 text-right">
+                    {schedule.map((s, i) => (
+                      <div key={i} className="flex items-center justify-between gap-3 border-b border-white/50 pb-3 last:border-0">
+                        <EditableText id={`schedule-item-${i}-label`} as="span" className="text-[15px] font-medium">{s.label}</EditableText>
+                        <EditableText id={`schedule-item-${i}-time`} as="span" className="text-sm opacity-70">{s.time}</EditableText>
+                      </div>
+                    ))}
+                  </div>
+                  {!fieldOff(inv, "venue") && (inv.venue || inv.city) && (
+                    <div className="mt-7">
+                      <EditableText id="glass-venue-name" as="p" className="text-lg font-bold">{inv.venue}</EditableText>
+                      <EditableText id="glass-venue-city" as="p" className="text-sm opacity-70 mt-1">{inv.city}</EditableText>
+                    </div>
+                  )}
+                </>,
+              )}
+            </div>
+              </EditableBackground>
+            ) : (
+              <>
+                {/* خلفية واحدة ثابتة بدون أقسام، والبطاقات تمرّ فوقها بنفس الطول */}
+                <EditableBackground
+                  id="bg-glass-page"
+                  position="sticky"
+                  className="top-0 w-full z-0"
+                  style={{ height: "100dvh", ...sectionStyle(bg) }}
+                />
+                <div className="relative z-10" style={{ marginTop: "-100dvh", pointerEvents: "none" }}>
             <div className={sectionCls} style={{ pointerEvents: "none" }}>
               {card("bg-glass-card-hero",
                 <>
@@ -621,7 +712,9 @@ export default function GlassTemplateView({
                 </>,
               )}
             </div>
-            </div>
+                </div>
+              </>
+            )}
           </div>
 
           {closedUi}
@@ -637,7 +730,7 @@ export default function GlassTemplateView({
                 { id: "bg-glass-card-count", label: "🪟 بطاقة العداد التنازلي" },
                 { id: "bg-glass-card-program", label: "🪟 بطاقة برنامج الحفل" },
                 { id: "bg-glass-dock", label: "🪟 شريط الأيقونات السفلي" },
-                { id: "bg-glass-page", label: "🖼 خلفية الدعوة (ثابتة بدون أقسام)" },
+                { id: "bg-glass-page", label: scrollBg ? "🖼 خلفية الدعوة (تتحرك مع السكرول)" : "🖼 خلفية الدعوة (ثابتة بدون أقسام)" },
               ]}
             />
           )}

@@ -3915,8 +3915,8 @@ heroBg=${tail(inv.heroBg)} doorBgVideo=${tail(inv.doorBgVideo)}`}
           customFonts={customFonts}
           skipIntro={skipIntro}
         />
-      ) : inv.templateType === "wisal4" ? (
-        <GlassTemplateView inv={inv} editable={editable} onStylesChange={onStylesChange} customFonts={customFonts} skipIntro={skipIntro} />
+      ) : (inv.templateType === "wisal4" || inv.templateType === "wisal5") ? (
+        <GlassTemplateView scrollBg={inv.templateType === "wisal5"} inv={inv} editable={editable} onStylesChange={onStylesChange} customFonts={customFonts} skipIntro={skipIntro} />
       ) : (
         <EditModeProvider
           editable={editable}
