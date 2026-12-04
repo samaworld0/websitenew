@@ -183,18 +183,18 @@ function DetailRow({ id, icon, index, children }: { id: string; icon: ReactNode;
     >
       <span style={{ width: 16, height: 16, borderRadius: 99, background: "#2b2623", boxShadow: "0 0 0 6px rgba(43,38,35,.14)", flexShrink: 0, zIndex: 1 }} />
       <div
-        className="flex-1 flex items-center justify-between gap-3 rounded-2xl px-4 py-3.5"
+        className="flex-1 flex items-center gap-3 rounded-2xl px-4 py-3.5"
         dir="rtl"
         style={{
-          background: "rgba(255,250,244,.5)",
-          border: "1px solid rgba(255,255,255,.6)",
-          boxShadow: "0 6px 20px rgba(60,30,20,.08)",
+          background: "rgba(255,250,244,.42)",
+          border: "1px solid rgba(255,255,255,.7)",
+          boxShadow: "0 4px 16px rgba(60,30,20,.06)",
           backdropFilter: "blur(14px)",
           WebkitBackdropFilter: "blur(14px)",
         }}
       >
-        <EditableText id={id} as="span" className="text-[15px]">{children}</EditableText>
-        <span className="flex items-center justify-center" style={{ width: 26, height: 26, borderRadius: 99, background: "rgba(255,255,255,.7)", fontSize: 13 }}>{icon}</span>
+        <span className="flex items-center justify-center" style={{ width: 26, height: 26, borderRadius: 99, background: "rgba(255,255,255,.6)", fontSize: 13, flexShrink: 0 }}>{icon}</span>
+        <EditableText id={id} as="span" className="text-[15px] flex-1 text-right">{children}</EditableText>
       </div>
     </div>
   )
@@ -210,7 +210,7 @@ function DetailsBlock() {
         <EditableText
           id="glass-details-title"
           as="h2"
-          className="text-3xl mb-7 text-center"
+          className="text-3xl mb-7 text-right"
           style={{
             fontFamily: "Amiri, serif",
             color: "#3d3530",
@@ -225,7 +225,23 @@ function DetailsBlock() {
         </EditableText>
       </div>
       <div className="relative flex flex-col gap-4">
-        <div className="absolute" style={{ left: 7, top: 22, bottom: 22, width: 2, background: "rgba(60,48,40,.28)", opacity: show ? 1 : 0, transition: "opacity 1s" }} />
+        <div
+          className="absolute"
+          style={{
+            left: 7,
+            top: 14,
+            bottom: 14,
+            width: 2,
+            background: "rgba(43,38,35,.6)",
+            opacity: show ? 1 : 0,
+            transform: show ? "scaleY(1)" : "scaleY(.2)",
+            transformOrigin: "top",
+            transition: "opacity 1.1s cubic-bezier(.22,.61,.36,1), transform 1.3s cubic-bezier(.22,.61,.36,1)",
+            transitionDelay: show ? ".1s" : "0s",
+            WebkitMaskImage: "linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent)",
+            maskImage: "linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent)",
+          }}
+        />
         <DetailRow id="glass-detail-1" icon="ⓘ" index={0}>الدخول عبر رمز QR فقط</DetailRow>
         <DetailRow id="glass-detail-2" icon="ⓘ" index={1}>فعالية للكبار فقط</DetailRow>
         <DetailRow id="glass-detail-3" icon="🔒" index={2}>فعالية خاصة</DetailRow>
