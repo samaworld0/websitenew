@@ -121,7 +121,7 @@ export const TEXT_REVEAL_OPTIONS: { id: TextRevealStyle; label: string }[] = [
 ]
 
 // عناصر القالب الزجاجي (wisal4) اللي لها لوحة تحكم كاملة (موضع، حجم، Blur، حد...)
-export const GLASS_IDS = ["bg-glass-logo", "bg-glass-card-hero", "bg-glass-card-count", "bg-glass-card-program", "bg-glass-dock"]
+export const GLASS_IDS = ["bg-glass-logo", "bg-glass-card-hero", "bg-glass-card-count", "bg-glass-card-date", "bg-glass-card-program", "bg-glass-dock"]
 
 function boxStyleFrom(st: TextStyle): React.CSSProperties {
   const o: any = {}

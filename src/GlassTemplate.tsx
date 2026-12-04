@@ -60,7 +60,7 @@ const HeartIcon = () => (
 )
 
 // بطاقة تظهر بسلاسة لما تدخل الشاشة وتختفي لما تطلع منها، وتعيد الظهور كل مرة
-function InViewCard({ id, active, always, style, children }: { id: string; active: boolean; always: boolean; style: React.CSSProperties; children: ReactNode }) {
+function InViewCard({ id, active, always, style, children, flush }: { id: string; active: boolean; always: boolean; style: React.CSSProperties; children: ReactNode; flush?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   const [inView, setInView] = useState(false)
   useEffect(() => {
@@ -75,7 +75,7 @@ function InViewCard({ id, active, always, style, children }: { id: string; activ
     <div ref={ref} className="w-full max-w-[360px] flex justify-center" style={{ pointerEvents: "auto" }}>
       <EditableBackground
         id={id}
-        className="w-full rounded-[32px] px-7 py-10 text-center"
+        className={"w-full rounded-[32px] text-center" + (flush ? "" : " px-7 py-10")}
         style={{
           ...style,
           opacity: show ? 1 : 0,
@@ -270,6 +270,72 @@ export default function GlassTemplateView({
     filter: "blur(7px) saturate(1.05)",
     transform: "scale(1.04)",
   })
+
+  // ── بطاقة التقويم + زر "احفظ الموعد" ──
+  const evDate = inv.eventDateTime ? new Date(inv.eventDateTime) : null
+  const validDate = !!evDate && !isNaN(evDate.getTime())
+  const pad = (n: number) => String(n).padStart(2, "0")
+  const saveToCalendar = () => {
+    if (!evDate || !validDate) return
+    const f = (d: Date) =>
+      `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`
+    const end = new Date(evDate.getTime() + 4 * 36e5)
+    const esc = (t: string) => t.replace(/([,;\\])/g, "\\$1").replace(/\n/g, "\\n")
+    const ics = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//samainvite//AR",
+      "BEGIN:VEVENT",
+      `UID:${inv.id}-${evDate.getTime()}@samainvite.com`,
+      `DTSTAMP:${f(new Date())}`,
+      `DTSTART:${f(evDate)}`,
+      `DTEND:${f(end)}`,
+      `SUMMARY:${esc(`حفل زفاف ${inv.groom || ""} & ${inv.bride || ""}`.trim())}`,
+      `LOCATION:${esc([inv.venue, inv.city].filter(Boolean).join(" - "))}`,
+      inv.mapUrl ? `DESCRIPTION:${esc(inv.mapUrl)}` : "",
+      "END:VEVENT",
+      "END:VCALENDAR",
+    ]
+      .filter(Boolean)
+      .join("\r\n")
+    const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }))
+    const a = document.createElement("a")
+    a.href = url
+    a.download = "wedding.ics"
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 2000)
+  }
+  const calBlock =
+    validDate && evDate ? (
+      <>
+        <InViewCard id="bg-glass-card-date" active={phase === "open"} always={editable} style={{ ...glass, background: "rgba(255,250,244,.5)", padding: 0, overflow: "hidden", maxWidth: 300 }} flush>
+          <div style={{ background: "#474745", color: "#fff", borderRadius: "32px 32px 0 0", padding: "10px 0", fontWeight: 700, fontSize: 18, letterSpacing: 1, position: "relative" }}>
+            <span style={{ position: "absolute", top: 8, left: 14, width: 9, height: 9, borderRadius: 99, background: "rgba(255,255,255,.65)" }} />
+            <span style={{ position: "absolute", top: 8, right: 14, width: 9, height: 9, borderRadius: 99, background: "rgba(255,255,255,.65)" }} />
+            <EditableText id="glass-cal-month" as="span">{evDate.toLocaleString("en-US", { month: "long" })}</EditableText>
+          </div>
+          <div className="py-5 px-4" style={{ color: "#474745" }}>
+            <EditableText id="glass-cal-day" as="div" className="font-bold leading-none" style={{ fontSize: 84 }}>{pad(evDate.getDate())}</EditableText>
+            <EditableText id="glass-cal-weekday" as="div" className="text-[13px] mt-2">{`${evDate.toLocaleString("en-US", { weekday: "long" })} · ${evDate.getFullYear()}`}</EditableText>
+            <div className="mx-auto my-3 h-px w-20 bg-black/15" />
+            <EditableText id="glass-cal-time" as="div" className="text-xl font-medium">{`${evDate.getHours() >= 12 ? "PM" : "AM"} ${evDate.getHours() % 12 || 12}:${pad(evDate.getMinutes())}`}</EditableText>
+          </div>
+        </InViewCard>
+        <div style={{ pointerEvents: "auto" }}>
+          <button
+            type="button"
+            onClick={saveToCalendar}
+            className="flex items-center gap-2 rounded-full px-8 py-3 text-[15px] active:scale-95 transition"
+            style={{ ...glass, background: "rgba(255,250,244,.45)", color: "#3d2f27", cursor: "pointer" }}
+          >
+            <EditableText id="glass-save-date" as="span">احفظ الموعد</EditableText>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg>
+          </button>
+        </div>
+      </>
+    ) : null
 
   const closedUi = phase !== "open" && (
     <div
@@ -574,7 +640,8 @@ export default function GlassTemplateView({
 
             {/* العداد */}
             {!fieldOff(inv, "eventDateTime") && (
-              <div className={sectionCls} >
+              <div className={sectionCls + " flex-col gap-6"} >
+                {calBlock}
                 {card("bg-glass-card-count",
                   <>
                     <EditableText id="glass-count-title" as="h2" className="ruqaa text-4xl mb-7" style={{ color: GOLD }}>
@@ -664,7 +731,8 @@ export default function GlassTemplateView({
 
             {/* العداد */}
             {!fieldOff(inv, "eventDateTime") && (
-              <div className={sectionCls} style={{ pointerEvents: "none" }}>
+              <div className={sectionCls + " flex-col gap-6"} style={{ pointerEvents: "none" }}>
+                {calBlock}
                 {card("bg-glass-card-count",
                   <>
                     <EditableText id="glass-count-title" as="h2" className="ruqaa text-4xl mb-7" style={{ color: GOLD }}>
@@ -727,6 +795,7 @@ export default function GlassTemplateView({
               sections={[
                 { id: "bg-glass-logo", label: "🔘 دائرة اللوقو (الشاشة الأولى)" },
                 { id: "bg-glass-card-hero", label: "🪟 بطاقة القسم الأول (موضع، حجم، Blur، حد)" },
+                { id: "bg-glass-card-date", label: "🪟 بطاقة التقويم (التاريخ)" },
                 { id: "bg-glass-card-count", label: "🪟 بطاقة العداد التنازلي" },
                 { id: "bg-glass-card-program", label: "🪟 بطاقة برنامج الحفل" },
                 { id: "bg-glass-dock", label: "🪟 شريط الأيقونات السفلي" },
