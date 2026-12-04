@@ -165,6 +165,76 @@ function DetailRow({ id, icon, children }: { id: string; icon: ReactNode; childr
   )
 }
 
+// ── تهاني جاهزة: ضغطة ترسل التهنئة لرقم التواصل (واتساب) أو تنسخها ──
+function Wishes({ phone }: { phone: string }) {
+  const [more, setMore] = useState(false)
+  const [toast, setToast] = useState("")
+  const main = ["🙌 Congratulations", "الف مبروك 🤍💗🎊", "so happy for you both", "wow congratsss", "الف الف مبروك !"]
+  const extra = ["مبروك للعروسين 💐", "ألف مبروك وبالرفاء والبنين", "Best wishes 🤍"]
+  const send = async (txt: string) => {
+    if (phone) {
+      window.open(`https://wa.me/${phone.replace(/^\+/, "").replace(/^00/, "")}?text=${encodeURIComponent(txt)}`, "_blank")
+      return
+    }
+    try {
+      await navigator.clipboard.writeText(txt)
+      setToast("تم نسخ التهنئة ✓")
+    } catch {
+      setToast(txt)
+    }
+    setTimeout(() => setToast(""), 2200)
+  }
+  const Pill = ({ id, t }: { id: string; t: string }) => {
+    const { styles, editable } = useEditMode()
+    if (styles[id]?.hidden && !editable) return null
+    const txt = styles[id]?.text || t
+    return (
+      <button
+        type="button"
+        onClick={() => !editable && send(txt)}
+        className="w-full rounded-2xl py-3.5 px-4 text-[15px] active:scale-[.98] transition"
+        style={{ background: "rgba(255,250,244,.5)", border: "1px solid rgba(255,255,255,.6)", boxShadow: "0 6px 20px rgba(60,30,20,.08)", color: "#3d3530", pointerEvents: "auto" }}
+      >
+        <EditableText id={id} as="span">{t}</EditableText>
+      </button>
+    )
+  }
+  return (
+    <div className="w-full max-w-[360px] flex flex-col gap-3 text-center" style={{ pointerEvents: "none" }}>
+      <EditableText id="glass-wishes-title" as="h2" className="text-3xl mb-2" style={{ fontFamily: "Amiri, serif", color: "#3d3530", pointerEvents: "auto" }}>
+        أرسل تهنئة
+      </EditableText>
+      {main.map((t, i) => <Pill key={i} id={`glass-wish-${i + 1}`} t={t} />)}
+      <div
+        style={{
+          display: "grid",
+          gridTemplateRows: more ? "1fr" : "0fr",
+          transition: "grid-template-rows .7s cubic-bezier(.22,.61,.36,1)",
+        }}
+      >
+        <div className="overflow-hidden flex flex-col gap-3" style={{ opacity: more ? 1 : 0, transition: "opacity .6s" }}>
+          {extra.map((t, i) => <Pill key={i} id={`glass-wish-${i + 6}`} t={t} />)}
+        </div>
+      </div>
+      <button
+        type="button"
+        aria-label="المزيد"
+        onClick={() => setMore((m) => !m)}
+        className="mx-auto mt-1 flex h-9 w-9 items-center justify-center"
+        style={{ pointerEvents: "auto", color: "#6b5d52", transform: more ? "rotate(180deg)" : "none", transition: "transform .5s" }}
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 9l6 6 6-6" /></svg>
+      </button>
+      <div
+        className="fixed left-1/2 -translate-x-1/2 rounded-full px-5 py-2 text-sm"
+        style={{ bottom: 120, background: "rgba(40,30,25,.85)", color: "#fff", opacity: toast ? 1 : 0, transition: "opacity .4s", pointerEvents: "none", zIndex: 60 }}
+      >
+        {toast}
+      </div>
+    </div>
+  )
+}
+
 // بطاقة تظهر بسلاسة لما تدخل الشاشة وتختفي لما تطلع منها، وتعيد الظهور كل مرة
 function InViewCard({ id, active, always, style, children, flush }: { id: string; active: boolean; always: boolean; style: React.CSSProperties; children: ReactNode; flush?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -481,36 +551,96 @@ export default function GlassTemplateView({
     </div>
   )
 
-  const programUi = (
+  const programInner = (
     <>
-      {card("bg-glass-card-program",
+              <EditableText id="glass-program-title" as="h2" className="text-3xl mb-6" style={{ fontFamily: "Amiri, serif", color: "#3d3530" }}>
+                برنامج المناسبة
+              </EditableText>
+              <Timeline items={schedule} />
+              {!fieldOff(inv, "venue") && (inv.venue || inv.city) && (
+                <div className="mt-5">
+                  <EditableText id="glass-venue-name" as="p" className="text-lg font-bold">{inv.venue}</EditableText>
+                  <EditableText id="glass-venue-city" as="p" className="text-sm opacity-70 mt-1">{inv.city}</EditableText>
+                </div>
+              )}
+            </>
+  )
+  const detailsInner = (
+    <>
+              <EditableText id="glass-details-title" as="h2" className="text-3xl mb-6" style={{ fontFamily: "Amiri, serif", color: "#3d3530" }}>
+                تفاصيل الحفل
+              </EditableText>
+              <div className="relative flex flex-col gap-3">
+                <div className="absolute" style={{ left: 7, top: 20, bottom: 20, width: 2, background: "rgba(60,48,40,.28)" }} />
+                <DetailRow id="glass-detail-1" icon="ⓘ">الدخول عبر رمز QR فقط</DetailRow>
+                <DetailRow id="glass-detail-2" icon="ⓘ">فعالية للكبار فقط</DetailRow>
+                <DetailRow id="glass-detail-3" icon="🔒">فعالية خاصة</DetailRow>
+              </div>
+            </>
+  )
+
+  // ── ترتيب الدعوة بالبكسل: 1080 فاضية للتصميم، ثم البطاقات بمسافات مريحة ──
+  const gap = (h: number) => <div style={{ height: h, pointerEvents: "none" }} />
+  const flowUi = (
+    <div className="w-full flex flex-col items-center px-6" style={{ paddingBottom: 190 }}>
+      {gap(1080)}
+      {card("bg-glass-card-hero",
+                <>
+                  <EditableText id="glass-hero-title" as="h1" className="ruqaa text-6xl leading-tight mb-5" style={{ color: GOLD }}>
+                    تتشرف
+                  </EditableText>
+                  <EditableText id="glass-hero-families" as="p" className="text-lg mb-5">
+                    {inv.groomFamily && inv.brideFamily ? `${inv.groomFamily} & ${inv.brideFamily}` : inv.subtitle || "أسرة العريس & أسرة العروس"}
+                  </EditableText>
+                  <EditableText id="glass-hero-invite" as="p" className="text-[15px] leading-8 opacity-85 mb-4">
+                    بدعوتكم لحضور حفل زفاف أبنائهما
+                  </EditableText>
+                  {!fieldOff(inv, "verse") && inv.verse && (
+                    <EditableText id="glass-hero-verse" as="p" className="text-sm leading-8 opacity-75 mb-4 whitespace-pre-line">
+                      {inv.verse}
+                    </EditableText>
+                  )}
+                  <EditableText id="glass-hero-names" as="p" className="text-xl font-bold mt-2">
+                    {`${inv.groom || "العريس"} & ${inv.bride || "العروس"}`}
+                  </EditableText>
+                  {(inv.date || inv.time) && (
+                    <EditableText id="glass-hero-date" as="p" className="text-sm opacity-70 mt-3">
+                      {[inv.date, inv.time].filter(Boolean).join(" — ")}
+                    </EditableText>
+                  )}
+                </>,
+              )}
+      {!fieldOff(inv, "eventDateTime") && (
         <>
-          <EditableText id="glass-program-title" as="h2" className="text-3xl mb-6" style={{ fontFamily: "Amiri, serif", color: "#3d3530" }}>
-            برنامج المناسبة
-          </EditableText>
-          <Timeline items={schedule} />
-          {!fieldOff(inv, "venue") && (inv.venue || inv.city) && (
-            <div className="mt-5">
-              <EditableText id="glass-venue-name" as="p" className="text-lg font-bold">{inv.venue}</EditableText>
-              <EditableText id="glass-venue-city" as="p" className="text-sm opacity-70 mt-1">{inv.city}</EditableText>
-            </div>
-          )}
-        </>,
+          {gap(190)}
+          <div className="w-full flex flex-col items-center gap-6">{calBlock}</div>
+          {gap(150)}
+          {card("bg-glass-card-count", countdownUi)}
+        </>
       )}
-      {card("bg-glass-card-details",
-        <>
-          <EditableText id="glass-details-title" as="h2" className="text-3xl mb-6" style={{ fontFamily: "Amiri, serif", color: "#3d3530" }}>
-            تفاصيل الحفل
+      {gap(230)}
+      {card("bg-glass-card-program", programInner)}
+      {gap(230)}
+      {card("bg-glass-card-details", detailsInner)}
+      {gap(230)}
+      <Wishes phone={phone} />
+      {gap(90)}
+      <div className="w-full max-w-[360px] text-center" style={{ pointerEvents: "auto", color: "#4a4038" }}>
+        <div className="mx-auto mb-5 h-px w-full bg-black/15" />
+        <EditableText id="glass-foot-names" as="p" className="text-xl" style={{ fontFamily: "Amiri, serif" }}>
+          {`${inv.groom || "العريس"} & ${inv.bride || "العروس"}`}
+        </EditableText>
+        {evDate && !isNaN(evDate.getTime()) && (
+          <EditableText id="glass-foot-date" as="p" className="text-sm mt-2">
+            {`${pad(evDate.getDate())}.${pad(evDate.getMonth() + 1)}.${evDate.getFullYear()}`}
           </EditableText>
-          <div className="relative flex flex-col gap-3">
-            <div className="absolute" style={{ left: 7, top: 20, bottom: 20, width: 2, background: "rgba(60,48,40,.28)" }} />
-            <DetailRow id="glass-detail-1" icon="ⓘ">الدخول عبر رمز QR فقط</DetailRow>
-            <DetailRow id="glass-detail-2" icon="ⓘ">فعالية للكبار فقط</DetailRow>
-            <DetailRow id="glass-detail-3" icon="🔒">فعالية خاصة</DetailRow>
-          </div>
-        </>,
-      )}
-    </>
+        )}
+        <div className="mt-3 text-xl">♥</div>
+        <EditableText id="glass-foot-credit" as="p" className="text-sm mt-3 opacity-80">
+          Made with ♥ by Samainvite
+        </EditableText>
+      </div>
+    </div>
   )
 
   const closedUi = phase !== "open" && (
@@ -785,47 +915,7 @@ export default function GlassTemplateView({
                 className="w-full"
                 style={{ minHeight: "300dvh", ...sectionStyle(bg), backgroundPosition: "top center" }}
               >
-            <div className={sectionCls} >
-              {card("bg-glass-card-hero",
-                <>
-                  <EditableText id="glass-hero-title" as="h1" className="ruqaa text-6xl leading-tight mb-5" style={{ color: GOLD }}>
-                    تتشرف
-                  </EditableText>
-                  <EditableText id="glass-hero-families" as="p" className="text-lg mb-5">
-                    {inv.groomFamily && inv.brideFamily ? `${inv.groomFamily} & ${inv.brideFamily}` : inv.subtitle || "أسرة العريس & أسرة العروس"}
-                  </EditableText>
-                  <EditableText id="glass-hero-invite" as="p" className="text-[15px] leading-8 opacity-85 mb-4">
-                    بدعوتكم لحضور حفل زفاف أبنائهما
-                  </EditableText>
-                  {!fieldOff(inv, "verse") && inv.verse && (
-                    <EditableText id="glass-hero-verse" as="p" className="text-sm leading-8 opacity-75 mb-4 whitespace-pre-line">
-                      {inv.verse}
-                    </EditableText>
-                  )}
-                  <EditableText id="glass-hero-names" as="p" className="text-xl font-bold mt-2">
-                    {`${inv.groom || "العريس"} & ${inv.bride || "العروس"}`}
-                  </EditableText>
-                  {(inv.date || inv.time) && (
-                    <EditableText id="glass-hero-date" as="p" className="text-sm opacity-70 mt-3">
-                      {[inv.date, inv.time].filter(Boolean).join(" — ")}
-                    </EditableText>
-                  )}
-                </>,
-              )}
-            </div>
-
-            {/* العداد */}
-            {!fieldOff(inv, "eventDateTime") && (
-              <div className={sectionCls + " flex-col gap-6"} >
-                {calBlock}
-                {card("bg-glass-card-count", countdownUi)}
-              </div>
-            )}
-
-            {/* برنامج الحفل والمكان */}
-            <div className={sectionCls} >
-              {programUi}
-            </div>
+            {flowUi}
               </EditableBackground>
             ) : (
               <>
@@ -837,47 +927,7 @@ export default function GlassTemplateView({
                   style={{ height: "100dvh", ...sectionStyle(bg) }}
                 />
                 <div className="relative z-10" style={{ marginTop: "-100dvh", pointerEvents: "none" }}>
-            <div className={sectionCls} style={{ pointerEvents: "none" }}>
-              {card("bg-glass-card-hero",
-                <>
-                  <EditableText id="glass-hero-title" as="h1" className="ruqaa text-6xl leading-tight mb-5" style={{ color: GOLD }}>
-                    تتشرف
-                  </EditableText>
-                  <EditableText id="glass-hero-families" as="p" className="text-lg mb-5">
-                    {inv.groomFamily && inv.brideFamily ? `${inv.groomFamily} & ${inv.brideFamily}` : inv.subtitle || "أسرة العريس & أسرة العروس"}
-                  </EditableText>
-                  <EditableText id="glass-hero-invite" as="p" className="text-[15px] leading-8 opacity-85 mb-4">
-                    بدعوتكم لحضور حفل زفاف أبنائهما
-                  </EditableText>
-                  {!fieldOff(inv, "verse") && inv.verse && (
-                    <EditableText id="glass-hero-verse" as="p" className="text-sm leading-8 opacity-75 mb-4 whitespace-pre-line">
-                      {inv.verse}
-                    </EditableText>
-                  )}
-                  <EditableText id="glass-hero-names" as="p" className="text-xl font-bold mt-2">
-                    {`${inv.groom || "العريس"} & ${inv.bride || "العروس"}`}
-                  </EditableText>
-                  {(inv.date || inv.time) && (
-                    <EditableText id="glass-hero-date" as="p" className="text-sm opacity-70 mt-3">
-                      {[inv.date, inv.time].filter(Boolean).join(" — ")}
-                    </EditableText>
-                  )}
-                </>,
-              )}
-            </div>
-
-            {/* العداد */}
-            {!fieldOff(inv, "eventDateTime") && (
-              <div className={sectionCls + " flex-col gap-6"} style={{ pointerEvents: "none" }}>
-                {calBlock}
-                {card("bg-glass-card-count", countdownUi)}
-              </div>
-            )}
-
-            {/* برنامج الحفل والمكان */}
-            <div className={sectionCls + " flex-col gap-6"} style={{ pointerEvents: "none" }}>
-              {programUi}
-            </div>
+            {flowUi}
                 </div>
               </>
             )}
