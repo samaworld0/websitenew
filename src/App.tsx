@@ -1,3 +1,4 @@
+import { DesignFrame } from "./DesignFrame"
 import { useState, useEffect } from "react"
 import { Invitation } from "./types"
 import { defaultSiteSettings } from "./data"
@@ -177,6 +178,7 @@ export default function App() {
   const p = new URLSearchParams(window.location.search)
   const scanId = p.get("scan")
   const doorKey = p.get("door")
+  if (p.get("designframe") === "1") return <DesignFrame />
   if (scanId) return <ScanPage id={scanId} />
   if (doorKey) return <DoorPage doorKey={doorKey} />
   const needFrame =

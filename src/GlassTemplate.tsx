@@ -1158,7 +1158,7 @@ export default function GlassTemplateView({
           <button
             onClick={() => { setSheet(false); setPhase("closed") }}
             style={{
-              position: "fixed", bottom: 16, left: 16, zIndex: 530, padding: "9px 16px", borderRadius: 999,
+              position: "fixed", top: 10, left: 10, zIndex: 530, padding: "9px 16px", borderRadius: 999,
               border: "1px solid rgba(255,255,255,.2)", background: "rgba(0,0,0,.65)", color: "#fff", fontSize: 12, fontWeight: 700, cursor: "pointer",
             }}
           >

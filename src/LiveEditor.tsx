@@ -318,7 +318,7 @@ export interface CustomFontOption {
 // Context
 // ---------------------------------------------------------------------------
 
-interface EditModeValue {
+export interface EditModeValue {
   editable: boolean
   styles: Record<string, TextStyle>
   selectedId: string | null
@@ -343,9 +343,11 @@ interface EditModeValue {
   // خطوط مخصصة إضافية (فوق FONT_OPTIONS الثابتة) — تظهر بقائمة اختيار
   // الخط بـ EditPanel. تُحقن كـ @font-face تلقائياً عند التوفر.
   customFonts: CustomFontOption[]
+  // بالإطار المنفصل (iframe) عنصر النص موجود بالنافذة الثانية — اللوحة تطلب المعاينة عبرها
+  previewReveal?: (id: string, reveal: string, speed: number) => void
 }
 
-const EditModeContext = createContext<EditModeValue>({
+export const EditModeContext = createContext<EditModeValue>({
   editable: false,
   styles: {},
   selectedId: null,
@@ -372,6 +374,74 @@ export const IdPrefixContext = createContext<string>("")
 // بوابة فيديوهات الأقسام: الزوّار ما يبدأ فيديو القسم عندهم إلا بعد ما
 // ينفتح فيديو الفتح ويختفي الباب (القيمة الافتراضية true = يشتغل مباشرة).
 export const VideoGateContext = createContext<boolean>(true)
+
+// ---------------------------------------------------------------------------
+// إطار التصميم المباشر: الدعوة تنعرض داخل iframe بعرض جوال حقيقي (?designframe=1)
+// ولوحات التحكم (EditPanel/BackgroundsMenu) تنعرض بالنافذة الأم خارج الدعوة.
+// FrameBridge يشتغل داخل الإطار: يرسل الحالة للنافذة الأم وينفذ أوامرها.
+// ---------------------------------------------------------------------------
+export const IN_DESIGN_FRAME =
+  typeof window !== "undefined" && new URLSearchParams(window.location.search).get("designframe") === "1"
+
+function FrameBridge() {
+  const ctx = useEditMode()
+  const ref = useRef(ctx)
+  ref.current = ctx
+
+  useEffect(() => {
+    const onMsg = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin) return
+      const d = e.data
+      if (!d) return
+      if (d.type === "design-key") {
+        window.dispatchEvent(
+          new KeyboardEvent("keydown", { key: d.key, shiftKey: !!d.shiftKey, ctrlKey: !!d.ctrlKey, metaKey: !!d.metaKey, bubbles: true, cancelable: true }),
+        )
+        return
+      }
+      if (d.type !== "design-call") return
+      const c = ref.current
+      const a = d.args || []
+      switch (d.fn) {
+        case "setSelectedId": c.setSelectedId(a[0]); break
+        case "updateStyle": c.updateStyle(a[0], a[1]); break
+        case "resetStyle": c.resetStyle(a[0]); break
+        case "duplicateElement": c.duplicateElement(a[0]); break
+        case "setSectionCopies": c.setSectionCopies(a[0], a[1], a[2]); break
+        case "undo": c.undo(); break
+        case "redo": c.redo(); break
+        case "setActiveTab": c.setActiveTab(a[0]); break
+        case "setZoom": c.setZoom(a[0]); break
+        case "previewReveal": {
+          const el = document.querySelector<HTMLElement>(`[data-editable-id="${a[0]}"]`)
+          if (el) playTextReveal(el, a[1], a[2])
+          break
+        }
+      }
+    }
+    window.addEventListener("message", onMsg)
+    return () => window.removeEventListener("message", onMsg)
+  }, [])
+
+  useEffect(() => {
+    window.parent.postMessage(
+      {
+        type: "design-state",
+        state: {
+          styles: ctx.styles,
+          selectedId: ctx.selectedId,
+          activeTab: ctx.activeTab,
+          zoom: ctx.zoom,
+          canUndo: ctx.canUndo,
+          canRedo: ctx.canRedo,
+        },
+      },
+      window.location.origin,
+    )
+  }, [ctx.styles, ctx.selectedId, ctx.activeTab, ctx.zoom, ctx.canUndo, ctx.canRedo])
+
+  return null
+}
 
 export function useEditMode() {
   return useContext(EditModeContext)
@@ -1293,8 +1363,10 @@ export function EditPanel() {
     canRedo,
     onUploadImage,
     customFonts,
+    previewReveal,
   } = useEditMode()
 
+  if (IN_DESIGN_FRAME) return <FrameBridge />
   if (!editable || !selectedId) return null
   const st = styles[selectedId] || {}
   const isDuplicate = !!st.duplicateOf
@@ -1953,10 +2025,13 @@ export function EditPanel() {
                   }}
                   onClick={() => {
                     updateStyle(selectedId, { reveal: o.id })
-                    const el = document.querySelector<HTMLElement>(
-                      `[data-editable-id="${selectedId}"]`,
-                    )
-                    if (el) playTextReveal(el, o.id, st.revealSpeed ?? 1)
+                    if (previewReveal) previewReveal(selectedId, o.id, st.revealSpeed ?? 1)
+                    else {
+                      const el = document.querySelector<HTMLElement>(
+                        `[data-editable-id="${selectedId}"]`,
+                      )
+                      if (el) playTextReveal(el, o.id, st.revealSpeed ?? 1)
+                    }
                   }}
                 >
                   {o.label}
@@ -1979,6 +2054,10 @@ export function EditPanel() {
               <button
                 style={{ ...btn, flex: 1 }}
                 onClick={() => {
+                  if (previewReveal) {
+                    if (st.reveal) previewReveal(selectedId, st.reveal, st.revealSpeed ?? 1)
+                    return
+                  }
                   const el = document.querySelector<HTMLElement>(
                     `[data-editable-id="${selectedId}"]`,
                   )
@@ -2071,7 +2150,13 @@ export interface BackgroundSectionOption {
 export function BackgroundsMenu({ sections }: { sections: BackgroundSectionOption[] }) {
   const { editable, styles, selectedId, setSelectedId, updateStyle } = useEditMode()
   const [open, setOpen] = useState(false)
+  const sectionsKey = JSON.stringify(sections)
+  useEffect(() => {
+    if (IN_DESIGN_FRAME) window.parent.postMessage({ type: "design-sections", sections }, window.location.origin)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sectionsKey])
 
+  if (IN_DESIGN_FRAME) return null
   if (!editable || sections.length === 0) return null
 
   return (

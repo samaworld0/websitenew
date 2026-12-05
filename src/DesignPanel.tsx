@@ -1,7 +1,8 @@
 import { useRef, useState } from "react"
 import { Invitation, TextStyle, CustomFont } from "./types"
 import { saveInvitationMerged } from "./backend"
-import InvitationFullView from "./InvitationView"
+import { EditPanel, BackgroundsMenu } from "./LiveEditor"
+import { useDesignBridge, RemoteEditProvider } from "./DesignFrame"
 
 // عمود قاعدة البيانات المطلوب لحفظ تخصيصات التصميم — لو ناقص نعرض
 // تنبيه وتعليمات إضافته بدل ما تختفي التخصيصات بصمت.
@@ -25,10 +26,16 @@ export default function DesignPanel({
   // تُعرض بقائمة اختيار الخط جنب الخطوط الجاهزة.
   customFonts?: CustomFont[]
 }) {
-  const stylesRef = useState<Record<string, TextStyle>>(
-    invitation.textStyles || {},
-  )
-  const [styles, setStyles] = stylesRef
+  // الدعوة تنعرض داخل iframe بعرض جوال حقيقي، واللوحات هنا برّا الدعوة
+  const iframeRef = useRef<HTMLIFrameElement | null>(null)
+  const { styles, sections, value } = useDesignBridge(iframeRef, invitation, customFonts)
+  const [frameWidth, setFrameWidth] = useState<number>(390)
+  const WIDTHS: { w: number; label: string }[] = [
+    { w: 360, label: "صغير 360" },
+    { w: 390, label: "عادي 390" },
+    { w: 430, label: "كبير 430" },
+    { w: 0, label: "عرض كامل" },
+  ]
   // النسخة اللي بدأنا منها — نحدّثها بعد كل حفظ ناجح (شوف saveInvitationMerged)
   const baseRef = useRef<Invitation>(invitation)
   const [saving, setSaving] = useState(false)
@@ -61,6 +68,17 @@ export default function DesignPanel({
 
   return (
     <div className="fixed inset-0 z-[500] flex flex-col w-full h-full bg-[#0D0706]">
+      <div className="absolute top-3 left-1/2 -translate-x-1/2 z-[530] flex items-center gap-1 bg-black/50 border border-white/15 rounded-full p-1" dir="rtl">
+        {WIDTHS.map((o) => (
+          <button
+            key={o.w}
+            onClick={() => setFrameWidth(o.w)}
+            className={`px-3 py-1 rounded-full text-[11px] font-bold ${frameWidth === o.w ? "bg-[#B8862F] text-white" : "text-white/70"}`}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
       <div className="absolute top-3 z-[530] flex items-center gap-2 inset-inline-end-4">
         <button
           onClick={onClose}
@@ -90,13 +108,33 @@ export default function DesignPanel({
         </div>
       )}
 
-      <InvitationFullView
-        inv={{ ...invitation, textStyles: styles }}
-        onClose={onClose}
-        editable
-        onStylesChange={setStyles}
-        customFonts={customFonts}
-      />
+      {/* إطار الجوال — الدعوة داخله بس، اللوحات برّا */}
+      <div className="absolute inset-x-0 bottom-0 top-12 flex justify-center">
+        <div
+          style={{
+            height: "100%",
+            width: frameWidth === 0 ? "100%" : frameWidth,
+            maxWidth: "100%",
+            overflow: "hidden",
+            background: "#000",
+            borderRadius: frameWidth === 0 ? 0 : 18,
+            boxShadow: frameWidth === 0 ? "none" : "0 0 0 1px #3A2A1E, 0 20px 60px rgba(0,0,0,.5)",
+          }}
+        >
+          <iframe
+            ref={iframeRef}
+            src={`${window.location.pathname}?designframe=1`}
+            title="التصميم المباشر"
+            allow="autoplay; fullscreen"
+            style={{ width: "100%", height: "100%", border: 0, display: "block" }}
+          />
+        </div>
+      </div>
+
+      <RemoteEditProvider value={value}>
+        <EditPanel />
+        <BackgroundsMenu sections={sections} />
+      </RemoteEditProvider>
     </div>
   )
 }
