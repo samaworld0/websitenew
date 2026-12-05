@@ -320,6 +320,30 @@ function Wishes({ phone }: { phone: string }) {
   )
 }
 
+// خلفية الشاشة الأولى (اللي تنشق نصين): صورة وتمويه من التصميم المباشر (bg-glass-splash)
+function SplashBg({ side, fallback }: { side: "left" | "right"; fallback: string }) {
+  const { styles } = useEditMode()
+  const st = styles["bg-glass-splash"] || {}
+  const img = st.imageUrl || fallback
+  const blur = st.blur ?? 7
+  return (
+    <div
+      style={{
+        position: "absolute",
+        top: 0,
+        bottom: 0,
+        width: "200%",
+        [side]: 0,
+        backgroundImage: `url("${img}")`,
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+        filter: blur > 0 ? `blur(${blur}px) saturate(1.05)` : "none",
+        transform: blur > 0 ? "scale(1.04)" : "none",
+      }}
+    />
+  )
+}
+
 // بطاقة تظهر بسلاسة لما تدخل الشاشة وتختفي لما تطلع منها، وتعيد الظهور كل مرة
 function InViewCard({ id, active, always, style, children, flush }: { id: string; active: boolean; always: boolean; style: React.CSSProperties; children: ReactNode; flush?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -776,7 +800,7 @@ export default function GlassTemplateView({
           boxShadow: phase === "splitting" ? "8px 0 40px rgba(0,0,0,.25)" : "none",
         }}
       >
-        <div style={halfBg("left")} />
+        <SplashBg side="left" fallback={bg} />
         <div className="absolute inset-0" style={{ background: "rgba(255,248,238,.18)" }} />
       </div>
       {/* نصف يمين */}
@@ -790,7 +814,7 @@ export default function GlassTemplateView({
           boxShadow: phase === "splitting" ? "-8px 0 40px rgba(0,0,0,.25)" : "none",
         }}
       >
-        <div style={halfBg("right")} />
+        <SplashBg side="right" fallback={bg} />
         <div className="absolute inset-0" style={{ background: "rgba(255,248,238,.18)" }} />
       </div>
 
@@ -1053,36 +1077,37 @@ export default function GlassTemplateView({
           {dock}
           {sheetUi}
 
-          {editable && <EditPanel />}
-          {editable && (
-            <BackgroundsMenu
-              sections={[
-                { id: "bg-glass-logo", label: "🔘 دائرة اللوقو (الشاشة الأولى)" },
-                { id: "bg-glass-card-hero", label: "🪟 بطاقة القسم الأول (موضع، حجم، Blur، حد)" },
-                { id: "bg-glass-card-date", label: "🪟 بطاقة التقويم (التاريخ)" },
-                { id: "bg-glass-card-count", label: "🪟 بطاقة العداد التنازلي" },
-                { id: "bg-glass-card-program", label: "🪟 بطاقة برنامج المناسبة" },
-                { id: "bg-glass-card-venue", label: "🪟 بطاقة المكان" },
-                { id: "bg-glass-card-closing", label: "🪟 بطاقة الدعاء الختامي" },
-                { id: "bg-glass-gallery", label: "🖼 صورة المعرض" },
-                { id: "bg-glass-dock", label: "🪟 شريط الأيقونات السفلي" },
-                { id: "bg-glass-page", label: scrollBg ? "🖼 خلفية الدعوة (تتحرك مع السكرول)" : "🖼 خلفية الدعوة (ثابتة بدون أقسام)" },
-              ]}
-            />
-          )}
-          {editable && (
-            <button
-              onClick={() => { setSheet(false); setPhase("closed") }}
-              style={{
-                position: "fixed", bottom: 130, insetInlineStart: 16, zIndex: 530, padding: "9px 16px", borderRadius: 999,
-                border: "1px solid rgba(255,255,255,.2)", background: "rgba(0,0,0,.65)", color: "#fff", fontSize: 12, fontWeight: 700, cursor: "pointer",
-              }}
-            >
-              🔄 ابدأ من الشاشة الأولى
-            </button>
-          )}
         </div>
       </DeselectSurface>
+        {editable && <EditPanel />}
+        {editable && (
+          <BackgroundsMenu
+            sections={[
+              { id: "bg-glass-splash", label: "🖼 صورة الشاشة الأولى (اللي تنشق نصين)" },
+              { id: "bg-glass-logo", label: "🔘 دائرة اللوقو (الشاشة الأولى)" },
+              { id: "bg-glass-card-hero", label: "🪟 بطاقة القسم الأول (موضع، حجم، Blur، حد)" },
+              { id: "bg-glass-card-date", label: "🪟 بطاقة التقويم (التاريخ)" },
+              { id: "bg-glass-card-count", label: "🪟 بطاقة العداد التنازلي" },
+              { id: "bg-glass-card-program", label: "🪟 بطاقة برنامج المناسبة" },
+              { id: "bg-glass-card-venue", label: "🪟 بطاقة المكان" },
+              { id: "bg-glass-card-closing", label: "🪟 بطاقة الدعاء الختامي" },
+              { id: "bg-glass-gallery", label: "🖼 صورة المعرض" },
+              { id: "bg-glass-dock", label: "🪟 شريط الأيقونات السفلي" },
+              { id: "bg-glass-page", label: scrollBg ? "🖼 خلفية الدعوة (تتحرك مع السكرول)" : "🖼 خلفية الدعوة (ثابتة بدون أقسام)" },
+            ]}
+          />
+        )}
+        {editable && (
+          <button
+            onClick={() => { setSheet(false); setPhase("closed") }}
+            style={{
+              position: "fixed", bottom: 16, left: 16, zIndex: 530, padding: "9px 16px", borderRadius: 999,
+              border: "1px solid rgba(255,255,255,.2)", background: "rgba(0,0,0,.65)", color: "#fff", fontSize: 12, fontWeight: 700, cursor: "pointer",
+            }}
+          >
+            🔄 ابدأ من الشاشة الأولى
+          </button>
+        )}
     </EditModeProvider>
   )
 }

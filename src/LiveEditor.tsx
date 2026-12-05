@@ -121,7 +121,7 @@ export const TEXT_REVEAL_OPTIONS: { id: TextRevealStyle; label: string }[] = [
 ]
 
 // عناصر القالب الزجاجي (wisal4) اللي لها لوحة تحكم كاملة (موضع، حجم، Blur، حد...)
-export const GLASS_IDS = ["bg-glass-logo", "bg-glass-card-hero", "bg-glass-card-count", "bg-glass-card-date", "bg-glass-card-program", "bg-glass-card-details", "bg-glass-dock"]
+export const GLASS_IDS = ["bg-glass-splash", "bg-glass-logo", "bg-glass-card-hero", "bg-glass-card-count", "bg-glass-card-date", "bg-glass-card-program", "bg-glass-card-details", "bg-glass-dock"]
 
 function boxStyleFrom(st: TextStyle): React.CSSProperties {
   const o: any = {}
@@ -1529,7 +1529,7 @@ export function EditPanel() {
                   { key: "radius", text: "انحناء الزوايا", min: 0, max: 120, def: 32, unit: "px" },
                   { key: "borderWidth", text: "سماكة الحد (Border)", min: 0, max: 10, def: 1, unit: "px" },
                 ] as const
-              ).map((f) => {
+              ).filter((f) => baseSelId !== "bg-glass-splash" || f.key === "blur").map((f) => {
                 const v = (st as any)[f.key] as number | undefined
                 return (
                   <div key={f.key} style={{ marginBottom: 8 }}>
@@ -1553,6 +1553,7 @@ export function EditPanel() {
                   </div>
                 )
               })}
+              {baseSelId !== "bg-glass-splash" && (<>
               <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11, marginBottom: 8 }}>
                 <span>لون الحد</span>
                 <input
@@ -1601,6 +1602,7 @@ export function EditPanel() {
                   />
                 </div>
               )}
+              </>)}
             </div>
           )}
 
