@@ -344,6 +344,62 @@ function SplashBg({ side, fallback }: { side: "left" | "right"; fallback: string
   )
 }
 
+// ── نهاية الدعوة: مسافة قابلة للتعديل + مقبض سحب (بالتصميم المباشر) يطوّل/يقصّر الدعوة ──
+function LengthControl() {
+  const { styles, editable, updateStyle } = useEditMode()
+  const extra = styles["bg-glass-length"]?.size ?? 0
+  const BASE = 190
+  const h = Math.max(40, BASE + extra)
+  const startDrag = (e: React.PointerEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    const y0 = e.clientY
+    const e0 = extra
+    const move = (ev: PointerEvent) => {
+      const v = Math.round(Math.max(-150, Math.min(6000, e0 + (ev.clientY - y0))))
+      updateStyle("bg-glass-length", { size: v })
+    }
+    const up = () => {
+      window.removeEventListener("pointermove", move)
+      window.removeEventListener("pointerup", up)
+    }
+    window.addEventListener("pointermove", move)
+    window.addEventListener("pointerup", up)
+  }
+  return (
+    <div style={{ height: h, width: "100%", position: "relative", pointerEvents: "none" }}>
+      {editable && (
+        <div
+          onPointerDown={startDrag}
+          onClick={(e) => e.stopPropagation()}
+          title="اسحبي لتطويل أو تقصير الدعوة"
+          style={{
+            position: "absolute",
+            left: -24,
+            right: -24,
+            bottom: 0,
+            height: 30,
+            background: "#12141c",
+            borderTop: "2px solid #8b5cf6",
+            cursor: "ns-resize",
+            pointerEvents: "auto",
+            touchAction: "none",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 20,
+          }}
+        >
+          <span style={{ width: 22, height: 7, borderRadius: 4, background: "#fff" }} />
+          <span style={{ position: "absolute", insetInlineStart: 14, fontSize: 10, color: "#a9a2c9", fontFamily: "system-ui" }}>
+            نهاية الدعوة · +{extra}px
+          </span>
+        </div>
+      )}
+    </div>
+  )
+}
+
 // بطاقة تظهر بسلاسة لما تدخل الشاشة وتختفي لما تطلع منها، وتعيد الظهور كل مرة
 function InViewCard({ id, active, always, style, children, flush }: { id: string; active: boolean; always: boolean; style: React.CSSProperties; children: ReactNode; flush?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -714,7 +770,7 @@ export default function GlassTemplateView({
   // ── ترتيب الدعوة بالبكسل: 1080 فاضية للتصميم، ثم البطاقات بمسافات مريحة ──
   const gap = (h: number) => <div style={{ height: h, pointerEvents: "none" }} />
   const flowUi = (
-    <div className="w-full flex flex-col items-center px-6" style={{ paddingBottom: 190 }}>
+    <div className="w-full flex flex-col items-center px-6">
       {gap(1080)}
       {card("bg-glass-card-hero",
                 <>
@@ -780,6 +836,7 @@ export default function GlassTemplateView({
           Made with ♥ by Samainvite
         </EditableText>
       </div>
+      <LengthControl />
     </div>
   )
 
