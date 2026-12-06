@@ -4,7 +4,7 @@ import { submitRSVP, uploadMedia } from "./backend"
 import Reveal from "./Reveal"
 import { TextRevealGateContext } from "./LiveEditor"
 import { RoseIcon } from "./icons"
-import GlassTemplateView from "./GlassTemplate"
+import GlassTemplateView, { GlassOpeningOverlay } from "./GlassTemplate"
 import { isQrEnabled, registerRsvpQr, RsvpQrCard } from "./rsvpQr"
 import {
   EditModeProvider,
@@ -3862,9 +3862,16 @@ export default function InvitationFullView({
     new URLSearchParams(window.location.search).get("debug") === "1"
   const tail = (u?: string) => (u ? "…" + u.slice(-28) : "—")
   const ts = inv.textStyles || {}
+  // طريقة الفتح: القوالب 1-3 افتراضيها "باب"؛ لو اختيرت "زجاجي" ننزّل الباب
+  // (الدعوة تبدأ مفتوحة) ونركّب الفتح الزجاجي فوقها. ما ينطبق بالتعديل المباشر
+  // ولا بالمعاينة السريعة (skipIntro).
+  const isDoorTpl = inv.templateType === "wisal" || inv.templateType === "wisal2" || inv.templateType === "wisal3"
+  const glassOpen = isDoorTpl && (ts["open-style"] as any)?.text === "glass" && !editable && !skipIntro
+  const innerSkip = skipIntro || glassOpen
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col w-full h-full bg-[#0D0706]">
+      {glassOpen && <GlassOpeningOverlay inv={inv} />}
       {debugInfo && (
         <div
           style={{
@@ -3897,7 +3904,7 @@ heroBg=${tail(inv.heroBg)} doorBgVideo=${tail(inv.doorBgVideo)}`}
           editable={editable}
           onStylesChange={onStylesChange}
           customFonts={customFonts}
-          skipIntro={skipIntro}
+          skipIntro={innerSkip}
         />
       ) : inv.templateType === "wisal2" ? (
         <WisalTemplateTwoView
@@ -3905,7 +3912,7 @@ heroBg=${tail(inv.heroBg)} doorBgVideo=${tail(inv.doorBgVideo)}`}
           editable={editable}
           onStylesChange={onStylesChange}
           customFonts={customFonts}
-          skipIntro={skipIntro}
+          skipIntro={innerSkip}
         />
       ) : inv.templateType === "wisal3" ? (
         <WisalTemplateThreeView
@@ -3913,7 +3920,7 @@ heroBg=${tail(inv.heroBg)} doorBgVideo=${tail(inv.doorBgVideo)}`}
           editable={editable}
           onStylesChange={onStylesChange}
           customFonts={customFonts}
-          skipIntro={skipIntro}
+          skipIntro={innerSkip}
         />
       ) : (inv.templateType === "wisal4" || inv.templateType === "wisal5") ? (
         <GlassTemplateView scrollBg={inv.templateType === "wisal5"} inv={inv} editable={editable} onStylesChange={onStylesChange} customFonts={customFonts} skipIntro={skipIntro} />

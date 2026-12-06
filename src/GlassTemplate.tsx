@@ -1168,3 +1168,77 @@ export default function GlassTemplateView({
     </EditModeProvider>
   )
 }
+
+
+// ---------------------------------------------------------------------------
+// الفتح الزجاجي كطبقة مستقلة: يتركّب فوق أي قالب (اختيار "طريقة الفتح" من
+// بيانات الدعوة). اللوقو + انشقاق الشاشة نصين يكشف الدعوة تحته. ما فيه تعديل
+// مباشر هنا: الصورة من heroBg أو من "bg-glass-splash" (إن انحفظت بقالب زجاجي).
+// ---------------------------------------------------------------------------
+export function GlassOpeningOverlay({ inv }: { inv: Invitation }) {
+  const [phase, setPhase] = useState<"closed" | "splitting" | "done">("closed")
+  const st = (inv.textStyles?.["bg-glass-splash"] || {}) as TextStyle
+  const img = st.imageUrl || inv.heroBg || PLACEHOLDER_BG
+  const blur = st.blur ?? 7
+  useEffect(() => {
+    if (phase !== "splitting") return
+    const t = setTimeout(() => setPhase("done"), 1900)
+    return () => clearTimeout(t)
+  }, [phase])
+  if (phase === "done") return null
+  const half = (side: "left" | "right") => (
+    <div
+      className={`absolute top-0 bottom-0 ${side}-0 overflow-hidden`}
+      style={{
+        width: "50%",
+        transform: phase === "splitting" ? `translate3d(${side === "left" ? "-101%" : "101%"},0,0)` : "translate3d(0,0,0)",
+        transition: `transform 1.5s ${EASE} .35s`,
+        willChange: "transform",
+        boxShadow: phase === "splitting" ? (side === "left" ? "8px 0 40px rgba(0,0,0,.25)" : "-8px 0 40px rgba(0,0,0,.25)") : "none",
+      }}
+    >
+      <div
+        style={{
+          position: "absolute", top: 0, bottom: 0, width: "200%", [side]: 0,
+          backgroundImage: `url("${img}")`, backgroundSize: "cover", backgroundPosition: "center",
+          filter: blur > 0 ? `blur(${blur}px) saturate(1.05)` : "none",
+          transform: blur > 0 ? "scale(1.04)" : "none",
+        }}
+      />
+      <div className="absolute inset-0" style={{ background: "rgba(255,248,238,.18)" }} />
+    </div>
+  )
+  return (
+    <div
+      className="absolute inset-0 z-[60] overflow-hidden"
+      style={{ direction: "ltr", pointerEvents: phase === "closed" ? "auto" : "none", fontFamily: "Tajawal, sans-serif" }}
+      onClick={() => phase === "closed" && setPhase("splitting")}
+    >
+      {half("left")}
+      {half("right")}
+      <div
+        className="absolute inset-0 flex items-center justify-center"
+        style={{
+          opacity: phase === "splitting" ? 0 : 1,
+          transform: phase === "splitting" ? "scale(.86)" : "scale(1)",
+          transition: `opacity .7s ${SOFT}, transform .9s ${SOFT}`,
+          direction: "rtl",
+        }}
+      >
+        <div
+          className="rounded-full flex flex-col items-center justify-center text-center"
+          style={{
+            width: 168, height: 168, background: "rgba(250,232,210,.78)", backdropFilter: "blur(14px)",
+            WebkitBackdropFilter: "blur(14px)", color: "#4a3a30", lineHeight: 1.5,
+            boxShadow: "0 16px 36px rgba(40,20,10,.32), 0 4px 10px rgba(40,20,10,.14)",
+          }}
+        >
+          <div className="text-xl font-bold">{inv.groom || "العريس"}</div>
+          <div className="text-sm opacity-70">&amp;</div>
+          <div className="text-xl font-bold">{inv.bride || "العروس"}</div>
+          <div className="text-[11px] mt-1 tracking-widest opacity-60">Open</div>
+        </div>
+      </div>
+    </div>
+  )
+}
