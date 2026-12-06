@@ -30,6 +30,7 @@ export default function DesignPanel({
   const iframeRef = useRef<HTMLIFrameElement | null>(null)
   const { styles, sections, value } = useDesignBridge(iframeRef, invitation, customFonts)
   const [frameWidth, setFrameWidth] = useState<number>(390)
+  const [showGhosts, setShowGhosts] = useState(false)
   const WIDTHS: { w: number; label: string }[] = [
     { w: 360, label: "صغير 360" },
     { w: 390, label: "عادي 390" },
@@ -79,6 +80,17 @@ export default function DesignPanel({
           </button>
         ))}
       </div>
+      <button
+        onClick={() => {
+          const v = !showGhosts
+          setShowGhosts(v)
+          iframeRef.current?.contentWindow?.postMessage({ type: "design-call", fn: "setGhosts", args: [v] }, window.location.origin)
+        }}
+        title="العناصر المطفأة تختفي بالتصميم مثل المعاينة، فعّليه لو تبين ترجعين تشغّلين وحدة منها"
+        className={`absolute top-3 left-4 z-[530] px-3 py-1.5 rounded-full text-[11px] font-bold border ${showGhosts ? "bg-[#B8862F] text-white border-[#B8862F]" : "text-white/80 border-white/20 bg-black/50"}`}
+      >
+        {showGhosts ? "👁 العناصر المطفأة: ظاهرة" : "👁 العناصر المطفأة: مخفية"}
+      </button>
       <div className="absolute top-3 z-[530] flex items-center gap-2 inset-inline-end-4">
         <button
           onClick={onClose}

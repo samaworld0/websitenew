@@ -169,3 +169,8 @@ h4:empty {
 /* إخفاء زر ▶ الأصلي للمتصفح على فيديوهات الخلفية (نشغّلها نحن بأول لمسة) */
 video::-webkit-media-controls-start-playback-button { display: none !important; -webkit-appearance: none; }
 video::-webkit-media-controls { display: none !important; }
+
+/* التصميم المباشر: العناصر المطفأة تختفي كلياً (مثل المعاينة) إلا لما يُفعّل زر إظهارها */
+html[data-hide-ghosts] [data-ghost] { display: none !important; }
+/* أغلفة (p/h/div) اللي كل محتواها عناصر مطفأة تختفي هي كمان، حتى ما تاخذ مساحة فاضية */
+html[data-hide-ghosts] :where(p, h1, h2, h3, h4, h5, h6, div, li):has(> [data-ghost]):not(:has(> :not([data-ghost]))) { display: none !important; }

@@ -388,6 +388,11 @@ function FrameBridge() {
   const ref = useRef(ctx)
   ref.current = ctx
 
+  // الافتراضي: العناصر المطفأة ما تاخذ مساحة (نفس المعاينة) — الزر فوق يظهرها
+  useEffect(() => {
+    document.documentElement.setAttribute("data-hide-ghosts", "")
+  }, [])
+
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
       if (e.origin !== window.location.origin) return
@@ -412,6 +417,7 @@ function FrameBridge() {
         case "redo": c.redo(); break
         case "setActiveTab": c.setActiveTab(a[0]); break
         case "setZoom": c.setZoom(a[0]); break
+        case "setGhosts": document.documentElement.toggleAttribute("data-hide-ghosts", !a[0]); break
         case "previewReveal": {
           const el = document.querySelector<HTMLElement>(`[data-editable-id="${a[0]}"]`)
           if (el) playTextReveal(el, a[1], a[2])
@@ -934,6 +940,7 @@ export function EditableText({
       ref={ref}
       className={className}
       data-editable-id={id}
+      data-ghost={editable && st.hidden ? "1" : undefined}
       style={{
         ...style,
         ...(px ? { fontSize: `${px}px` } : null),
@@ -1029,6 +1036,7 @@ export function EditableLinkBackground({
       target={editable ? undefined : target}
       rel={editable ? undefined : rel}
       data-editable-id={id}
+      data-ghost={editable && st.hidden ? "1" : undefined}
       className={className}
       style={{
         ...style,
@@ -1085,6 +1093,7 @@ export function EditableImage({
       src={finalSrc}
       alt={alt}
       data-editable-id={id}
+      data-ghost={editable && st.hidden ? "1" : undefined}
       className={className}
       style={{
         ...style,
@@ -1141,6 +1150,7 @@ export function EditableButton({
       type={editable ? "button" : type}
       disabled={disabled}
       data-editable-id={id}
+      data-ghost={editable && st.hidden ? "1" : undefined}
       className={className}
       style={{
         ...style,
@@ -1203,6 +1213,7 @@ export function EditableBackground({
   return (
     <div
       data-editable-id={id}
+      data-ghost={editable && st.hidden ? "1" : undefined}
       className={className}
       style={{
         ...style,
