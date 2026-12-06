@@ -1949,6 +1949,20 @@ function InvitationForm({
           fallback="/music/background.mp3"
           onChange={(url) => set("musicUrl", url)}
         />
+        <label className="flex items-center gap-2 text-sm cursor-pointer rounded-lg border border-[#e5d9c3] bg-white px-3 py-2">
+          <input
+            type="checkbox"
+            checked={!!(inv.textStyles as any)?.["music-off"]?.hidden}
+            onChange={(e) =>
+              setInv((prev) => {
+                const ps: any = prev.textStyles || {}
+                return { ...prev, textStyles: { ...ps, "music-off": { ...(ps["music-off"] || {}), hidden: e.target.checked } } }
+              })
+            }
+          />
+          <span className="font-bold text-[#2C1810]">🔇 بدون صوت</span>
+          <span className="text-[#8a7561]">الدعوة بدون موسيقى نهائياً (يختفي زر الصوت أيضاً)</span>
+        </label>
       </fieldset>
 
       {/* تأكيد الحضور — كل شي يخصه بمكان واحد */}

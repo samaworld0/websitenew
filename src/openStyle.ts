@@ -30,3 +30,8 @@ export function effectiveOpenStyle(inv: Pick<Invitation, "templateType" | "textS
   if (v === "door1" || v === "door2" || v === "door3" || v === "glass" || v === "none") return v
   return nativeOpenStyle(inv.templateType)
 }
+
+// "بدون صوت": الدعوة بدون موسيقى (ما يشتغل صوت، ويختفي زر الصوت وتنبيه "اضغط لتشغيل الصوت").
+export function isMusicOff(inv: Pick<Invitation, "textStyles">): boolean {
+  return !!(inv.textStyles?.["music-off"] as any)?.hidden
+}

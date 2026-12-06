@@ -5,7 +5,7 @@ import Reveal from "./Reveal"
 import { TextRevealGateContext } from "./LiveEditor"
 import { RoseIcon } from "./icons"
 import GlassTemplateView, { GlassOpeningOverlay } from "./GlassTemplate"
-import { nativeOpenStyle, effectiveOpenStyle } from "./openStyle"
+import { nativeOpenStyle, effectiveOpenStyle, isMusicOff } from "./openStyle"
 import { isQrEnabled, registerRsvpQr, RsvpQrCard } from "./rsvpQr"
 import {
   EditModeProvider,
@@ -770,7 +770,7 @@ function WisalTemplateView({
     handleDoorTap()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  const musicHint = useStartMusicOnFirstTouch(audioRef, hideStartUi || (startsOpened && !editable))
+  const musicHint = useStartMusicOnFirstTouch(audioRef, !isMusicOff(inv) && (hideStartUi || (startsOpened && !editable)))
 
   // إعادة تشغيل تلاشي نصوص القسم الأول عند الطلب (زر "▶ جرّب الآن" بلوحة
   // الانتقالات) — نخفي النصوص فوراً (بدون أي انتقال مرئي لهالخطوة نفسها)
@@ -951,7 +951,7 @@ function WisalTemplateView({
       <audio
         ref={audioRef}
         muted={silent}
-        src={inv.musicUrl || "/music/background.mp3"}
+        src={isMusicOff(inv) ? undefined : inv.musicUrl || "/music/background.mp3"}
         loop
       />
       {musicHint}
@@ -1814,7 +1814,7 @@ function WisalTemplateTwoView({
     else startDoorOpenSequence()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  const musicHint = useStartMusicOnFirstTouch(audioRef, hideStartUi || (startsOpened && !editable))
+  const musicHint = useStartMusicOnFirstTouch(audioRef, !isMusicOff(inv) && (hideStartUi || (startsOpened && !editable)))
 
   // إعادة تشغيل تلاشي نصوص القسم الأول عند الطلب (زر "▶ جرّب الآن" بلوحة
   // الانتقالات) — نخفي النصوص فوراً (بدون أي انتقال مرئي لهالخطوة نفسها)
@@ -2031,7 +2031,7 @@ function WisalTemplateTwoView({
       <audio
         ref={audioRef}
         muted={silent}
-        src={inv.musicUrl || "/music/background.mp3"}
+        src={isMusicOff(inv) ? undefined : inv.musicUrl || "/music/background.mp3"}
         loop
       />
       {musicHint}
@@ -2934,7 +2934,7 @@ function WisalTemplateThreeView({
     else startDoorOpenSequence()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  const musicHint = useStartMusicOnFirstTouch(audioRef, hideStartUi || (startsOpened && !editable))
+  const musicHint = useStartMusicOnFirstTouch(audioRef, !isMusicOff(inv) && (hideStartUi || (startsOpened && !editable)))
 
   // إعادة تشغيل تلاشي نصوص القسم الأول عند الطلب (زر "▶ جرّب الآن" بلوحة
   // الانتقالات) — نخفي النصوص فوراً (بدون أي انتقال مرئي لهالخطوة نفسها)
@@ -3151,7 +3151,7 @@ function WisalTemplateThreeView({
       <audio
         ref={audioRef}
         muted={silent}
-        src={inv.musicUrl || "/music/background.mp3"}
+        src={isMusicOff(inv) ? undefined : inv.musicUrl || "/music/background.mp3"}
         loop
       />
       {musicHint}

@@ -1,3 +1,4 @@
+import { isMusicOff } from "./openStyle"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import type { Invitation, TextStyle, CustomFont } from "./types"
 import { submitRSVP, uploadMedia } from "./backend"
@@ -976,7 +977,7 @@ export default function GlassTemplateView({
         style={{ ...glass, background: "rgba(255,255,255,.32)" }}
       >
         {(contactHref || editable) && dockBtn("تواصل", <PhoneIcon />, undefined, contactHref || undefined)}
-        {dockBtn(playing ? "الصوت" : "صامت", playing ? <MusicIcon /> : <MuteIcon />, toggleMusic)}
+        {!isMusicOff(inv) && dockBtn(playing ? "الصوت" : "صامت", playing ? <MusicIcon /> : <MuteIcon />, toggleMusic)}
         {dockBtn("تأكيد الحضور", <HeartIcon />, () => setSheet(true), undefined, true)}
         {showMapBtn && dockBtn("الموقع", <PinIcon />, undefined, normalizeUrl(inv.mapUrl, "https://maps.google.com"))}
       </EditableBackground>
@@ -1119,7 +1120,7 @@ export default function GlassTemplateView({
             .ruqaa { font-family: 'Aref Ruqaa', serif }
           `}</style>
 
-          <audio ref={audioRef} src={inv.musicUrl || "/music/background.mp3"} loop preload="auto" />
+          <audio ref={audioRef} src={isMusicOff(inv) ? undefined : inv.musicUrl || "/music/background.mp3"} loop preload="auto" />
 
           <div className="absolute inset-0 overflow-y-auto overflow-x-hidden glass-scroll z-10" style={{ scrollSnapType: "none" }}>
             {scrollBg ? (
