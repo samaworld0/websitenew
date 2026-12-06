@@ -1519,6 +1519,7 @@ function WisalTemplateView({
     {editable && (
       <BackgroundsMenu
         sections={[
+          { id: "bg-glass-splash", label: "🖼 صورة الشاشة الأولى (للفتح الزجاجي — اللي تنشق نصين)" },
           { id: "bg-invitation-gold", label: "🟡 اللون الذهبي العام (كل الدعوة)" },
           { id: "bg-hero-glow", label: "نسبة توهج الضوء الذهبي بالقسم الأول" },
           { id: "bg-open-flash", label: "✨ لمعة فتح الدعوة (لون / إيقاف)" },
@@ -2635,6 +2636,7 @@ function WisalTemplateTwoView({
     {editable && (
       <BackgroundsMenu
         sections={[
+          { id: "bg-glass-splash", label: "🖼 صورة الشاشة الأولى (للفتح الزجاجي — اللي تنشق نصين)" },
           { id: "bg-invitation-gold", label: "🟡 اللون الذهبي العام (كل الدعوة)" },
           { id: "bg-hero-glow", label: "نسبة توهج الضوء الذهبي بالقسم الأول" },
           { id: "bg-open-flash", label: "✨ لمعة فتح الدعوة (لون / إيقاف)" },
@@ -3755,6 +3757,7 @@ function WisalTemplateThreeView({
     {editable && (
       <BackgroundsMenu
         sections={[
+          { id: "bg-glass-splash", label: "🖼 صورة الشاشة الأولى (للفتح الزجاجي — اللي تنشق نصين)" },
           { id: "bg-invitation-gold", label: "🟡 اللون الذهبي العام (كل الدعوة)" },
           { id: "bg-hero-glow", label: "نسبة توهج الضوء الذهبي بالقسم الأول" },
           { id: "bg-open-flash", label: "✨ لمعة فتح الدعوة (لون / إيقاف)" },
@@ -4005,6 +4008,11 @@ heroBg=${tail(inv.heroBg)} doorBgVideo=${tail(inv.doorBgVideo)}`}
         </div>
         </DeselectSurface>
         {editable && <EditPanel />}
+        {editable && (
+          <BackgroundsMenu
+            sections={[{ id: "bg-glass-splash", label: "🖼 صورة الشاشة الأولى (للفتح الزجاجي — اللي تنشق نصين)" }]}
+          />
+        )}
         </EditModeProvider>
       )}
     </div>
