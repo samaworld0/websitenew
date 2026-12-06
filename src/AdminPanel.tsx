@@ -1,3 +1,4 @@
+import { OPEN_STYLE_OPTIONS, nativeOpenStyle, effectiveOpenStyle } from "./openStyle"
 import { useEffect, useRef, useState } from "react"
 import { Invitation, SiteSettings, CustomFont } from "./types"
 import {
@@ -1631,7 +1632,7 @@ function InvitationForm({
             </label>
           )}
 
-          {(inv.templateType === "wisal2" || inv.templateType === "wisal3") && (
+          {(effectiveOpenStyle(inv) === "door2" || effectiveOpenStyle(inv) === "door3") && (
             <MediaUploadField
               label="صوت دقّة الباب (knockSoundUrl)"
               hint='خاص بالقالب 2/3 — يشتغل مع كل ضغطة من الثلاث ضغطات لفتح الباب. لو تركتيه فاضي، يستخدم صوت "طق" افتراضي تلقائي بدون ما ترفعين شي'
@@ -1778,25 +1779,26 @@ function InvitationForm({
           )}
         </div>
 
-        {(inv.templateType === "wisal" || inv.templateType === "wisal2" || inv.templateType === "wisal3") && (
-          <label className="sm:col-span-2 flex flex-col gap-1.5 text-sm">
-            <span className="font-bold text-[#2C1810]">🚪 طريقة الفتح</span>
-            <select
-              className="rounded-lg border border-[#e5d9c3] px-3 py-2 bg-white"
-              value={(inv.textStyles as any)?.["open-style"]?.text === "glass" ? "glass" : "door"}
-              onChange={(e) =>
-                setInv((prev) => {
-                  const ps: any = prev.textStyles || {}
-                  return { ...prev, textStyles: { ...ps, "open-style": { ...(ps["open-style"] || {}), text: e.target.value === "glass" ? "glass" : undefined } } }
-                })
-              }
-            >
-              <option value="door">باب (فتح القالب الأصلي)</option>
-              <option value="glass">زجاجي (لوقو ثم تنشق الشاشة نصين)</option>
-            </select>
-            <span className="text-[#8a7561]">يغيّر طريقة الفتح فقط وباقي القالب يبقى نفسه. الفتح الزجاجي ما يظهر بالتصميم المباشر، بس بالرابط الحقيقي والمعاينة.</span>
-          </label>
-        )}
+        <label className="sm:col-span-2 flex flex-col gap-1.5 text-sm">
+          <span className="font-bold text-[#2C1810]">🚪 طريقة الفتح</span>
+          <select
+            className="rounded-lg border border-[#e5d9c3] px-3 py-2 bg-white"
+            value={effectiveOpenStyle(inv)}
+            onChange={(e) =>
+              setInv((prev) => {
+                const ps: any = prev.textStyles || {}
+                return { ...prev, textStyles: { ...ps, "open-style": { ...(ps["open-style"] || {}), text: e.target.value } } }
+              })
+            }
+          >
+            {OPEN_STYLE_OPTIONS.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.label}{o.id === nativeOpenStyle(inv.templateType) ? " — الأصلي للقالب" : ""}
+              </option>
+            ))}
+          </select>
+          <span className="text-[#8a7561]">يغيّر طريقة الفتح فقط وباقي القالب يبقى نفسه، ويشتغل مع أي قالب. صور وفيديوهات الباب تحطينها بحقول الباب أدناه. طريقة الفتح تظهر بالرابط الحقيقي والمعاينة، مو بالتصميم المباشر.</span>
+        </label>
 
         <label
           className={`sm:col-span-2 flex items-start gap-3 rounded-lg px-4 py-3 cursor-pointer border ${

@@ -5,6 +5,7 @@ import Reveal from "./Reveal"
 import { TextRevealGateContext } from "./LiveEditor"
 import { RoseIcon } from "./icons"
 import GlassTemplateView, { GlassOpeningOverlay } from "./GlassTemplate"
+import { nativeOpenStyle, effectiveOpenStyle } from "./openStyle"
 import { isQrEnabled, registerRsvpQr, RsvpQrCard } from "./rsvpQr"
 import {
   EditModeProvider,
@@ -638,12 +639,17 @@ function WisalTemplateView({
   onStylesChange,
   customFonts = [],
   skipIntro = false,
+  silent = false,
+  onDoorOpened,
 }: {
   inv: Invitation
   editable?: boolean
   onStylesChange?: (styles: Record<string, TextStyle>) => void
   customFonts?: CustomFont[]
   skipIntro?: boolean
+  // لما الباب يشتغل كطبقة فتح فوق قالب ثاني: صامت + يبلّغ لما ينفتح
+  silent?: boolean
+  onDoorOpened?: () => void
 }) {
   const introRemoved = isIntroRemoved(inv)
   const startRemoved = isStartScreenRemoved(inv)
@@ -652,6 +658,7 @@ function WisalTemplateView({
   const hideStartUi = startRemoved && !editable
   const startsOpened = skipIntro || (startRemoved && introRemoved && !editable)
   const [isOpen, setIsOpen] = useState(startsOpened)
+  useEffect(() => { if (isOpen) onDoorOpened?.() }, [isOpen])
   const [isPlaying, setIsPlaying] = useState(false)
   const [introVideoPlaying, setIntroVideoPlaying] = useState(false)
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -943,6 +950,7 @@ function WisalTemplateView({
 
       <audio
         ref={audioRef}
+        muted={silent}
         src={inv.musicUrl || "/music/background.mp3"}
         loop
       />
@@ -1613,12 +1621,17 @@ function WisalTemplateTwoView({
   onStylesChange,
   customFonts = [],
   skipIntro = false,
+  silent = false,
+  onDoorOpened,
 }: {
   inv: Invitation
   editable?: boolean
   onStylesChange?: (styles: Record<string, TextStyle>) => void
   customFonts?: CustomFont[]
   skipIntro?: boolean
+  // لما الباب يشتغل كطبقة فتح فوق قالب ثاني: صامت + يبلّغ لما ينفتح
+  silent?: boolean
+  onDoorOpened?: () => void
 }) {
   const introRemoved = isIntroRemoved(inv)
   const startRemoved = isStartScreenRemoved(inv)
@@ -1627,6 +1640,7 @@ function WisalTemplateTwoView({
   const hideStartUi = startRemoved && !editable
   const startsOpened = skipIntro || (startRemoved && introRemoved && !editable)
   const [isOpen, setIsOpen] = useState(startsOpened)
+  useEffect(() => { if (isOpen) onDoorOpened?.() }, [isOpen])
   const [isPlaying, setIsPlaying] = useState(false)
   const [introVideoPlaying, setIntroVideoPlaying] = useState(false)
   // القالب 2: الباب ما ينفتح إلا بعد ٣ "دقّات" (ضغطات) متتالية بدل ضغطة
@@ -2016,6 +2030,7 @@ function WisalTemplateTwoView({
 
       <audio
         ref={audioRef}
+        muted={silent}
         src={inv.musicUrl || "/music/background.mp3"}
         loop
       />
@@ -2726,12 +2741,17 @@ function WisalTemplateThreeView({
   onStylesChange,
   customFonts = [],
   skipIntro = false,
+  silent = false,
+  onDoorOpened,
 }: {
   inv: Invitation
   editable?: boolean
   onStylesChange?: (styles: Record<string, TextStyle>) => void
   customFonts?: CustomFont[]
   skipIntro?: boolean
+  // لما الباب يشتغل كطبقة فتح فوق قالب ثاني: صامت + يبلّغ لما ينفتح
+  silent?: boolean
+  onDoorOpened?: () => void
 }) {
   const introRemoved = isIntroRemoved(inv)
   const startRemoved = isStartScreenRemoved(inv)
@@ -2740,6 +2760,7 @@ function WisalTemplateThreeView({
   const hideStartUi = startRemoved && !editable
   const startsOpened = skipIntro || (startRemoved && introRemoved && !editable)
   const [isOpen, setIsOpen] = useState(startsOpened)
+  useEffect(() => { if (isOpen) onDoorOpened?.() }, [isOpen])
   const [isPlaying, setIsPlaying] = useState(false)
   const [introVideoPlaying, setIntroVideoPlaying] = useState(false)
   // القالب 2: الباب ما ينفتح إلا بعد ٣ "دقّات" (ضغطات) متتالية بدل ضغطة
@@ -3129,6 +3150,7 @@ function WisalTemplateThreeView({
 
       <audio
         ref={audioRef}
+        muted={silent}
         src={inv.musicUrl || "/music/background.mp3"}
         loop
       />
@@ -3829,6 +3851,28 @@ function WisalTemplateThreeView({
   )
 }
 
+// طبقة فتح "الباب" تنركّب فوق أي قالب ثاني: نعرض قالب الباب المطلوب كامل بصمت،
+// ولما ينفتح الباب تتلاشى الطبقة كلها وتكشف القالب الحقيقي تحتها.
+function DoorOpeningOverlay({ inv, n, customFonts }: { inv: Invitation; n: 1 | 2 | 3; customFonts?: CustomFont[] }) {
+  const [fade, setFade] = useState(false)
+  const [gone, setGone] = useState(false)
+  useEffect(() => {
+    if (!fade) return
+    const t = setTimeout(() => setGone(true), 1600)
+    return () => clearTimeout(t)
+  }, [fade])
+  if (gone) return null
+  const common = { inv: { ...inv, templateType: n === 1 ? ("wisal" as const) : n === 2 ? ("wisal2" as const) : ("wisal3" as const) }, silent: true, onDoorOpened: () => setFade(true), customFonts }
+  return (
+    <div
+      className="absolute inset-0 z-[60] flex flex-col"
+      style={{ opacity: fade ? 0 : 1, transition: "opacity 1400ms ease", pointerEvents: fade ? "none" : "auto" }}
+    >
+      {n === 1 ? <WisalTemplateView {...common} /> : n === 2 ? <WisalTemplateTwoView {...common} /> : <WisalTemplateThreeView {...common} />}
+    </div>
+  )
+}
+
 export default function InvitationFullView({
   inv,
   onClose,
@@ -3862,16 +3906,18 @@ export default function InvitationFullView({
     new URLSearchParams(window.location.search).get("debug") === "1"
   const tail = (u?: string) => (u ? "…" + u.slice(-28) : "—")
   const ts = inv.textStyles || {}
-  // طريقة الفتح: القوالب 1-3 افتراضيها "باب"؛ لو اختيرت "زجاجي" ننزّل الباب
-  // (الدعوة تبدأ مفتوحة) ونركّب الفتح الزجاجي فوقها. ما ينطبق بالتعديل المباشر
-  // ولا بالمعاينة السريعة (skipIntro).
-  const isDoorTpl = inv.templateType === "wisal" || inv.templateType === "wisal2" || inv.templateType === "wisal3"
-  const glassOpen = isDoorTpl && (ts["open-style"] as any)?.text === "glass" && !editable && !skipIntro
-  const innerSkip = skipIntro || glassOpen
+  // طريقة الفتح مستقلة عن القالب: لو المختارة غير فتح القالب الأصلي ننركّبها
+  // كطبقة فوقه والقالب يبدأ مفتوح. ما ينطبق بالتصميم المباشر ولا بالمعاينة السريعة.
+  const openStyle = effectiveOpenStyle(inv)
+  const overlayOpen = !editable && !skipIntro && openStyle !== nativeOpenStyle(inv.templateType)
+  const innerSkip = skipIntro || overlayOpen
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col w-full h-full bg-[#0D0706]">
-      {glassOpen && <GlassOpeningOverlay inv={inv} />}
+      {overlayOpen && openStyle === "glass" && <GlassOpeningOverlay inv={inv} />}
+      {overlayOpen && (openStyle === "door1" || openStyle === "door2" || openStyle === "door3") && (
+        <DoorOpeningOverlay inv={inv} n={openStyle === "door1" ? 1 : openStyle === "door2" ? 2 : 3} customFonts={customFonts} />
+      )}
       {debugInfo && (
         <div
           style={{
@@ -3923,7 +3969,7 @@ heroBg=${tail(inv.heroBg)} doorBgVideo=${tail(inv.doorBgVideo)}`}
           skipIntro={innerSkip}
         />
       ) : (inv.templateType === "wisal4" || inv.templateType === "wisal5") ? (
-        <GlassTemplateView scrollBg={inv.templateType === "wisal5"} inv={inv} editable={editable} onStylesChange={onStylesChange} customFonts={customFonts} skipIntro={skipIntro} />
+        <GlassTemplateView scrollBg={inv.templateType === "wisal5"} inv={inv} editable={editable} onStylesChange={onStylesChange} customFonts={customFonts} skipIntro={innerSkip} />
       ) : (
         <EditModeProvider
           editable={editable}
