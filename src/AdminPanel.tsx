@@ -20,7 +20,7 @@ import ImageConverter from "./ImageConverter"
 import CustomElementsCleaner from "./CustomElementsCleaner"
 import InvitationSizes from "./InvitationSizes"
 import { useViewStat, useSizeStat } from "./views"
-import { createDoorLink, revokeDoorLink, createGuestViewLink, revokeGuestViewLink, AttendancePanel } from "./rsvpQr"
+import { isQrEnabled, createDoorLink, revokeDoorLink, createGuestViewLink, revokeGuestViewLink, AttendancePanel } from "./rsvpQr"
 import HomePageDesignPanel from "./HomePageDesignPanel"
 import { DEFAULT_SCHEDULE } from "./InvitationView"
 
@@ -2821,9 +2821,23 @@ function InvitationRow({
                 </button>
               </>
             )}
+            {isQrEnabled(inv) && (
+              <span
+                title="باركود تأكيد الحضور مفعّل بهذي الدعوة"
+                aria-label="باركود الحضور مفعّل"
+                className="w-9 h-9 rounded-full flex items-center justify-center shadow bg-[#2C1810] text-white"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="3" width="7" height="7" rx="1" />
+                  <rect x="14" y="3" width="7" height="7" rx="1" />
+                  <rect x="3" y="14" width="7" height="7" rx="1" />
+                  <path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h1" />
+                </svg>
+              </span>
+            )}
           </div>
         )}
-        <div className="absolute bottom-2 right-3 left-[8.5rem] text-white pointer-events-none">
+        <div className="absolute bottom-2 right-3 left-[10.75rem] text-white pointer-events-none">
           <p className="font-bold text-sm truncate drop-shadow">
             {inv.title || "بدون عنوان"}
           </p>
