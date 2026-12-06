@@ -580,7 +580,14 @@ export async function revokeGuestViewLink(inv: Invitation) {
   await supabase.from("guest_view_keys").delete().eq("invitation_id", inv.id)
 }
 
-type ViewRow = { name: string; companions: number; attendance: string; checked_in_at: string | null; created_at: string }
+type ViewRow = {
+  name: string
+  companions: number
+  attendance: string
+  message: string | null
+  checked_in_at: string | null
+  created_at: string
+}
 
 export function GuestListPage({ viewKey }: { viewKey: string }) {
   const [data, setData] = useState<{ status: string; invitation?: any; guests?: ViewRow[] } | null>(null)
@@ -595,76 +602,82 @@ export function GuestListPage({ viewKey }: { viewKey: string }) {
     return () => clearInterval(t)
   }, [viewKey])
 
-  if (!data) return <div dir="rtl" className="min-h-screen flex items-center justify-center text-[#8a7561]">جاري التحميل…</div>
-  if (data.status !== "ok")
-    return (
-      <div dir="rtl" className="min-h-screen flex items-center justify-center p-6 text-center text-[#8a7561]">
-        هذا الرابط غير صالح أو تم إيقافه.
-      </div>
-    )
-  const guests = data.guests || []
-  const shown = guests.filter((g) => !q.trim() || g.name.includes(q.trim()))
-  const total = guests.reduce((n, g) => n + 1 + (g.companions || 0), 0)
-  const arrived = guests.filter((g) => g.checked_in_at).length
-  const inv = data.invitation || {}
-  return (
-    <div dir="rtl" className="min-h-screen bg-[#faf6ee] text-[#2C1810] p-4" style={{ fontFamily: "Tajawal, sans-serif" }}>
-      <div className="max-w-2xl mx-auto">
-        <h1 className="text-xl font-bold mb-1">قائمة المسجّلين</h1>
-        <p className="text-sm text-[#8a7561] mb-4">
-          {[inv.title, [inv.groom, inv.bride].filter(Boolean).join(" و ")].filter(Boolean).join(" — ")}
-        </p>
-        <div className="grid grid-cols-3 gap-2 mb-4 text-center">
-          <div className="bg-white rounded-xl border border-[#e5d9c3] py-3">
-            <div className="text-2xl font-bold">{guests.length}</div>
-            <div className="text-xs text-[#8a7561]">مسجّل</div>
-          </div>
-          <div className="bg-white rounded-xl border border-[#e5d9c3] py-3">
-            <div className="text-2xl font-bold">{total}</div>
-            <div className="text-xs text-[#8a7561]">مع المرافقين</div>
-          </div>
-          <div className="bg-white rounded-xl border border-[#e5d9c3] py-3">
-            <div className="text-2xl font-bold text-green-700">{arrived}</div>
-            <div className="text-xs text-[#8a7561]">وصلوا</div>
-          </div>
-        </div>
-        <input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="🔍 ابحثي بالاسم"
-          className="w-full rounded-xl border border-[#e5d9c3] bg-white px-4 py-2.5 mb-3 text-sm"
-        />
-        <div className="bg-white rounded-xl border border-[#e5d9c3] overflow-hidden">
-          <table className="w-full text-sm">
-            <thead className="bg-[#f3ead8] text-[#6b5640]">
-              <tr>
-                <th className="p-2.5 text-right w-10">#</th>
-                <th className="p-2.5 text-right">الاسم</th>
-                <th className="p-2.5 text-center">المرافقين</th>
-                <th className="p-2.5 text-center">الوصول</th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((g, i) => (
-                <tr key={i} className="border-t border-[#f0e8d6]">
-                  <td className="p-2.5 text-[#8a7561]">{i + 1}</td>
-                  <td className="p-2.5 font-bold">{g.name}</td>
-                  <td className="p-2.5 text-center">{g.companions > 0 ? `+${g.companions}` : "—"}</td>
-                  <td className={`p-2.5 text-center ${g.checked_in_at ? "text-green-700" : "text-[#b0a089]"}`}>
-                    {g.checked_in_at ? `✓ ${fmt(g.checked_in_at)}` : "—"}
-                  </td>
-                </tr>
-              ))}
-              {shown.length === 0 && (
-                <tr>
-                  <td colSpan={4} className="p-6 text-center text-[#8a7561]">لا توجد نتائج</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-        <p className="text-[11px] text-[#b0a089] text-center mt-3">عرض فقط · تتحدّث القائمة تلقائياً</p>
-      </div>
+  const shell = (children: React.ReactNode) => (
+    <div dir="rtl" className="min-h-screen bg-[#faf5ee] text-[#2C1810] p-4" style={{ fontFamily: "Tajawal, sans-serif" }}>
+      <div className="max-w-xl mx-auto">{children}</div>
     </div>
+  )
+  if (!data) return shell(<div className="text-center text-[#8a7561] py-20">جاري التحميل…</div>)
+  if (data.status !== "ok")
+    return shell(<div className="text-center text-[#8a7561] py-20">هذا الرابط غير صالح أو تم إيقافه.</div>)
+
+  const guests = data.guests || []
+  const yes = (g: ViewRow) => g.attendance === "نعم"
+  const confirmed = guests.filter(yes).length
+  const declined = guests.length - confirmed
+  const shown = guests.filter((g) => !q.trim() || g.name.includes(q.trim()) || (g.message || "").includes(q.trim()))
+  const inv = data.invitation || {}
+  const when = (t: string) =>
+    new Date(t).toLocaleString("ar", { hour: "numeric", minute: "2-digit", day: "numeric", month: "short" })
+
+  const stat = (n: number, label: string, color: string) => (
+    <div className="flex-1 bg-white rounded-3xl py-5 text-center shadow-[0_2px_10px_rgba(120,80,40,.07)]">
+      <div className="text-3xl font-bold mb-1" style={{ color }}>{n}</div>
+      <div className="text-sm font-bold text-[#4a3a30]">{label}</div>
+    </div>
+  )
+
+  return shell(
+    <>
+      <div className="rounded-[28px] px-6 py-8 text-center text-white mb-4" style={{ background: "#c99a78" }}>
+        <h1 className="text-3xl font-bold mb-3">{inv.title || [inv.groom, inv.bride].filter(Boolean).join(" و ") || "قائمة الحضور"}</h1>
+        <p className="text-sm opacity-90 flex items-center justify-center gap-2">
+          <span className="inline-block w-2 h-2 rounded-full bg-[#9ad39a]" />
+          تقرير التأكيد الموحد — يتحدث تلقائياً
+        </p>
+      </div>
+
+      <div className="flex gap-3 mb-4">
+        {stat(confirmed, "أكّدوا الحضور", "#2e7d32")}
+        {stat(declined, "اعتذروا", "#d0342c")}
+        {stat(guests.length, "إجمالي الردود", "#b98b62")}
+      </div>
+
+      <input
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="🔍 ابحثي بالاسم"
+        className="w-full rounded-2xl bg-white px-4 py-3 mb-3 text-sm outline-none shadow-[0_2px_10px_rgba(120,80,40,.07)]"
+      />
+
+      <div className="bg-white rounded-3xl shadow-[0_2px_10px_rgba(120,80,40,.07)] px-5">
+        {shown.map((g, i) => (
+          <div key={i} className={`py-5 ${i > 0 ? "border-t border-[#f1e8dc]" : ""}`}>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-lg font-bold">
+                  {g.name}
+                  {g.companions > 0 && <span className="text-sm font-normal text-[#8a7561]"> (+{g.companions})</span>}
+                </div>
+              </div>
+              <span
+                className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-bold ${
+                  yes(g) ? "bg-[#d9f7e8] text-[#136b45]" : "bg-[#fde2df] text-[#b42318]"
+                }`}
+              >
+                {yes(g) ? "ستحضر" : "اعتذر"}
+              </span>
+            </div>
+            <div className="text-xs text-[#9a8a78] mt-1.5 flex items-center gap-2">
+              <span>{when(g.created_at)}</span>
+              {g.checked_in_at && <span className="text-[#136b45] font-bold">✓ حضر</span>}
+            </div>
+            {g.message && <p className="text-[15px] text-[#4a3a30] mt-2 leading-7">{g.message}</p>}
+          </div>
+        ))}
+        {shown.length === 0 && <div className="py-10 text-center text-[#8a7561]">لا توجد نتائج</div>}
+      </div>
+      <p className="text-[11px] text-[#b0a089] text-center mt-4">عرض فقط</p>
+    </>,
   )
 }
