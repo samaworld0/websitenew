@@ -20,7 +20,7 @@ import ImageConverter from "./ImageConverter"
 import CustomElementsCleaner from "./CustomElementsCleaner"
 import InvitationSizes from "./InvitationSizes"
 import { useViewStat, useSizeStat } from "./views"
-import { createDoorLink, revokeDoorLink, AttendancePanel } from "./rsvpQr"
+import { createDoorLink, revokeDoorLink, createGuestViewLink, revokeGuestViewLink, AttendancePanel } from "./rsvpQr"
 import HomePageDesignPanel from "./HomePageDesignPanel"
 import { DEFAULT_SCHEDULE } from "./InvitationView"
 
@@ -2940,6 +2940,25 @@ function InvitationRow({
                   🔗 رابط الاستقبال
                 </button>
                 <button className={linkBtn} onClick={() => setShowAtt(true)}>👥 الحضور</button>
+                <button
+                  className={linkBtn}
+                  title="رابط ثابت للعميل يعرض أسماء المسجّلين فقط، بدون أي حذف أو تعديل"
+                  onClick={async () => {
+                    try {
+                      const link = await createGuestViewLink(inv)
+                      try { await navigator.clipboard.writeText(link); alert("تم نسخ رابط جدول المسجّلين ✓\nعرض فقط، تقدرين ترسلينه للعميل.\n\n" + link) }
+                      catch { window.prompt("رابط جدول المسجّلين (عرض فقط):", link) }
+                    } catch (e: any) { alert("تعذّر إنشاء الرابط: " + e.message) }
+                  }}
+                >
+                  📋 رابط الجدول للعميل
+                </button>
+                <button
+                  className={linkBtn}
+                  onClick={async () => { if (window.confirm("إيقاف رابط الجدول للعميل؟ (يتوقف نهائياً، وتقدرين تسوين رابط جديد)")) { await revokeGuestViewLink(inv); alert("تم الإيقاف") } }}
+                >
+                  ⛔ إيقاف رابط العميل
+                </button>
                 <button
                   className={linkBtn}
                   onClick={async () => { if (window.confirm("إيقاف رابط الاستقبال؟")) { await revokeDoorLink(inv); alert("تم الإيقاف") } }}

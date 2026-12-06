@@ -557,3 +557,114 @@ export function AttendancePanel({ inv, onClose }: { inv: Invitation; onClose: ()
     </div>
   )
 }
+
+
+/* ---------- رابط العميل: جدول المسجّلين (عرض فقط) ---------- */
+// نفس الرابط يبقى ثابت لكل دعوة (ما يتغير كل مرة)، وإيقافه يوقف الدخول نهائياً.
+export async function createGuestViewLink(inv: Invitation): Promise<string> {
+  const { data: existing } = await supabase
+    .from("guest_view_keys")
+    .select("key")
+    .eq("invitation_id", inv.id)
+    .maybeSingle()
+  let key = (existing as any)?.key as string | undefined
+  if (!key) {
+    key = randomKey()
+    const { error } = await supabase.from("guest_view_keys").insert({ invitation_id: inv.id, key })
+    if (error) throw new Error(error.message)
+  }
+  return `${siteBase()}/?guests=${key}`
+}
+
+export async function revokeGuestViewLink(inv: Invitation) {
+  await supabase.from("guest_view_keys").delete().eq("invitation_id", inv.id)
+}
+
+type ViewRow = { name: string; companions: number; attendance: string; checked_in_at: string | null; created_at: string }
+
+export function GuestListPage({ viewKey }: { viewKey: string }) {
+  const [data, setData] = useState<{ status: string; invitation?: any; guests?: ViewRow[] } | null>(null)
+  const [q, setQ] = useState("")
+  useEffect(() => {
+    const load = () =>
+      supabase.rpc("guest_list_view", { p_key: viewKey }).then(({ data, error }) => {
+        setData(error || !data ? { status: "invalid_key" } : (data as any))
+      })
+    load()
+    const t = setInterval(load, 30000)
+    return () => clearInterval(t)
+  }, [viewKey])
+
+  if (!data) return <div dir="rtl" className="min-h-screen flex items-center justify-center text-[#8a7561]">جاري التحميل…</div>
+  if (data.status !== "ok")
+    return (
+      <div dir="rtl" className="min-h-screen flex items-center justify-center p-6 text-center text-[#8a7561]">
+        هذا الرابط غير صالح أو تم إيقافه.
+      </div>
+    )
+  const guests = data.guests || []
+  const shown = guests.filter((g) => !q.trim() || g.name.includes(q.trim()))
+  const total = guests.reduce((n, g) => n + 1 + (g.companions || 0), 0)
+  const arrived = guests.filter((g) => g.checked_in_at).length
+  const inv = data.invitation || {}
+  return (
+    <div dir="rtl" className="min-h-screen bg-[#faf6ee] text-[#2C1810] p-4" style={{ fontFamily: "Tajawal, sans-serif" }}>
+      <div className="max-w-2xl mx-auto">
+        <h1 className="text-xl font-bold mb-1">قائمة المسجّلين</h1>
+        <p className="text-sm text-[#8a7561] mb-4">
+          {[inv.title, [inv.groom, inv.bride].filter(Boolean).join(" و ")].filter(Boolean).join(" — ")}
+        </p>
+        <div className="grid grid-cols-3 gap-2 mb-4 text-center">
+          <div className="bg-white rounded-xl border border-[#e5d9c3] py-3">
+            <div className="text-2xl font-bold">{guests.length}</div>
+            <div className="text-xs text-[#8a7561]">مسجّل</div>
+          </div>
+          <div className="bg-white rounded-xl border border-[#e5d9c3] py-3">
+            <div className="text-2xl font-bold">{total}</div>
+            <div className="text-xs text-[#8a7561]">مع المرافقين</div>
+          </div>
+          <div className="bg-white rounded-xl border border-[#e5d9c3] py-3">
+            <div className="text-2xl font-bold text-green-700">{arrived}</div>
+            <div className="text-xs text-[#8a7561]">وصلوا</div>
+          </div>
+        </div>
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="🔍 ابحثي بالاسم"
+          className="w-full rounded-xl border border-[#e5d9c3] bg-white px-4 py-2.5 mb-3 text-sm"
+        />
+        <div className="bg-white rounded-xl border border-[#e5d9c3] overflow-hidden">
+          <table className="w-full text-sm">
+            <thead className="bg-[#f3ead8] text-[#6b5640]">
+              <tr>
+                <th className="p-2.5 text-right w-10">#</th>
+                <th className="p-2.5 text-right">الاسم</th>
+                <th className="p-2.5 text-center">المرافقين</th>
+                <th className="p-2.5 text-center">الوصول</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((g, i) => (
+                <tr key={i} className="border-t border-[#f0e8d6]">
+                  <td className="p-2.5 text-[#8a7561]">{i + 1}</td>
+                  <td className="p-2.5 font-bold">{g.name}</td>
+                  <td className="p-2.5 text-center">{g.companions > 0 ? `+${g.companions}` : "—"}</td>
+                  <td className={`p-2.5 text-center ${g.checked_in_at ? "text-green-700" : "text-[#b0a089]"}`}>
+                    {g.checked_in_at ? `✓ ${fmt(g.checked_in_at)}` : "—"}
+                  </td>
+                </tr>
+              ))}
+              {shown.length === 0 && (
+                <tr>
+                  <td colSpan={4} className="p-6 text-center text-[#8a7561]">لا توجد نتائج</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <p className="text-[11px] text-[#b0a089] text-center mt-3">عرض فقط · تتحدّث القائمة تلقائياً</p>
+      </div>
+    </div>
+  )
+}

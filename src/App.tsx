@@ -6,7 +6,7 @@ import { loadInvitations, loadSiteSettings } from "./backend"
 import AdminPanel from "./AdminPanel"
 import HomePage from "./HomePage"
 import InvitationFullView from "./InvitationView"
-import { ScanPage, DoorPage } from "./rsvpQr"
+import { ScanPage, DoorPage, GuestListPage } from "./rsvpQr"
 import { trackView } from "./views"
 
 // App.tsx مسؤول فقط عن التوجيه (routing) بين:
@@ -181,6 +181,8 @@ export default function App() {
   if (p.get("designframe") === "1") return <DesignFrame />
   if (scanId) return <ScanPage id={scanId} />
   if (doorKey) return <DoorPage doorKey={doorKey} />
+  const guestsKey = p.get("guests")
+  if (guestsKey) return <GuestListPage viewKey={guestsKey} />
   const needFrame =
     !!p.get("preview") &&
     p.get("admin") !== "1" &&
