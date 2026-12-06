@@ -349,14 +349,31 @@ function LengthControl() {
   const { styles, editable, updateStyle } = useEditMode()
   const extra = styles["bg-glass-length"]?.size ?? 0
   const BASE = 190
-  const h = Math.max(40, BASE + extra)
+  const HANDLE = 30
+  const raw = BASE + extra
+  // فوق الحد الأدنى للمسافة (بس المقبض) نبدأ "نقصّ" الدعوة: المقبض يطلع فوق
+  // آخر المحتوى بهامش سالب والمحتوى اللي ينزل عن الحافة ينقص (overflow hidden)
+  const cropped = raw < HANDLE
+  const h = Math.max(HANDLE, raw)
+  const wrapRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const p = wrapRef.current?.parentElement
+    if (!p) return
+    p.style.overflow = cropped ? "hidden" : ""
+    return () => { p.style.overflow = "" }
+  }, [cropped])
   const startDrag = (e: React.PointerEvent) => {
     e.preventDefault()
     e.stopPropagation()
     const y0 = e.clientY
     const e0 = extra
+    let last = e0
     const move = (ev: PointerEvent) => {
-      const v = Math.round(Math.max(-150, Math.min(6000, e0 + (ev.clientY - y0))))
+      let v = Math.round(Math.max(-20000, Math.min(20000, e0 + (ev.clientY - y0))))
+      // ما نخلّي الدعوة تنقص لأقل من ~700px
+      const parentH = wrapRef.current?.parentElement?.offsetHeight ?? 99999
+      if (v < last && parentH < 700) v = last
+      last = v
       updateStyle("bg-glass-length", { size: v })
     }
     const up = () => {
@@ -367,7 +384,7 @@ function LengthControl() {
     window.addEventListener("pointerup", up)
   }
   return (
-    <div style={{ height: h, width: "100%", position: "relative", pointerEvents: "none" }}>
+    <div ref={wrapRef} style={{ height: h, marginTop: cropped ? raw - HANDLE : 0, width: "100%", position: "relative", pointerEvents: "none" }}>
       {editable && (
         <div
           onPointerDown={startDrag}
@@ -378,7 +395,7 @@ function LengthControl() {
             left: -24,
             right: -24,
             bottom: 0,
-            height: 30,
+            height: HANDLE,
             background: "#12141c",
             borderTop: "2px solid #8b5cf6",
             cursor: "ns-resize",
@@ -392,7 +409,7 @@ function LengthControl() {
         >
           <span style={{ width: 22, height: 7, borderRadius: 4, background: "#fff" }} />
           <span style={{ position: "absolute", insetInlineStart: 14, fontSize: 10, color: "#a9a2c9", fontFamily: "system-ui" }}>
-            نهاية الدعوة · +{extra}px
+            نهاية الدعوة · {extra > 0 ? "+" : ""}{extra}px
           </span>
         </div>
       )}
