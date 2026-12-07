@@ -1,4 +1,4 @@
-import { PETAL_DEFAULT_COLORS, petalsConfig } from "./PetalsOverlay"
+import { PETAL_DEFAULT_COLORS, PETAL_STAGES, petalsConfig } from "./PetalsOverlay"
 import { OPEN_STYLE_OPTIONS, nativeOpenStyle, effectiveOpenStyle } from "./openStyle"
 import { useEffect, useRef, useState } from "react"
 import { Invitation, SiteSettings, CustomFont } from "./types"
@@ -1820,6 +1820,28 @@ function InvitationForm({
                       <button type="button" className="px-3 py-1.5 rounded-full text-xs text-[#8a7561] underline"
                         onClick={() => setPetals({ text: PETAL_DEFAULT_COLORS.join(",") })}>الألوان الافتراضية</button>
                     </div>
+                  </div>
+                  <div className="text-sm">
+                    <div className="font-bold mb-1.5">وين يظهر ورق الورد</div>
+                    <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+                      {PETAL_STAGES.map((o) => (
+                        <label key={o.id} className="flex items-center gap-1.5 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={pc.stages.includes(o.id)}
+                            onChange={(e) =>
+                              setPetals({
+                                stages: e.target.checked
+                                  ? PETAL_STAGES.map((x) => x.id).filter((id) => id === o.id || pc.stages.includes(id))
+                                  : pc.stages.filter((id) => id !== o.id),
+                              })
+                            }
+                          />
+                          {o.label}
+                        </label>
+                      ))}
+                    </div>
+                    <div className="text-[11px] text-[#8a7561] mt-1">يتغير بحسب مكان الزائر: شاشة الضغط، ثم فيديو الفتح، ثم القسم الأول، ثم باقي الصفحة عند التمرير.</div>
                   </div>
                   <label className="block text-sm">
                     <span className="font-bold">السرعة: {pc.speed}%</span>

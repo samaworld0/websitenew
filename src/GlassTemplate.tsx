@@ -1,4 +1,5 @@
 import { isMusicOff } from "./openStyle"
+import { setOpenPhase } from "./PetalsOverlay"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import type { Invitation, TextStyle, CustomFont } from "./types"
 import { submitRSVP, uploadMedia } from "./backend"
@@ -469,6 +470,9 @@ export default function GlassTemplateView({
   const startsOpen = skipIntro || startRemoved
   // closed → splitting (النصفين ينفتحون) → open
   const [phase, setPhase] = useState<"closed" | "splitting" | "open">(startsOpen ? "open" : "closed")
+  useEffect(() => {
+    setOpenPhase("body", phase === "closed" ? "start" : phase === "splitting" ? "video" : "open")
+  }, [phase])
   const [playing, setPlaying] = useState(false)
   const [sheet, setSheet] = useState(false)
   const audioRef = useRef<HTMLAudioElement>(null)
@@ -1195,6 +1199,10 @@ export default function GlassTemplateView({
 // ---------------------------------------------------------------------------
 export function GlassOpeningOverlay({ inv }: { inv: Invitation }) {
   const [phase, setPhase] = useState<"closed" | "splitting" | "done">("closed")
+  useEffect(() => {
+    setOpenPhase("overlay", phase === "closed" ? "start" : phase === "splitting" ? "video" : null)
+    return () => setOpenPhase("overlay", null)
+  }, [phase])
   const st = (inv.textStyles?.["bg-glass-splash"] || {}) as TextStyle
   const img = st.imageUrl || inv.heroBg || PLACEHOLDER_BG
   const blur = st.blur ?? 7

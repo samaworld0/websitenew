@@ -1,10 +1,18 @@
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useSyncExternalStore } from "react"
 import type { Invitation } from "./types"
 
-// ورق ورد ينزل من فوق الدعوة — تشغيل/إيقاف + ألوان + سرعة من تعديل البيانات.
+// ورق ورد ينزل من فوق الدعوة — تشغيل/إيقاف + ألوان + سرعة + المراحل اللي يظهر فيها.
 // يتخزن بـ textStyles["petals-fx"]: hidden=true يعني مفعّل، text = الألوان مفصولة بفاصلة،
-// size = السرعة بالمئة (100 = عادي). ما يحتاج تغيير بقاعدة البيانات.
-export const PETAL_DEFAULT_COLORS = ["#e8607a", "#f28aa0", "#c9304f", "#f7b6c2"]
+// size = السرعة بالمئة (100 = عادي)، stages = المراحل (start/video/hero/rest). ما يحتاج تغيير بقاعدة البيانات.
+export const PETAL_DEFAULT_COLORS = ["#b3123b", "#e8467c", "#f07aa0", "#f8b4c8", "#d9456b"]
+
+export type PetalStage = "start" | "video" | "hero" | "rest"
+export const PETAL_STAGES: { id: PetalStage; label: string }[] = [
+  { id: "start", label: "شاشة «اضغط لفتح الدعوة»" },
+  { id: "video", label: "فيديو الفتح" },
+  { id: "hero", label: "القسم الأول" },
+  { id: "rest", label: "باقي الدعوة" },
+]
 
 export function petalsConfig(inv: Pick<Invitation, "textStyles">) {
   const st: any = inv.textStyles?.["petals-fx"] || {}
@@ -12,16 +20,46 @@ export function petalsConfig(inv: Pick<Invitation, "textStyles">) {
     .split(",")
     .map((c) => c.trim())
     .filter((c) => /^#[0-9a-f]{3,8}$/i.test(c))
+  const stages: PetalStage[] = Array.isArray(st.stages)
+    ? st.stages.filter((x: any) => PETAL_STAGES.some((o) => o.id === x))
+    : PETAL_STAGES.map((o) => o.id) // الافتراضي: كل المراحل
   return {
     on: !!st.hidden,
     colors: colors.length ? colors : PETAL_DEFAULT_COLORS,
     speed: Math.max(10, Math.min(400, Number(st.size) || 100)),
+    stages,
   }
+}
+
+// ---- مرحلة الدعوة الحالية (القوالب والفتح تكتبها، والطبقة تقرأها) ----
+// body = مرحلة القالب نفسه، overlay = مرحلة طبقة الفتح (زجاجي/باب فوق قالب ثاني) وتغلب على body.
+export type OpenPhase = "start" | "video" | "open"
+const phaseState: { body: OpenPhase; overlay: OpenPhase | null } = { body: "open", overlay: null }
+const phaseSubs = new Set<() => void>()
+let phaseSnap: OpenPhase = "open"
+const recompute = () => {
+  const next = phaseState.overlay ?? phaseState.body
+  if (next !== phaseSnap) {
+    phaseSnap = next
+    phaseSubs.forEach((f) => f())
+  }
+}
+export function setOpenPhase(layer: "body" | "overlay", p: OpenPhase | null) {
+  if (layer === "body") phaseState.body = p ?? "open"
+  else phaseState.overlay = p
+  recompute()
+}
+export function useOpenPhase(): OpenPhase {
+  return useSyncExternalStore(
+    (f) => { phaseSubs.add(f); return () => phaseSubs.delete(f) },
+    () => phaseSnap,
+    () => "open" as OpenPhase,
+  )
 }
 
 type Petal = {
   x: number; y: number; s: number; vy: number; amp: number; ph: number; fq: number
-  rot: number; vr: number; flip: number; vf: number; c: number
+  rot: number; vr: number; flip: number; vf: number; c: number; wd: number; tone: number
 }
 
 
@@ -35,7 +73,7 @@ function parseHex(h: string): RGB {
 const mix = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 const rgba = (c: RGB, a: number) => `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${a})`
 
-export function PetalsOverlay({ colors, speed }: { colors: string[]; speed: number }) {
+export function PetalsOverlay({ colors, speed, visible = true }: { colors: string[]; speed: number; visible?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const cfg = useRef({ colors, speed })
   cfg.current = { colors, speed }
@@ -69,6 +107,8 @@ export function PetalsOverlay({ colors, speed }: { colors: string[]; speed: numb
       flip: rnd(0, 6.28),
       vf: rnd(0.9, 2.2),
       c: Math.floor(rnd(0, 1000)),
+      wd: rnd(0.9, 1.2),
+      tone: rnd(-0.12, 0.14),
     })
     const N = 26
     const petals: Petal[] = Array.from({ length: N }, () => mk(true))
@@ -79,8 +119,9 @@ export function PetalsOverlay({ colors, speed }: { colors: string[]; speed: numb
       const cs = Math.cos(p.flip)
       const face = Math.abs(cs)
       const L = p.s * 1.15
-      const W = p.s * 0.95
-      const base = parseHex(col)
+      const W = p.s * 1.05 * p.wd
+      const base0 = parseHex(col)
+      const base = p.tone >= 0 ? mix(base0, [255, 255, 255], p.tone) : mix(base0, [40, 0, 12], -p.tone)
       const dark = mix(base, [60, 0, 20], 0.38)
       const light = mix(base, [255, 255, 255], 0.38)
       // لما تنقلب الورقة الوجه الخلفي أفتح/أشف شوي، ويغمق لما تميل عن الضوء
@@ -123,6 +164,15 @@ export function PetalsOverlay({ colors, speed }: { colors: string[]; speed: numb
         g.quadraticCurveTo(W * dx * 0.5, 0, W * dx * 0.7, -L * 0.7)
         g.stroke()
       }
+      // حافة ملتفّة فاتحة عند الطرف العلوي (مثل ورق الجوري)
+      g.strokeStyle = rgba(light, 0.55)
+      g.lineWidth = 1.6
+      g.beginPath()
+      g.moveTo(-W * 0.9, -L * 0.5)
+      g.bezierCurveTo(-W * 0.75, -L * 0.92, -W * 0.2, -L * 0.98, -W * 0.05, -L * 0.82)
+      g.moveTo(W * 0.05, -L * 0.82)
+      g.bezierCurveTo(W * 0.2, -L * 0.98, W * 0.75, -L * 0.92, W * 0.9, -L * 0.5)
+      g.stroke()
       // حافة رقيقة أفتح
       g.strokeStyle = rgba(light, 0.35)
       g.lineWidth = 0.8
@@ -154,7 +204,7 @@ export function PetalsOverlay({ colors, speed }: { colors: string[]; speed: numb
     <canvas
       ref={ref}
       aria-hidden
-      style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", zIndex: 55 }}
+      style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", zIndex: 55, opacity: visible ? 1 : 0, transition: "opacity .7s ease" }}
     />
   )
 }

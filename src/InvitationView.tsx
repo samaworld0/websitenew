@@ -6,7 +6,7 @@ import { TextRevealGateContext } from "./LiveEditor"
 import { RoseIcon } from "./icons"
 import GlassTemplateView, { GlassOpeningOverlay } from "./GlassTemplate"
 import { nativeOpenStyle, effectiveOpenStyle, isMusicOff } from "./openStyle"
-import { PetalsOverlay, petalsConfig } from "./PetalsOverlay"
+import { PetalsOverlay, petalsConfig, setOpenPhase, useOpenPhase } from "./PetalsOverlay"
 import { isQrEnabled, registerRsvpQr, RsvpQrCard } from "./rsvpQr"
 import {
   EditModeProvider,
@@ -661,6 +661,10 @@ function WisalTemplateView({
   const [isOpen, setIsOpen] = useState(startsOpened)
   useEffect(() => { if (isOpen) onDoorOpened?.() }, [isOpen])
   const [isPlaying, setIsPlaying] = useState(false)
+  useEffect(() => {
+    setOpenPhase(silent ? "overlay" : "body", isOpen ? "open" : isPlaying ? "video" : "start")
+    return () => { if (silent) setOpenPhase("overlay", null) }
+  }, [isOpen, isPlaying])
   const [introVideoPlaying, setIntroVideoPlaying] = useState(false)
   const videoRef = useRef<HTMLVideoElement>(null)
   const audioRef = useRef<HTMLAudioElement>(null)
@@ -1644,6 +1648,10 @@ function WisalTemplateTwoView({
   const [isOpen, setIsOpen] = useState(startsOpened)
   useEffect(() => { if (isOpen) onDoorOpened?.() }, [isOpen])
   const [isPlaying, setIsPlaying] = useState(false)
+  useEffect(() => {
+    setOpenPhase(silent ? "overlay" : "body", isOpen ? "open" : isPlaying ? "video" : "start")
+    return () => { if (silent) setOpenPhase("overlay", null) }
+  }, [isOpen, isPlaying])
   const [introVideoPlaying, setIntroVideoPlaying] = useState(false)
   // القالب 2: الباب ما ينفتح إلا بعد ٣ "دقّات" (ضغطات) متتالية بدل ضغطة
   // وحدة — هذا العداد يتابع كم دقة صارت لحد الآن.
@@ -2765,6 +2773,10 @@ function WisalTemplateThreeView({
   const [isOpen, setIsOpen] = useState(startsOpened)
   useEffect(() => { if (isOpen) onDoorOpened?.() }, [isOpen])
   const [isPlaying, setIsPlaying] = useState(false)
+  useEffect(() => {
+    setOpenPhase(silent ? "overlay" : "body", isOpen ? "open" : isPlaying ? "video" : "start")
+    return () => { if (silent) setOpenPhase("overlay", null) }
+  }, [isOpen, isPlaying])
   const [introVideoPlaying, setIntroVideoPlaying] = useState(false)
   // القالب 2: الباب ما ينفتح إلا بعد ٣ "دقّات" (ضغطات) متتالية بدل ضغطة
   // وحدة — هذا العداد يتابع كم دقة صارت لحد الآن.
@@ -3914,12 +3926,30 @@ export default function InvitationFullView({
   // كطبقة فوقه والقالب يبدأ مفتوح. ما ينطبق بالتصميم المباشر ولا بالمعاينة السريعة.
   const openStyle = effectiveOpenStyle(inv)
   const petals = petalsConfig(inv)
+  useEffect(() => () => { setOpenPhase("body", null); setOpenPhase("overlay", null) }, [])
+  // مرحلة الدعوة: شاشة البداية / فيديو الفتح / القسم الأول / باقي الدعوة
+  const openPhase = useOpenPhase()
+  const [scrollStage, setScrollStage] = useState<"hero" | "rest">("hero")
+  const stage = openPhase === "open" ? scrollStage : openPhase
+  const petalsVisible = petals.stages.includes(stage as any)
+  const rootRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = rootRef.current
+    if (!el || !petals.on) return
+    const onScroll = (e: Event) => {
+      const t = e.target as HTMLElement
+      if (!t || t === (document as any) || !t.clientHeight || t.clientHeight < el.clientHeight * 0.6) return
+      setScrollStage(t.scrollTop < t.clientHeight * 0.75 ? "hero" : "rest")
+    }
+    el.addEventListener("scroll", onScroll, true)
+    return () => el.removeEventListener("scroll", onScroll, true)
+  }, [petals.on])
   const overlayOpen = !editable && !skipIntro && openStyle !== nativeOpenStyle(inv.templateType)
   const innerSkip = skipIntro || overlayOpen
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col w-full h-full bg-[#0D0706]">
-      {petals.on && <PetalsOverlay colors={petals.colors} speed={petals.speed} />}
+    <div ref={rootRef} className="fixed inset-0 z-50 flex flex-col w-full h-full bg-[#0D0706]">
+      {petals.on && <PetalsOverlay colors={petals.colors} speed={petals.speed} visible={petalsVisible} />}
       {overlayOpen && openStyle === "glass" && <GlassOpeningOverlay inv={inv} />}
       {overlayOpen && (openStyle === "door1" || openStyle === "door2" || openStyle === "door3") && (
         <DoorOpeningOverlay inv={inv} n={openStyle === "door1" ? 1 : openStyle === "door2" ? 2 : 3} customFonts={customFonts} />
