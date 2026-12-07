@@ -281,10 +281,13 @@ function GoldAccentScope({ children }: { children: ReactNode }) {
 // دائرتا الضوء الذهبي الكبيرتان (blur) خلف القسم الأول — شفافيتهم (نسبة
 // الانتشار) قابلة للتحكم من التصميم المباشر عبر bg-hero-glow (0-100،
 // الافتراضي 20%) بدل ما تكون مثبّتة على opacity-20 دايمًا.
-function HeroGlow() {
-  const { styles } = useEditMode()
-  const st = styles["bg-hero-glow"]
-  if (st?.hidden) return null
+function HeroGlow({ hasImage = false }: { hasImage?: boolean }) {
+  const { styles } = useEditMode()
+  const st = styles["bg-hero-glow"]
+  if (st?.hidden) return null
+  // لو القسم الأول فيه صورة مخصصة نخلي ألوانها زي ما هي: بدون وهج ذهبي فوقها
+  // (إلا لو انضبط الوهج صراحة من التصميم المباشر)
+  if (hasImage && st?.size === undefined) return null
   const opacity = (st?.size ?? 20) / 100
   const bg = st?.bgColor ? { backgroundColor: st.bgColor } : undefined
   return (
@@ -987,8 +990,8 @@ function WisalTemplateView({
             <div className="absolute top-0 left-0 w-full h-[3px] overflow-hidden z-50">
               <div className="h-full w-[35%] bg-gradient-to-r from-transparent via-[var(--gold)] to-transparent animate-[goldLine_3s_linear_infinite]" />
             </div>
-            <HeroGlow />
-            {(inv.doorBgVideo || !inv.heroBg) && !doorBgVideoFailed && (
+            <HeroGlow hasImage={!!(inv.heroBg || inv.textStyles?.["bg-hero-section"]?.imageUrl)} />
+            {(inv.doorBgVideo || (!inv.heroBg && !inv.textStyles?.["bg-hero-section"]?.imageUrl)) && !doorBgVideoFailed && (
               <GatedBgVideo
                 key={inv.doorBgVideo || "default-door-bg"}
                 src={inv.doorBgVideo || "/videos/door-bg.mp4"}
@@ -2072,8 +2075,8 @@ function WisalTemplateTwoView({
             <div className="absolute top-0 left-0 w-full h-[3px] overflow-hidden z-50">
               <div className="h-full w-[35%] bg-gradient-to-r from-transparent via-[var(--gold)] to-transparent animate-[goldLine_3s_linear_infinite]" />
             </div>
-            <HeroGlow />
-            {(inv.doorBgVideo || !inv.heroBg) && !doorBgVideoFailed && (
+            <HeroGlow hasImage={!!(inv.heroBg || inv.textStyles?.["bg-hero-section"]?.imageUrl)} />
+            {(inv.doorBgVideo || (!inv.heroBg && !inv.textStyles?.["bg-hero-section"]?.imageUrl)) && !doorBgVideoFailed && (
               <GatedBgVideo
                 key={inv.doorBgVideo || "default-door-bg"}
                 src={inv.doorBgVideo || "/videos/door-bg.mp4"}
@@ -3197,8 +3200,8 @@ function WisalTemplateThreeView({
             <div className="absolute top-0 left-0 w-full h-[3px] overflow-hidden z-50">
               <div className="h-full w-[35%] bg-gradient-to-r from-transparent via-[var(--gold)] to-transparent animate-[goldLine_3s_linear_infinite]" />
             </div>
-            <HeroGlow />
-            {(inv.doorBgVideo || !inv.heroBg) && !doorBgVideoFailed && (
+            <HeroGlow hasImage={!!(inv.heroBg || inv.textStyles?.["bg-hero-section"]?.imageUrl)} />
+            {(inv.doorBgVideo || (!inv.heroBg && !inv.textStyles?.["bg-hero-section"]?.imageUrl)) && !doorBgVideoFailed && (
               <GatedBgVideo
                 key={inv.doorBgVideo || "default-door-bg"}
                 src={inv.doorBgVideo || "/videos/door-bg.mp4"}
