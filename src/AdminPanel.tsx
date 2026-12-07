@@ -1,4 +1,4 @@
-import { PETAL_DEFAULT_COLORS, PETAL_STAGES, petalsConfig } from "./PetalsOverlay"
+import { PETAL_KINDS, PETAL_STAGES, petalsConfig } from "./PetalsOverlay"
 import { OPEN_STYLE_OPTIONS, nativeOpenStyle, effectiveOpenStyle } from "./openStyle"
 import { useEffect, useRef, useState } from "react"
 import { Invitation, SiteSettings, CustomFont } from "./types"
@@ -1789,13 +1789,26 @@ function InvitationForm({
             })
           return (
             <fieldset className="sm:col-span-2 rounded-xl border border-[#e5d9c3] bg-white p-4 space-y-3">
-              <legend className="px-2 text-sm font-bold text-[#2C1810]">🌸 ورق الورد (ينزل من فوق الدعوة)</legend>
+              <legend className="px-2 text-sm font-bold text-[#2C1810]">🌸 ورق الورد والفراشات (تنزل فوق الدعوة)</legend>
               <label className="flex items-center gap-2 text-sm cursor-pointer">
                 <input type="checkbox" checked={pc.on} onChange={(e) => setPetals({ hidden: e.target.checked })} />
-                <span className="font-bold">تشغيل ورق الورد</span>
+                <span className="font-bold">تشغيل</span>
               </label>
               {pc.on && (
                 <>
+                  <label className="block text-sm">
+                    <span className="font-bold">النوع</span>
+                    <select
+                      className="mt-1 w-full rounded-lg border border-[#e5d9c3] px-3 py-2 bg-white"
+                      value={pc.kind}
+                      onChange={(e) => setPetals({ kind: e.target.value })}
+                    >
+                      {PETAL_KINDS.map((k) => (
+                        <option key={k.id} value={k.id}>{k.label}</option>
+                      ))}
+                    </select>
+                    <span className="text-[11px] text-[#8a7561]">الألوان تتغير تلقائياً حسب النوع، إلا لو اخترتي ألوانك بنفسك فتبقى.</span>
+                  </label>
                   <div className="text-sm">
                     <div className="font-bold mb-1.5">الألوان</div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -1818,7 +1831,7 @@ function InvitationForm({
                           onClick={() => setPetals({ text: [...pc.colors, "#f7b6c2"].join(",") })}>+ لون</button>
                       )}
                       <button type="button" className="px-3 py-1.5 rounded-full text-xs text-[#8a7561] underline"
-                        onClick={() => setPetals({ text: PETAL_DEFAULT_COLORS.join(",") })}>الألوان الافتراضية</button>
+                        onClick={() => setPetals({ text: "" })}>ألوان النوع الافتراضية</button>
                     </div>
                   </div>
                   <div className="text-sm">
