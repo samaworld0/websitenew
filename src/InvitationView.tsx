@@ -6,6 +6,7 @@ import { TextRevealGateContext } from "./LiveEditor"
 import { RoseIcon } from "./icons"
 import GlassTemplateView, { GlassOpeningOverlay } from "./GlassTemplate"
 import { nativeOpenStyle, effectiveOpenStyle, isMusicOff } from "./openStyle"
+import { PetalsOverlay, petalsConfig } from "./PetalsOverlay"
 import { isQrEnabled, registerRsvpQr, RsvpQrCard } from "./rsvpQr"
 import {
   EditModeProvider,
@@ -3912,11 +3913,13 @@ export default function InvitationFullView({
   // طريقة الفتح مستقلة عن القالب: لو المختارة غير فتح القالب الأصلي ننركّبها
   // كطبقة فوقه والقالب يبدأ مفتوح. ما ينطبق بالتصميم المباشر ولا بالمعاينة السريعة.
   const openStyle = effectiveOpenStyle(inv)
+  const petals = petalsConfig(inv)
   const overlayOpen = !editable && !skipIntro && openStyle !== nativeOpenStyle(inv.templateType)
   const innerSkip = skipIntro || overlayOpen
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col w-full h-full bg-[#0D0706]">
+      {petals.on && <PetalsOverlay colors={petals.colors} speed={petals.speed} />}
       {overlayOpen && openStyle === "glass" && <GlassOpeningOverlay inv={inv} />}
       {overlayOpen && (openStyle === "door1" || openStyle === "door2" || openStyle === "door3") && (
         <DoorOpeningOverlay inv={inv} n={openStyle === "door1" ? 1 : openStyle === "door2" ? 2 : 3} customFonts={customFonts} />

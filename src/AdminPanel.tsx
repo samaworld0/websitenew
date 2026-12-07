@@ -1,3 +1,4 @@
+import { PETAL_DEFAULT_COLORS, petalsConfig } from "./PetalsOverlay"
 import { OPEN_STYLE_OPTIONS, nativeOpenStyle, effectiveOpenStyle } from "./openStyle"
 import { useEffect, useRef, useState } from "react"
 import { Invitation, SiteSettings, CustomFont } from "./types"
@@ -1779,6 +1780,58 @@ function InvitationForm({
           )}
         </div>
 
+        {(() => {
+          const pc = petalsConfig(inv)
+          const setPetals = (patch: Record<string, any>) =>
+            setInv((prev) => {
+              const ps: any = prev.textStyles || {}
+              return { ...prev, textStyles: { ...ps, "petals-fx": { ...(ps["petals-fx"] || {}), ...patch } } }
+            })
+          return (
+            <fieldset className="sm:col-span-2 rounded-xl border border-[#e5d9c3] bg-white p-4 space-y-3">
+              <legend className="px-2 text-sm font-bold text-[#2C1810]">🌸 ورق الورد (ينزل من فوق الدعوة)</legend>
+              <label className="flex items-center gap-2 text-sm cursor-pointer">
+                <input type="checkbox" checked={pc.on} onChange={(e) => setPetals({ hidden: e.target.checked })} />
+                <span className="font-bold">تشغيل ورق الورد</span>
+              </label>
+              {pc.on && (
+                <>
+                  <div className="text-sm">
+                    <div className="font-bold mb-1.5">الألوان</div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {pc.colors.map((c, idx) => (
+                        <span key={idx} className="inline-flex items-center gap-1 border border-[#e5d9c3] rounded-full pl-2 pr-1 py-1">
+                          <input
+                            type="color"
+                            value={/^#[0-9a-f]{6}$/i.test(c) ? c : "#e8607a"}
+                            onChange={(e) => setPetals({ text: pc.colors.map((x, k) => (k === idx ? e.target.value : x)).join(",") })}
+                            className="w-7 h-7 rounded-full border-0 p-0 bg-transparent cursor-pointer"
+                          />
+                          {pc.colors.length > 1 && (
+                            <button type="button" className="text-xs text-red-600 px-1" title="حذف اللون"
+                              onClick={() => setPetals({ text: pc.colors.filter((_, k) => k !== idx).join(",") })}>✕</button>
+                          )}
+                        </span>
+                      ))}
+                      {pc.colors.length < 8 && (
+                        <button type="button" className="px-3 py-1.5 rounded-full border border-dashed border-[#c7b89a] text-xs"
+                          onClick={() => setPetals({ text: [...pc.colors, "#f7b6c2"].join(",") })}>+ لون</button>
+                      )}
+                      <button type="button" className="px-3 py-1.5 rounded-full text-xs text-[#8a7561] underline"
+                        onClick={() => setPetals({ text: PETAL_DEFAULT_COLORS.join(",") })}>الألوان الافتراضية</button>
+                    </div>
+                  </div>
+                  <label className="block text-sm">
+                    <span className="font-bold">السرعة: {pc.speed}%</span>
+                    <input type="range" min={20} max={300} step={10} value={pc.speed}
+                      onChange={(e) => setPetals({ size: Number(e.target.value) })} className="w-full" />
+                    <span className="flex justify-between text-[11px] text-[#8a7561]"><span>بطيء</span><span>عادي 100%</span><span>سريع</span></span>
+                  </label>
+                </>
+              )}
+            </fieldset>
+          )
+        })()}
         <label className="sm:col-span-2 flex flex-col gap-1.5 text-sm">
           <span className="font-bold text-[#2C1810]">🚪 طريقة الفتح</span>
           <select
