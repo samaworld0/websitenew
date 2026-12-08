@@ -1796,6 +1796,15 @@ function InvitationForm({
               </label>
               {pc.on && (
                 <>
+                  <MediaUploadField
+                    label="مقطع خلفيته سوداء (اختياري)"
+                    hint="ارفعي أي مقطع فراشات أو شرارات أو ضوء خلفيته سوداء تماماً، والأسود يختفي ويبقى الشكل فوق الدعوة. لو حذفتيه ترجع الفراشات الافتراضية. يفضّل مقطع قصير وخفيف ويتكرر بدون قطع."
+                    accept="video/*"
+                    kind="video"
+                    value={(inv.textStyles?.["petals-fx"] as any)?.videoUrl || ""}
+                    folder="petals-video"
+                    onChange={(url) => setPetals({ videoUrl: url })}
+                  />
                   <div className="text-sm">
                     <div className="font-bold mb-1.5">لون الفراشات</div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -1806,8 +1815,8 @@ function InvitationForm({
                         className="w-9 h-9 rounded-full border border-[#e5d9c3] p-0 bg-transparent cursor-pointer"
                       />
                       <button type="button" className="px-3 py-1.5 rounded-full text-xs border border-[#e5d9c3]"
-                        onClick={() => setPetals({ text: "" })}>⚪ الأبيض الأصلي</button>
-                      <span className="text-[11px] text-[#8a7561]">{pc.color ? "لون مخصص" : "الأصلي (أبيض متوهج)"}</span>
+                        onClick={() => setPetals({ text: "" })}>⚪ لون المقطع الأصلي</button>
+                      <span className="text-[11px] text-[#8a7561]">{pc.color ? "لون مخصص" : "الأصلي من المقطع"}</span>
                     </div>
                   </div>
                   <div className="text-sm">

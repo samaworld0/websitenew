@@ -2,7 +2,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react"
 import type { Invitation } from "./types"
 
 // فراشات متوهجة (فيديو) فوق الدعوة — تشغيل/إيقاف + لون اختياري + سرعة + المراحل اللي تظهر فيها.
-// يتخزن بـ textStyles["petals-fx"]: hidden=true يعني مفعّل، text = لون واحد (فاضي = الأبيض الأصلي)،
+// يتخزن بـ textStyles["petals-fx"]: videoUrl = مقطع خلفيته سودا ترفعه بنفسها (فاضي = الفراشات الافتراضية)، hidden=true يعني مفعّل، text = لون واحد (فاضي = الأبيض الأصلي)،
 // size = السرعة بالمئة (100 = عادي)، stages = المراحل. بدون تغيير بقاعدة البيانات.
 // الفيديو خلفيته سودا ويندمج بنمط screen فيختفي الأسود وتبقى الفراشات بوهجها.
 
@@ -22,8 +22,11 @@ export function petalsConfig(inv: Pick<Invitation, "textStyles">) {
   const stages: PetalStage[] = Array.isArray(st.stages)
     ? st.stages.filter((x: any) => PETAL_STAGES.some((o) => o.id === x))
     : PETAL_STAGES.map((o) => o.id) // الافتراضي: كل المراحل
+  const url = typeof st.videoUrl === "string" ? st.videoUrl.trim() : ""
   return {
     on: !!st.hidden,
+    src: url || BUTTERFLY_VIDEO, // مقطع خلفيته سودا من عندها، أو الفراشات الافتراضية
+    custom: !!url,
     color: first || "", // فاضي = أبيض أصلي
     speed: Math.max(25, Math.min(300, Number(st.size) || 100)),
     stages,
@@ -56,7 +59,7 @@ export function useOpenPhase(): OpenPhase {
   )
 }
 
-export function PetalsOverlay({ color, speed, visible = true }: { color: string; speed: number; visible?: boolean }) {
+export function PetalsOverlay({ src = BUTTERFLY_VIDEO, color, speed, visible = true }: { src?: string; color: string; speed: number; visible?: boolean }) {
   const ref = useRef<HTMLVideoElement>(null)
   useEffect(() => {
     const v = ref.current
@@ -78,7 +81,7 @@ export function PetalsOverlay({ color, speed, visible = true }: { color: string;
     >
       <video
         ref={ref}
-        src={BUTTERFLY_VIDEO}
+        src={src}
         autoPlay
         loop
         muted

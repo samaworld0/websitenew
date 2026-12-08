@@ -3952,7 +3952,7 @@ export default function InvitationFullView({
 
   return (
     <div ref={rootRef} className="fixed inset-0 z-50 flex flex-col w-full h-full bg-[#0D0706]">
-      {petals.on && <PetalsOverlay color={petals.color} speed={petals.speed} visible={petalsVisible} />}
+      {petals.on && <PetalsOverlay key={petals.src} src={petals.src} color={petals.color} speed={petals.speed} visible={petalsVisible} />}
       {overlayOpen && openStyle === "glass" && <GlassOpeningOverlay inv={inv} />}
       {overlayOpen && (openStyle === "door1" || openStyle === "door2" || openStyle === "door3") && (
         <DoorOpeningOverlay inv={inv} n={openStyle === "door1" ? 1 : openStyle === "door2" ? 2 : 3} customFonts={customFonts} />
