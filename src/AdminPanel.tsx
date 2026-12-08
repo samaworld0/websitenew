@@ -1842,6 +1842,12 @@ function InvitationForm({
                     <div className="text-[11px] text-[#8a7561] mt-1">يتغير بحسب مكان الزائر: شاشة الضغط، ثم فيديو الفتح، ثم القسم الأول، ثم باقي الصفحة عند التمرير.</div>
                   </div>
                   <label className="block text-sm">
+                    <span className="font-bold">شفافية المقطع: {pc.opacity}%</span>
+                    <input type="range" min={5} max={100} step={5} value={pc.opacity}
+                      onChange={(e) => setPetals({ opacity: Number(e.target.value) })} className="w-full" />
+                    <span className="flex justify-between text-[11px] text-[#8a7561]"><span>شفاف جداً</span><span>كامل 100%</span></span>
+                  </label>
+                  <label className="block text-sm">
                     <span className="font-bold">نعومة الدخول: {pc.fade === 0 ? "فوري" : `${pc.fade} ثانية`}</span>
                     <input type="range" min={0} max={8} step={0.5} value={pc.fade}
                       onChange={(e) => setPetals({ fade: Number(e.target.value) })} className="w-full" />
@@ -1855,9 +1861,10 @@ function InvitationForm({
                   </label>
                   <label className="block text-sm">
                     <span className="font-bold">السرعة: {pc.speed}%</span>
-                    <input type="range" min={25} max={300} step={5} value={pc.speed}
+                    <input type="range" min={10} max={300} step={5} value={pc.speed}
                       onChange={(e) => setPetals({ size: Number(e.target.value) })} className="w-full" />
                     <span className="flex justify-between text-[11px] text-[#8a7561]"><span>بطيء</span><span>عادي 100%</span><span>سريع</span></span>
+                    <span className="text-[11px] text-[#8a7561]">لو بطّأتيه، الحركة تنمزج بين الفريمات فتبقى سلسة بدون تقطيع.</span>
                   </label>
                 </>
               )}
