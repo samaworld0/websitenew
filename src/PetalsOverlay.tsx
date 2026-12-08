@@ -12,7 +12,7 @@ export const PETAL_KINDS: { id: PetalKind; label: string; colors: string[] }[] =
   { id: "blossom", label: "🌷 ورد صغير ناعم (كثيف)", colors: ["#f06d97", "#f7a1bd", "#ec4f84"] },
   { id: "crimson", label: "🌹 جوري أحمر داكن", colors: ["#c8102e", "#a30f2a", "#d81e3c"] },
   { id: "glossy", label: "💮 ورق ورد كبير لامع", colors: ["#e81e4d", "#ff4d5e", "#ff6a4d"] },
-  { id: "butterfly", label: "🦋 فراشات", colors: ["#ffffff", "#e6eeff", "#cfe0ff"] },
+  { id: "butterfly", label: "🦋 فراشات (ألوان مائية)", colors: ["#5b8fe0", "#8fb4f0", "#3f6fc4"] },
 ]
 export const PETAL_DEFAULT_COLORS = PETAL_KINDS[0].colors
 export const kindDefaults = (k: PetalKind) => (PETAL_KINDS.find((x) => x.id === k) || PETAL_KINDS[0]).colors
@@ -87,6 +87,8 @@ type Petal = {
   x: number; y: number; s: number; vy: number; amp: number; ph: number; fq: number
   rot: number; vr: number; flip: number; vf: number; c: number; wd: number; tone: number
   vx: number
+  // للفراشات: هدفها بالشاشة وحالتها (0 تدخل، 1 ترفرف بمكانها، 2 تطلع)
+  tx?: number; ty?: number; st?: number; t?: number; svx?: number; svy?: number; slot?: number; seed?: number
 }
 
 type Spec = {
@@ -96,7 +98,7 @@ type Spec = {
   amp: [number, number]
   vr: [number, number]
   vf: [number, number]
-  draw: (g: CanvasRenderingContext2D, p: Petal, col: RGB) => void
+  draw: (g: CanvasRenderingContext2D, p: Petal, col: RGB, time: number) => void
 }
 
 // ===== الأشكال =====
@@ -257,50 +259,132 @@ const drawGlossy = (g: CanvasRenderingContext2D, p: Petal, col: RGB) => {
   g.restore()
 }
 
-// فراشة: جناحين علوي وسفلي يرفرفون (scaleX)، جسم صغير، وهج ناعم بلون الفراشة
-const drawButterfly = (g: CanvasRenderingContext2D, p: Petal, col: RGB) => {
-  const flap = 0.28 + 0.72 * Math.abs(Math.cos(p.flip))
+// فراشة بألوان مائية شفافة (مثل الصورة): جناحين علويين كبيرين وسفليين أصغر، عروق رفيعة،
+// بقع فاتحة وغامقة متراكبة، شوارب، وهج ناعم بلونها، ولمعات تتلألأ.
+const drawButterfly = (g: CanvasRenderingContext2D, p: Petal, col: RGB, time: number) => {
   const S = p.s
-  const edge = mix(col, [30, 30, 50], 0.35)
+  const seed = p.seed || 0
+  const flap = 0.3 + 0.7 * Math.abs(Math.cos(p.flip))
+  const dark = mix(col, [10, 20, 70], 0.5)
+  const light = mix(col, WHITE, 0.6)
+  const mid = col
+
   g.save()
-  g.translate(p.x + Math.sin(p.ph) * p.amp, p.y)
+  g.translate(p.x, p.y)
   g.rotate(p.rot)
-  g.shadowColor = rgba(col, 0.9)
-  g.shadowBlur = S * 0.9
+
+  // هالة ناعمة بلون الفراشة
+  const aura = g.createRadialGradient(0, 0, 1, 0, 0, S * 3.4)
+  aura.addColorStop(0, rgba(col, 0.34))
+  aura.addColorStop(0.5, rgba(col, 0.12))
+  aura.addColorStop(1, rgba(col, 0))
+  g.fillStyle = aura
+  g.beginPath()
+  g.arc(0, 0, S * 3.4, 0, 6.3)
+  g.fill()
+
+  const upper = () => {
+    g.beginPath()
+    g.moveTo(0, -S * 0.05)
+    g.bezierCurveTo(S * 0.15, -S * 1.0, S * 0.85, -S * 2.05, S * 1.6, -S * 1.65)
+    g.bezierCurveTo(S * 2.15, -S * 1.3, S * 1.8, -S * 0.3, S * 0.5, S * 0.12)
+    g.closePath()
+  }
+  const lower = () => {
+    g.beginPath()
+    g.moveTo(0, S * 0.08)
+    g.bezierCurveTo(S * 0.95, S * 0.0, S * 1.6, S * 0.5, S * 1.2, S * 1.15)
+    g.bezierCurveTo(S * 0.85, S * 1.65, S * 0.2, S * 1.2, 0, S * 0.45)
+    g.closePath()
+  }
+
   const wing = (side: 1 | -1) => {
     g.save()
     g.scale(side * flap, 1)
-    // جناح علوي
-    g.beginPath()
-    g.moveTo(0, -S * 0.1)
-    g.bezierCurveTo(S * 0.6, -S * 1.2, S * 1.5, -S * 1.0, S * 1.25, -S * 0.15)
-    g.bezierCurveTo(S * 1.1, S * 0.2, S * 0.4, S * 0.15, 0, S * 0.05)
-    g.closePath()
-    let gr = g.createRadialGradient(S * 0.3, -S * 0.1, 1, S * 0.7, -S * 0.4, S * 1.4)
-    gr.addColorStop(0, rgba(col, 0.95))
-    gr.addColorStop(1, rgba(edge, 0.55))
-    g.fillStyle = gr
-    g.fill()
-    // جناح سفلي
-    g.beginPath()
-    g.moveTo(0, S * 0.05)
-    g.bezierCurveTo(S * 0.8, S * 0.15, S * 1.0, S * 0.95, S * 0.45, S * 1.0)
-    g.bezierCurveTo(S * 0.15, S * 1.0, 0, S * 0.5, 0, S * 0.05)
-    g.closePath()
-    gr = g.createRadialGradient(S * 0.3, S * 0.4, 1, S * 0.4, S * 0.5, S * 0.9)
-    gr.addColorStop(0, rgba(col, 0.9))
-    gr.addColorStop(1, rgba(edge, 0.5))
-    g.fillStyle = gr
-    g.fill()
+    for (const [path, ex, ey] of [[upper, S * 1.7, -S * 1.2], [lower, S * 1.1, S * 0.8]] as const) {
+      g.save()
+      g.shadowColor = rgba(col, 0.85)
+      g.shadowBlur = S * 1.1
+      path()
+      const gr = g.createLinearGradient(0, 0, ex, ey)
+      gr.addColorStop(0, rgba(dark, 0.92))
+      gr.addColorStop(0.45, rgba(mid, 0.72))
+      gr.addColorStop(1, rgba(light, 0.5))
+      g.fillStyle = gr
+      g.fill()
+      g.restore()
+      // بقع مائية داخل الجناح
+      g.save()
+      path()
+      g.clip()
+      for (let i = 0; i < 3; i++) {
+        const bx = ex * (0.25 + 0.5 * ((seed * (i + 3) * 7.3) % 1))
+        const by = ey * (0.25 + 0.55 * ((seed * (i + 5) * 3.7) % 1))
+        const rr = S * (0.55 + 0.3 * i)
+        const bl = g.createRadialGradient(bx, by, 1, bx, by, rr)
+        const c2 = i % 2 ? light : dark
+        bl.addColorStop(0, rgba(c2, i % 2 ? 0.45 : 0.4))
+        bl.addColorStop(1, rgba(c2, 0))
+        g.fillStyle = bl
+        g.fillRect(-S * 3, -S * 3, S * 6, S * 6)
+      }
+      // عروق رفيعة
+      g.strokeStyle = rgba(dark, 0.55)
+      g.lineWidth = Math.max(0.5, S * 0.035)
+      for (let i = 0; i < 6; i++) {
+        const t = i / 5
+        g.beginPath()
+        g.moveTo(0, 0)
+        g.quadraticCurveTo(ex * 0.45, ey * (0.2 + 0.2 * t), ex * (0.55 + 0.45 * t), ey * (0.15 + 0.85 * (1 - t) ** 0.7))
+        g.stroke()
+      }
+      g.restore()
+      // حافة
+      path()
+      g.strokeStyle = rgba(dark, 0.75)
+      g.lineWidth = Math.max(0.6, S * 0.045)
+      g.stroke()
+    }
     g.restore()
   }
   wing(1)
   wing(-1)
+
+  // الجسم والشوارب
   g.shadowColor = "transparent"
-  g.fillStyle = rgba(mix(col, [20, 20, 30], 0.6), 0.9)
+  g.fillStyle = rgba(mix(col, [8, 10, 30], 0.75), 0.95)
   g.beginPath()
-  g.ellipse(0, S * 0.15, S * 0.09, S * 0.55, 0, 0, 6.3)
+  g.ellipse(0, S * 0.3, S * 0.085, S * 0.75, 0, 0, 6.3)
   g.fill()
+  g.strokeStyle = rgba(mix(col, [8, 10, 30], 0.75), 0.9)
+  g.lineWidth = Math.max(0.6, S * 0.04)
+  for (const sd of [-1, 1]) {
+    g.beginPath()
+    g.moveTo(0, -S * 0.4)
+    g.quadraticCurveTo(sd * S * 0.25, -S * 1.0, sd * S * 0.7, -S * 1.25)
+    g.stroke()
+    g.beginPath()
+    g.arc(sd * S * 0.7, -S * 1.25, Math.max(0.7, S * 0.05), 0, 6.3)
+    g.fillStyle = rgba(mix(col, [8, 10, 30], 0.75), 0.95)
+    g.fill()
+  }
+
+  // لمعات تتلألأ فوق الأجنحة
+  for (let i = 0; i < 3; i++) {
+    const tw = Math.sin(time * (2.2 + i * 0.7) + seed * 10 + i * 2)
+    if (tw < 0.55) continue
+    const a = (tw - 0.55) / 0.45
+    const sx = ((i % 2 ? -1 : 1) * S * (0.6 + 0.9 * ((seed * (i + 2) * 5.1) % 1))) * flap
+    const sy = -S * (0.3 + 1.1 * ((seed * (i + 4) * 2.9) % 1)) + (i === 2 ? S * 1.3 : 0)
+    const r = S * (0.22 + 0.2 * a)
+    g.fillStyle = `rgba(255,255,255,${0.85 * a})`
+    g.beginPath()
+    g.moveTo(sx, sy - r); g.lineTo(sx + r * 0.22, sy - r * 0.22); g.lineTo(sx + r, sy)
+    g.lineTo(sx + r * 0.22, sy + r * 0.22); g.lineTo(sx, sy + r); g.lineTo(sx - r * 0.22, sy + r * 0.22)
+    g.lineTo(sx - r, sy); g.lineTo(sx - r * 0.22, sy - r * 0.22)
+    g.closePath()
+    g.fill()
+  }
   g.restore()
 }
 
@@ -309,7 +393,7 @@ const SPECS: Record<PetalKind, Spec> = {
   blossom: { n: 80, size: [3.5, 8], vy: [28, 85], amp: [10, 46], vr: [-2.2, 2.2], vf: [1.5, 4], draw: drawBlossom },
   crimson: { n: 18, size: [9, 15], vy: [30, 70], amp: [10, 34], vr: [-1.1, 1.1], vf: [0.7, 1.9], draw: drawCrimson },
   glossy: { n: 14, size: [16, 27], vy: [28, 62], amp: [16, 44], vr: [-0.9, 0.9], vf: [0.7, 1.7], draw: drawGlossy },
-  butterfly: { n: 9, size: [9, 17], vy: [14, 34], amp: [30, 80], vr: [-0.35, 0.35], vf: [7, 11], draw: drawButterfly },
+  butterfly: { n: 12, size: [13, 22], vy: [14, 34], amp: [30, 80], vr: [-0.35, 0.35], vf: [3.2, 5.2], draw: drawButterfly },
 }
 
 export function PetalsOverlay({
@@ -363,7 +447,51 @@ export function PetalsOverlay({
       vx: rnd(-18, 18),
     })
     const petals: Petal[] = Array.from({ length: spec.n }, () => mk(true))
-    if (isBF) petals.forEach((p) => (p.rot = rnd(-0.5, 0.5)))
+    // ===== ترتيب الفراشات: شبكة متدرّجة تغطي الشاشة، وتدخل من فوق ومن الجوانب =====
+    let slots: { x: number; y: number }[] = []
+    const layout = () => {
+      const n = spec.n
+      const cols = w < 520 ? 3 : Math.max(3, Math.round(w / 170))
+      const rows = Math.ceil(n / cols)
+      slots = []
+      for (let i = 0; i < n; i++) {
+        const r = Math.floor(i / cols), c = i % cols
+        const off = r % 2 ? 0.5 : 0
+        slots.push({
+          x: ((c + 0.5 + off * 0.5 - 0.12) / cols) * w + rnd(-12, 12),
+          y: ((r + 0.55) / rows) * h * 0.92 + rnd(-14, 14),
+        })
+      }
+    }
+    const spawnBF = (p: Petal, slot: number, delay: number) => {
+      const edge = Math.random()
+      if (edge < 0.55) { p.x = rnd(0, w); p.y = -rnd(50, 110) }
+      else if (edge < 0.78) { p.x = -rnd(50, 110); p.y = rnd(0, h * 0.7) }
+      else { p.x = w + rnd(50, 110); p.y = rnd(0, h * 0.7) }
+      p.slot = slot
+      p.tx = slots[slot]?.x ?? w / 2
+      p.ty = slots[slot]?.y ?? h / 2
+      p.st = 0
+      p.t = -delay
+      p.svx = (p.tx - p.x) * 0.12
+      p.svy = (p.ty - p.y) * 0.12
+      p.vy = rnd(9, 20) // مدة بقائها ترفرف بمكانها (ثواني)
+    }
+    if (isBF) {
+      layout()
+      const order = slots.map((_, i) => i).sort(() => Math.random() - 0.5)
+      petals.forEach((p, i) => {
+        p.seed = Math.random()
+        p.rot = 0
+        spawnBF(p, order[i % order.length], rnd(0, 7))
+      })
+      const onResize = () => layout()
+      ro.disconnect()
+      const ro2 = new ResizeObserver(() => { fit(); layout() })
+      ro2.observe(cv)
+      ;(cv as any).__ro2 = ro2
+      void onResize
+    }
 
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000)
@@ -373,14 +501,50 @@ export function PetalsOverlay({
       g.clearRect(0, 0, w, h)
       for (const p of petals) {
         if (isBF) {
-          // الفراشة تتمايل وتطير بمسار متعرّج، ونزولها بطيء
-          p.ph += p.fq * k * dt
-          p.y += (p.vy + Math.sin(p.ph * 1.7) * 26) * k * dt
-          p.x += p.vx * k * dt
-          p.rot = Math.sin(p.ph * 0.9) * 0.45
-          p.flip += p.vf * k * dt
-          if (p.y > h + 60 || p.x < -80 || p.x > w + 80) Object.assign(p, mk(false), { x: rnd(0, w) })
-          if (p.y > -40) spec.draw(g, p, cols[p.c % cols.length])
+          const dtk = dt * k
+          p.t = (p.t || 0) + dtk
+          p.ph += p.fq * dtk
+          p.flip += p.vf * dtk * (p.st === 1 ? 1 : 1.6)
+          if ((p.t || 0) < 0) continue // لسا ما بدأت تدخل (دخول متدرّج)
+          const sd = p.seed || 0
+          let ax = 0, ay = 0
+          if (p.st === 0 || p.st === 1) {
+            const hov = p.st === 1
+            const tx = (p.tx || 0) + (hov ? Math.sin(p.t * 0.7 + sd * 9) * 20 : 0)
+            const ty = (p.ty || 0) + (hov ? Math.sin(p.t * 1.1 + sd * 5) * 14 : 0)
+            const kS = hov ? 2.2 : 1.1
+            ax = (tx - p.x) * kS - (p.svx || 0) * (hov ? 2.2 : 1.7)
+            ay = (ty - p.y) * kS - (p.svy || 0) * (hov ? 2.2 : 1.7)
+            if (p.st === 0 && Math.hypot((p.tx || 0) - p.x, (p.ty || 0) - p.y) < 14) { p.st = 1; p.t = 0; p.slot = p.slot }
+            if (p.st === 1 && p.t > (p.vy || 12)) { p.st = 2; p.t = 0 } // بعد فترة تغادر
+          } else {
+            // تطلع من أقرب جهة (فوق أو جنب) بنعومة
+            const dirx = p.x < w / 2 ? -1 : 1
+            const up = p.y < h * 0.45
+            ax = up ? (p.x - w / 2) * 0.1 : dirx * 90
+            ay = up ? -95 : -25
+            ax -= (p.svx || 0) * 0.4
+            ay -= (p.svy || 0) * 0.4
+            if (p.y < -90 || p.x < -90 || p.x > w + 90) {
+              // ترجع تدخل بمكان جديد
+              const used = new Set(petals.filter((q) => q !== p).map((q) => q.slot))
+              const free = slots.map((_, i) => i).filter((i) => !used.has(i))
+              const si = free.length ? free[Math.floor(Math.random() * free.length)] : Math.floor(Math.random() * slots.length)
+              spawnBF(p, si, 0)
+              continue
+            }
+          }
+          p.svx = (p.svx || 0) + ax * dtk
+          p.svy = (p.svy || 0) + ay * dtk
+          const sp = Math.hypot(p.svx, p.svy)
+          const max = 150
+          if (sp > max) { p.svx = (p.svx! / sp) * max; p.svy = (p.svy! / sp) * max }
+          p.x += p.svx! * dtk
+          p.y += p.svy! * dtk
+          // دايماً رأسها لفوق وتميل حسب اتجاه الطيران
+          const want = Math.max(-0.65, Math.min(0.65, p.svx! / 90)) + Math.sin(p.ph * 0.9) * 0.06
+          p.rot += (want - p.rot) * Math.min(1, dt * 4)
+          spec.draw(g, p, cols[p.c % cols.length], now / 1000)
           continue
         }
         p.y += p.vy * k * dt
@@ -388,12 +552,12 @@ export function PetalsOverlay({
         p.rot += p.vr * k * dt
         p.flip += p.vf * k * dt
         if (p.y - p.s * 1.4 > h) Object.assign(p, mk(false), { x: rnd(0, w) })
-        if (p.y > -p.s * 1.4) spec.draw(g, p, cols[p.c % cols.length])
+        if (p.y > -p.s * 1.4) spec.draw(g, p, cols[p.c % cols.length], now / 1000)
       }
       raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
-    return () => { cancelAnimationFrame(raf); ro.disconnect() }
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); (cv as any).__ro2?.disconnect() }
   }, [kind])
 
   return (
