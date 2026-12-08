@@ -791,10 +791,8 @@ export default function GlassTemplateView({
 
   // ── ترتيب الدعوة بالبكسل: 1080 فاضية للتصميم، ثم البطاقات بمسافات مريحة ──
   const gap = (h: number) => <div style={{ height: h, pointerEvents: "none" }} />
-  const flowUi = (
-    <div className="w-full flex flex-col items-center px-6">
-      {gap(1080)}
-      {card("bg-glass-card-hero",
+  const countdownCardUi = card("bg-glass-card-count", countdownUi)
+  const heroCardUi = card("bg-glass-card-hero",
                 <>
                   <EditableText id="glass-hero-title" as="h1" className="ruqaa text-6xl leading-tight mb-5" style={{ color: GOLD }}>
                     تتشرف
@@ -819,30 +817,8 @@ export default function GlassTemplateView({
                     </EditableText>
                   )}
                 </>,
-              )}
-      {!fieldOff(inv, "eventDateTime") && (
-        <>
-          {gap(190)}
-          <div className="w-full flex flex-col items-center gap-6">{calBlock}</div>
-          {gap(150)}
-          {card("bg-glass-card-count", countdownUi)}
-        </>
-      )}
-      {gap(230)}
-      {card("bg-glass-card-program", programInner)}
-      {gap(230)}
-      <DetailsBlock />
-      {gap(200)}
-      {card("bg-glass-card-closing", closingInner)}
-      {gap(200)}
-      <EditableBackground
-        id="bg-glass-gallery"
-        className="w-full max-w-[360px] rounded-[32px] overflow-hidden"
-        style={{ height: 460, ...sectionStyle(PLACEHOLDER_BG), pointerEvents: "auto", boxShadow: "0 14px 40px rgba(60,30,20,.2)" }}
-      />
-      {gap(200)}
-      <Wishes phone={phone} />
-      {gap(90)}
+              )
+  const footerUi = (
       <div className="w-full max-w-[360px] text-center" style={{ pointerEvents: "auto", color: "#4a4038" }}>
         <div className="mx-auto mb-5 h-px w-full bg-black/15" />
         <EditableText id="glass-foot-names" as="p" className="text-xl" style={{ fontFamily: "Amiri, serif" }}>
@@ -858,6 +834,74 @@ export default function GlassTemplateView({
           Made with ♥ by Samainvite
         </EditableText>
       </div>
+  )
+  const galleryUi = (
+      <EditableBackground
+        id="bg-glass-gallery"
+        className="w-full max-w-[360px] rounded-[32px] overflow-hidden"
+        style={{ height: 460, ...sectionStyle(PLACEHOLDER_BG), pointerEvents: "auto", boxShadow: "0 14px 40px rgba(60,30,20,.2)" }}
+      />
+  )
+  const flowUi = (
+    <div className="w-full flex flex-col items-center px-6">
+      {gap(1080)}
+      {heroCardUi}
+      {!fieldOff(inv, "eventDateTime") && (
+        <>
+          {gap(190)}
+          <div className="w-full flex flex-col items-center gap-6">{calBlock}</div>
+          {gap(150)}
+          {countdownCardUi}
+        </>
+      )}
+      {gap(230)}
+      {card("bg-glass-card-program", programInner)}
+      {gap(230)}
+      <DetailsBlock />
+      {gap(200)}
+      {card("bg-glass-card-closing", closingInner)}
+      {gap(200)}
+      {galleryUi}
+      {gap(200)}
+      <Wishes phone={phone} />
+      {gap(90)}
+      {footerUi}
+      <LengthControl />
+    </div>
+  )
+
+  // ── القالب 5: أقسام، كل قسم بنسبة صورة طولية 1080×1920 (9:16) ──
+  // الصورة تنحط cover على قسم نسبته نفس نسبة الصورة فتنعرض كاملة بدون تمطيط أو قص.
+  // لو المحتوى أطول من القسم يكبر القسم تلقائياً (والصورة تبقى بدون تشويه).
+  const pageImg = (inv.textStyles?.["bg-glass-page"] as any)?.imageUrl as string | undefined
+  const sec = (id: string, children: ReactNode) => (
+    <EditableBackground
+      id={id}
+      className="w-full flex flex-col items-center justify-center gap-8 px-6 py-10"
+      style={{ aspectRatio: "1080 / 1920", maxWidth: 520, margin: "0 auto", ...sectionStyle(pageImg || bg), pointerEvents: "auto" }}
+    >
+      {children}
+    </EditableBackground>
+  )
+  const sectionsUi = (
+    <div className="w-full">
+      {sec("bg-glass-sec-hero", heroCardUi)}
+      {!fieldOff(inv, "eventDateTime") && sec("bg-glass-sec-date", (
+        <>
+          <div className="w-full flex flex-col items-center gap-6">{calBlock}</div>
+          {countdownCardUi}
+        </>
+      ))}
+      {sec("bg-glass-sec-program", card("bg-glass-card-program", programInner))}
+      {sec("bg-glass-sec-details", <DetailsBlock />)}
+      {sec("bg-glass-sec-closing", card("bg-glass-card-closing", closingInner))}
+      {sec("bg-glass-sec-gallery", galleryUi)}
+      {sec("bg-glass-sec-wishes", (
+        <>
+          <Wishes phone={phone} />
+          {footerUi}
+        </>
+      ))}
       <LengthControl />
     </div>
   )
@@ -1132,9 +1176,9 @@ export default function GlassTemplateView({
               <EditableBackground
                 id="bg-glass-page"
                 className="w-full"
-                style={{ minHeight: "300dvh", ...sectionStyle(bg), backgroundSize: "100% auto", backgroundRepeat: "repeat-y", backgroundPosition: "top center" }}
+                style={{ background: "#efe2d3" }}
               >
-            {flowUi}
+            {sectionsUi}
               </EditableBackground>
             ) : (
               <>
@@ -1172,7 +1216,18 @@ export default function GlassTemplateView({
               { id: "bg-glass-card-closing", label: "🪟 بطاقة الدعاء الختامي" },
               { id: "bg-glass-gallery", label: "🖼 صورة المعرض" },
               { id: "bg-glass-dock", label: "🪟 شريط الأيقونات السفلي" },
-              { id: "bg-glass-page", label: scrollBg ? "🖼 خلفية الدعوة (تتحرك مع السكرول)" : "🖼 خلفية الدعوة (ثابتة بدون أقسام)" },
+              ...(scrollBg
+                ? [
+                    { id: "bg-glass-sec-hero", label: "🖼 القسم 1 — الأول (صورة 1080×1920)" },
+                    { id: "bg-glass-sec-date", label: "🖼 القسم 2 — التقويم والعداد (1080×1920)" },
+                    { id: "bg-glass-sec-program", label: "🖼 القسم 3 — البرنامج (1080×1920)" },
+                    { id: "bg-glass-sec-details", label: "🖼 القسم 4 — التفاصيل والمكان (1080×1920)" },
+                    { id: "bg-glass-sec-closing", label: "🖼 القسم 5 — الدعاء الختامي (1080×1920)" },
+                    { id: "bg-glass-sec-gallery", label: "🖼 القسم 6 — المعرض (1080×1920)" },
+                    { id: "bg-glass-sec-wishes", label: "🖼 القسم 7 — التهاني والختام (1080×1920)" },
+                    { id: "bg-glass-page", label: "🖼 صورة افتراضية لكل الأقسام (اللي ما لها صورة)" },
+                  ]
+                : [{ id: "bg-glass-page", label: "🖼 خلفية الدعوة (ثابتة بدون أقسام)" }]),
             ]}
           />
         )}
