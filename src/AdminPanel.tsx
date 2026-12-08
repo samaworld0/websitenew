@@ -1842,6 +1842,18 @@ function InvitationForm({
                     <div className="text-[11px] text-[#8a7561] mt-1">يتغير بحسب مكان الزائر: شاشة الضغط، ثم فيديو الفتح، ثم القسم الأول، ثم باقي الصفحة عند التمرير.</div>
                   </div>
                   <label className="block text-sm">
+                    <span className="font-bold">نعومة الدخول: {pc.fade === 0 ? "فوري" : `${pc.fade} ثانية`}</span>
+                    <input type="range" min={0} max={8} step={0.5} value={pc.fade}
+                      onChange={(e) => setPetals({ fade: Number(e.target.value) })} className="w-full" />
+                    <span className="flex justify-between text-[11px] text-[#8a7561]"><span>فوري</span><span>تظهر تدريجياً خلال هالمدة</span><span>8 ثواني</span></span>
+                  </label>
+                  <label className="block text-sm">
+                    <span className="font-bold">تأخير البداية: {pc.delay === 0 ? "بدون" : `${pc.delay} ثانية`}</span>
+                    <input type="range" min={0} max={15} step={0.5} value={pc.delay}
+                      onChange={(e) => setPetals({ delay: Number(e.target.value) })} className="w-full" />
+                    <span className="text-[11px] text-[#8a7561]">كم ثانية تنتظر بعد ما توصل المرحلة قبل ما تبدأ الفراشات تظهر.</span>
+                  </label>
+                  <label className="block text-sm">
                     <span className="font-bold">السرعة: {pc.speed}%</span>
                     <input type="range" min={25} max={300} step={5} value={pc.speed}
                       onChange={(e) => setPetals({ size: Number(e.target.value) })} className="w-full" />

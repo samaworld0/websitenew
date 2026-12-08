@@ -1,4 +1,4 @@
-import { useEffect, useRef, useSyncExternalStore } from "react"
+import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import type { Invitation } from "./types"
 
 // فراشات متوهجة (فيديو) فوق الدعوة — تشغيل/إيقاف + لون اختياري + سرعة + المراحل اللي تظهر فيها.
@@ -29,6 +29,8 @@ export function petalsConfig(inv: Pick<Invitation, "textStyles">) {
     custom: !!url,
     color: first || "", // فاضي = أبيض أصلي
     speed: Math.max(25, Math.min(300, Number(st.size) || 100)),
+    fade: Math.max(0, Math.min(8, st.fade === undefined || st.fade === "" ? 2 : Number(st.fade) || 0)), // مدة الظهور التدريجي بالثواني
+    delay: Math.max(0, Math.min(15, Number(st.delay) || 0)), // تأخير قبل ما تبدأ تظهر بالثواني
     stages,
   }
 }
@@ -59,25 +61,37 @@ export function useOpenPhase(): OpenPhase {
   )
 }
 
-export function PetalsOverlay({ src = BUTTERFLY_VIDEO, color, speed, visible = true }: { src?: string; color: string; speed: number; visible?: boolean }) {
+export function PetalsOverlay({
+  src = BUTTERFLY_VIDEO, color, speed, visible = true, fade = 2, delay = 0,
+}: { src?: string; color: string; speed: number; visible?: boolean; fade?: number; delay?: number }) {
   const ref = useRef<HTMLVideoElement>(null)
+  const [shown, setShown] = useState(false)
   useEffect(() => {
     const v = ref.current
-    if (!v) return
-    v.muted = true
-    v.playbackRate = speed / 100
+    if (v) { v.muted = true; v.playbackRate = speed / 100 }
   }, [speed])
-  // نوقف الفيديو لما ما يكون ظاهر (توفير بطارية) ونشغّله لما يرجع
+  // الدخول: نبدأ المقطع من أوله ونخلي الظهور تدريجي (بعد التأخير) بدل ما تطلع فجأة.
+  // الخروج: اختفاء ناعم أسرع شوي، ونوقف الفيديو بعده لتوفير البطارية.
   useEffect(() => {
     const v = ref.current
-    if (!v) return
-    if (visible) v.play().catch(() => {})
-    else v.pause()
-  }, [visible])
+    if (!visible) {
+      setShown(false)
+      const t = window.setTimeout(() => ref.current?.pause(), Math.min(fade, 1.2) * 1000 + 100)
+      return () => window.clearTimeout(t)
+    }
+    if (v && v.paused) { try { v.currentTime = 0 } catch {} }
+    v?.play().catch(() => {})
+    const r = requestAnimationFrame(() => setShown(true))
+    return () => cancelAnimationFrame(r)
+  }, [visible, fade])
   return (
     <div
       aria-hidden
-      style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 55, mixBlendMode: "screen", opacity: visible ? 1 : 0, transition: "opacity .7s ease", overflow: "hidden" }}
+      style={{
+        position: "absolute", inset: 0, pointerEvents: "none", zIndex: 55, mixBlendMode: "screen", overflow: "hidden",
+        opacity: shown ? 1 : 0,
+        transition: shown ? `opacity ${fade}s ease-in-out ${delay}s` : `opacity ${Math.min(fade, 1.2)}s ease-in-out 0s`,
+      }}
     >
       <video
         ref={ref}
