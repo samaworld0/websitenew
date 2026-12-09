@@ -23,6 +23,7 @@
 
 import {
   createContext,
+  Fragment,
   useContext,
   useEffect,
   useRef,
@@ -2233,16 +2234,31 @@ export function BackgroundsMenu({ sections }: { sections: BackgroundSectionOptio
             display: "flex",
             flexDirection: "column",
             gap: 3,
-            maxHeight: 380,
+            maxHeight: "72vh",
             overflowY: "auto",
             minWidth: 280,
             boxShadow: "0 12px 30px rgba(0,0,0,.4)",
           }}
         >
-          {sections.map((s) => {
+          {(orderKey ? [...sections.filter((x) => x.movable), ...sections.filter((x) => !x.movable)] : sections).map((s, rowIdx, all) => {
             const isHidden = !!styles[s.id]?.hidden
+            const firstMovable = !!orderKey && s.movable && rowIdx === 0
+            const firstOther = !!orderKey && !s.movable && (rowIdx === 0 || !!all[rowIdx - 1].movable)
             return (
-              <div key={s.id} style={{ display: "flex", alignItems: "center", gap: 4 }}>
+              <Fragment key={s.id}>
+              {firstMovable && (
+                <div style={{ color: "#B8862F", fontSize: 11, fontWeight: 700, padding: "4px 6px 2px", fontFamily: "system-ui, sans-serif" }}>📑 الأقسام — رتّبيها بالأسهم ▲ ▼</div>
+              )}
+              {firstOther && (
+                <>
+                  <button onClick={addSection}
+                    style={{ margin: "4px 0", padding: "8px 10px", borderRadius: 8, border: "1px dashed #B8862F", background: "rgba(184,134,47,.1)", color: "#F1D989", fontSize: 12, cursor: "pointer" }}>
+                    ➕ إضافة قسم جديد (ارفعي صورته)
+                  </button>
+                  <div style={{ color: "#B8862F", fontSize: 11, fontWeight: 700, padding: "6px 6px 2px", fontFamily: "system-ui, sans-serif" }}>🪟 البطاقات والعناصر</div>
+                </>
+              )}
+              <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
                 <button
                   onClick={() => {
                     setSelectedId(s.id)
@@ -2298,9 +2314,10 @@ export function BackgroundsMenu({ sections }: { sections: BackgroundSectionOptio
                   {isHidden ? "🚫" : "👁"}
                 </button>
               </div>
+              </Fragment>
             )
           })}
-          {orderKey && (
+          {orderKey && !sections.some((x) => !x.movable) && (
             <button onClick={addSection}
               style={{ marginTop: 4, padding: "8px 10px", borderRadius: 8, border: "1px dashed #B8862F", background: "rgba(184,134,47,.1)", color: "#F1D989", fontSize: 12, cursor: "pointer" }}>
               ➕ إضافة قسم جديد (ارفعي صورته)
