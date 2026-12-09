@@ -330,7 +330,8 @@ export interface EditModeValue {
   // ويحددها تلقائياً حتى يقدر المستخدم يسحبها لمكانها فوراً.
   duplicateElement: (id: string) => void
   // تكرار قسم كامل: يزيد/ينقص عدد نسخه. onCopy: يعطي معرّفات عناصر الأصل لنسخ تصميمها
-  setSectionCopies: (key: string, count: number, sourceIds?: string[]) => void
+  // emptyCopy: النسخة الجديدة تجي بدون محتويات (نفس القياس والخلفية والموضع) وتقدرين تشغلين محتوياتها بعدين
+  setSectionCopies: (key: string, count: number, sourceIds?: string[], emptyCopy?: boolean) => void
   // يضيف نص جديد حر بالمكان اللي تشوفينه بالدعوة (شوف AddedTexts)
   addText?: () => void
   undo: () => void
@@ -415,7 +416,7 @@ function FrameBridge() {
         case "updateStyle": c.updateStyle(a[0], a[1]); break
         case "resetStyle": c.resetStyle(a[0]); break
         case "duplicateElement": c.duplicateElement(a[0]); break
-        case "setSectionCopies": c.setSectionCopies(a[0], a[1], a[2]); break
+        case "setSectionCopies": c.setSectionCopies(a[0], a[1], a[2], a[3]); break
         case "addText": c.addText?.(); break
         case "undo": c.undo(); break
         case "redo": c.redo(); break
@@ -540,7 +541,7 @@ export function EditModeProvider({
   }
 
   const sectionPrefix = (key: string, i: number) => `sec-${key}-${i}--`
-  const setSectionCopies = (key: string, count: number, sourceIds: string[] = []) => {
+  const setSectionCopies = (key: string, count: number, sourceIds: string[] = [], emptyCopy = false) => {
     const n = Math.max(0, Math.min(5, Math.floor(count)))
     setStyles((prev) => {
       pushHistory(prev)
@@ -556,6 +557,11 @@ export function EditModeProvider({
               if (st.duplicateOf) st.duplicateOf = pre + st.duplicateOf
               next[pre + sid] = st
             }
+          }
+          // نسخة فاضية: نفس قياس القسم وخلفيته وموضعه، بدون أي محتويات (تنطفي، وترجعينها من "إطفاء محتويات القسم")
+          if (emptyCopy) {
+            const bgId = `bg-${key}-section`
+            next[pre + bgId] = { ...(next[pre + bgId] || prev[bgId] || {}), hideContents: true }
           }
         }
       } else if (n < old) {
@@ -2701,11 +2707,11 @@ export function DuplicableSection({ sectionKey, children }: { sectionKey: string
     </div>
   )
 
-  const add = () => {
+  const add = (emptyCopy = false) => {
     const ids = Array.from(wrapRef.current?.querySelectorAll<HTMLElement>("[data-editable-id]") || [])
       .map((el) => el.getAttribute("data-editable-id") || "")
       .filter(Boolean)
-    setSectionCopies(sectionKey, copies + 1, ids)
+    setSectionCopies(sectionKey, copies + 1, ids, emptyCopy)
   }
 
   // ترتيب الأقسام (من 🎨 الخلفيات): الحاوية flex عمودي، والقسم + نسخه ينتقلون مع بعض
@@ -2717,7 +2723,19 @@ export function DuplicableSection({ sectionKey, children }: { sectionKey: string
       <div ref={wrapRef} style={{ display: "contents" }}>
         {children}
       </div>
-      {editable && copies < 5 && bar("➕ تكرار هذا القسم", add)}
+      {editable && copies < 5 && (
+        <div style={{ display: "flex", justifyContent: "center", gap: 8, padding: "6px 0", background: "#fefcf8", flexWrap: "wrap" }}>
+          {[
+            { label: "➕ تكرار القسم فاضي (نفس القياس)", fn: () => add(true) },
+            { label: "➕ تكرار بالمحتويات", fn: () => add(false) },
+          ].map((b) => (
+            <button key={b.label} type="button" onClick={b.fn}
+              style={{ padding: "6px 14px", borderRadius: 999, fontSize: 12, fontWeight: 700, cursor: "pointer", border: "1px solid #B8862F", color: "#8a5f14", background: "#fff" }}>
+              {b.label}
+            </button>
+          ))}
+        </div>
+      )}
       {Array.from({ length: copies }, (_, idx) => (
         <IdPrefixContext.Provider key={idx} value={`${parentPrefix}sec-${sectionKey}-${idx + 1}--`}>
           {children}
