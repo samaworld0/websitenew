@@ -592,6 +592,7 @@ type ViewRow = {
 export function GuestListPage({ viewKey }: { viewKey: string }) {
   const [data, setData] = useState<{ status: string; invitation?: any; guests?: ViewRow[] } | null>(null)
   const [q, setQ] = useState("")
+  const [usedOnly, setUsedOnly] = useState(false)
   useEffect(() => {
     const load = () =>
       supabase.rpc("guest_list_view", { p_key: viewKey }).then(({ data, error }) => {
@@ -615,7 +616,10 @@ export function GuestListPage({ viewKey }: { viewKey: string }) {
   const yes = (g: ViewRow) => g.attendance === "نعم"
   const confirmed = guests.filter(yes).length
   const declined = guests.length - confirmed
-  const shown = guests.filter((g) => !q.trim() || g.name.includes(q.trim()) || (g.message || "").includes(q.trim()))
+  const usedCount = guests.filter((g) => g.checked_in_at).length
+  const shown = guests
+    .filter((g) => !usedOnly || g.checked_in_at)
+    .filter((g) => !q.trim() || g.name.includes(q.trim()) || (g.message || "").includes(q.trim()))
   const inv = data.invitation || {}
   const when = (t: string) =>
     new Date(t).toLocaleString("ar", { hour: "numeric", minute: "2-digit", day: "numeric", month: "short" })
@@ -650,6 +654,23 @@ export function GuestListPage({ viewKey }: { viewKey: string }) {
         className="w-full rounded-2xl bg-white px-4 py-3 mb-3 text-sm outline-none shadow-[0_2px_10px_rgba(120,80,40,.07)]"
       />
 
+      <div className="flex gap-2 mb-3">
+        {[
+          { on: !usedOnly, label: `الكل (${guests.length})`, fn: () => setUsedOnly(false) },
+          { on: usedOnly, label: `تم استخدام الباركود (${usedCount})`, fn: () => setUsedOnly(true) },
+        ].map((b) => (
+          <button
+            key={b.label}
+            onClick={b.fn}
+            className={`rounded-full px-4 py-2 text-sm font-bold transition ${
+              b.on ? "bg-[#2C1810] text-white" : "bg-white text-[#4a3a30] shadow-[0_2px_10px_rgba(120,80,40,.07)]"
+            }`}
+          >
+            {b.label}
+          </button>
+        ))}
+      </div>
+
       <div className="bg-white rounded-3xl shadow-[0_2px_10px_rgba(120,80,40,.07)] px-5">
         {shown.map((g, i) => (
           <div key={i} className={`py-5 ${i > 0 ? "border-t border-[#f1e8dc]" : ""}`}>
@@ -660,17 +681,24 @@ export function GuestListPage({ viewKey }: { viewKey: string }) {
                   {g.companions > 0 && <span className="text-sm font-normal text-[#8a7561]"> (+{g.companions})</span>}
                 </div>
               </div>
-              <span
-                className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-bold ${
-                  yes(g) ? "bg-[#d9f7e8] text-[#136b45]" : "bg-[#fde2df] text-[#b42318]"
-                }`}
-              >
-                {yes(g) ? "ستحضر" : "اعتذر"}
-              </span>
+              <div className="shrink-0 flex flex-col items-end gap-1.5">
+                <span
+                  className={`rounded-full px-4 py-1.5 text-sm font-bold ${
+                    yes(g) ? "bg-[#d9f7e8] text-[#136b45]" : "bg-[#fde2df] text-[#b42318]"
+                  }`}
+                >
+                  {yes(g) ? "ستحضر" : "اعتذر"}
+                </span>
+                {g.checked_in_at && (
+                  <span className="rounded-full px-3 py-1 text-xs font-bold bg-[#e6eefc] text-[#1d4ed8]">
+                    📲 تم استخدام الباركود
+                  </span>
+                )}
+              </div>
             </div>
             <div className="text-xs text-[#9a8a78] mt-1.5 flex items-center gap-2">
               <span>{when(g.created_at)}</span>
-              {g.checked_in_at && <span className="text-[#136b45] font-bold">✓ حضر</span>}
+              {g.checked_in_at && <span className="text-[#1d4ed8] font-bold">دخل {when(g.checked_in_at)}</span>}
             </div>
             {g.message && <p className="text-[15px] text-[#4a3a30] mt-2 leading-7">{g.message}</p>}
           </div>
