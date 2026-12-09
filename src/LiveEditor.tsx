@@ -331,6 +331,8 @@ export interface EditModeValue {
   duplicateElement: (id: string) => void
   // تكرار قسم كامل: يزيد/ينقص عدد نسخه. onCopy: يعطي معرّفات عناصر الأصل لنسخ تصميمها
   setSectionCopies: (key: string, count: number, sourceIds?: string[]) => void
+  // يضيف نص جديد حر بالمكان اللي تشوفينه بالدعوة (شوف AddedTexts)
+  addText?: () => void
   undo: () => void
   redo: () => void
   canUndo: boolean
@@ -414,6 +416,7 @@ function FrameBridge() {
         case "resetStyle": c.resetStyle(a[0]); break
         case "duplicateElement": c.duplicateElement(a[0]); break
         case "setSectionCopies": c.setSectionCopies(a[0], a[1], a[2]); break
+        case "addText": c.addText?.(); break
         case "undo": c.undo(); break
         case "redo": c.redo(); break
         case "setActiveTab": c.setActiveTab(a[0]); break
@@ -568,6 +571,25 @@ export function EditModeProvider({
     })
   }
 
+  // إضافة نص جديد: يتثبت بالمكان اللي تشوفينه حالياً بالدعوة، وتسحبينه/تكبرينه/تلونينه مثل أي نص
+  const addText = () => {
+    const sc = document.querySelector<HTMLElement>(".royal-scroll, .glass-scroll")
+    const top = Math.round((sc?.scrollTop || 0) + Math.min(240, (sc?.clientHeight || 600) * 0.35))
+    const newId = `added-text-${Date.now().toString(36)}`
+    setStyles((prev) => {
+      pushHistory(prev)
+      const cur = parseAddedTexts((prev[ADDED_TEXTS_KEY] as any)?.text)
+      const next = {
+        ...prev,
+        [newId]: { text: "نص جديد", size: 28 },
+        [ADDED_TEXTS_KEY]: { ...(prev[ADDED_TEXTS_KEY] || {}), text: JSON.stringify({ items: [...cur, { id: newId, top }] }) },
+      }
+      onStylesChange?.(next)
+      return next
+    })
+    setSelectedId(newId)
+  }
+
   const undo = () => {
     const prev = undoStack.current.pop()
     if (!prev) return
@@ -665,6 +687,7 @@ export function EditModeProvider({
         resetStyle,
         duplicateElement,
         setSectionCopies,
+        addText,
         undo,
         redo,
         canUndo: undoStack.current.length > 0,
@@ -2154,6 +2177,34 @@ export function EditPanel() {
 // بالضغط المباشر — هذا الطريق يضمن اختيارها دايماً بشكل مضمون ١٠٠٪.
 // ---------------------------------------------------------------------------
 
+export const ADDED_TEXTS_KEY = "added-texts"
+export function parseAddedTexts(raw: string | undefined): { id: string; top: number }[] {
+  try {
+    const j = JSON.parse(raw || "{}")
+    return Array.isArray(j.items) ? j.items.filter((x: any) => x && typeof x.id === "string").map((x: any) => ({ id: x.id, top: Number(x.top) || 0 })) : []
+  } catch {
+    return []
+  }
+}
+
+// طبقة النصوص المضافة: توضع داخل محتوى الدعوة القابل للتمرير (أول ابن relative) وكل نص يتثبت بموضعه الرأسي
+export function AddedTexts() {
+  const { styles } = useEditMode()
+  const items = parseAddedTexts((styles[ADDED_TEXTS_KEY] as any)?.text).filter((it) => !styles[it.id]?.deleted)
+  if (!items.length) return null
+  return (
+    <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 0, zIndex: 45, pointerEvents: "none" }}>
+      {items.map((it) => (
+        <div key={it.id} style={{ position: "absolute", top: it.top, left: 0, right: 0, textAlign: "center", pointerEvents: "auto", padding: "0 24px" }}>
+          <EditableText id={it.id} as="div" className="text-[28px] leading-snug" style={{ color: "#3D312A", display: "inline-block", maxWidth: "100%" }}>
+            نص جديد
+          </EditableText>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export interface BackgroundSectionOption {
   id: string
   label: string
@@ -2199,7 +2250,7 @@ export function parseSectionOrder(raw: string | undefined): { order: string[]; a
 }
 
 export function BackgroundsMenu({ sections }: { sections: BackgroundSectionOption[] }) {
-  const { editable, styles, selectedId, setSelectedId, updateStyle, resetStyle } = useEditMode()
+  const { editable, styles, selectedId, setSelectedId, updateStyle, resetStyle, addText } = useEditMode()
   const [open, setOpen] = useState(false)
   const sectionsKey = JSON.stringify(sections)
   const orderKey = sections.find((x) => x.orderKey)?.orderKey
@@ -2263,6 +2314,14 @@ export function BackgroundsMenu({ sections }: { sections: BackgroundSectionOptio
             boxShadow: "0 12px 30px rgba(0,0,0,.4)",
           }}
         >
+          {addText && (
+            <button
+              onClick={() => { addText(); setOpen(false) }}
+              style={{ margin: "2px 0 6px", padding: "9px 10px", borderRadius: 8, border: "1px solid #B8862F", background: "rgba(184,134,47,.2)", color: "#F1D989", fontSize: 12, fontWeight: 700, cursor: "pointer" }}
+            >
+              ✍️ إضافة نص جديد (بمكان نظرك الحالي)
+            </button>
+          )}
           {(orderKey ? [...sections.filter((x) => x.movable), ...sections.filter((x) => !x.movable)] : sections).map((s, rowIdx, all) => {
             const isHidden = !!styles[s.id]?.hidden
             const firstMovable = !!orderKey && s.movable && rowIdx === 0

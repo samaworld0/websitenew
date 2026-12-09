@@ -20,6 +20,7 @@ import {
   IdPrefixContext,
   VideoGateContext,
   BackgroundsMenu,
+  AddedTexts,
   withSectionOrder,
   TransitionsMenu,
   useEditMode,
@@ -973,6 +974,7 @@ function WisalTemplateView({
         className="absolute inset-0 overflow-y-auto overflow-x-hidden z-10 royal-scroll"
       >
         <div className="relative w-full">
+          <AddedTexts />
           {/* القسم الأول مع الخلفية والزهور — إما صورة أو مقطع فيديو
               (لو المستخدم ما اختار وحدة منهم، نرجع للافتراضي: صورة + فيديو
               خفيف فوقها، بنفس الشكل الأصلي) */}
@@ -2058,6 +2060,7 @@ function WisalTemplateTwoView({
         className="absolute inset-0 overflow-y-auto overflow-x-hidden z-10 royal-scroll"
       >
         <div className="relative w-full">
+          <AddedTexts />
           {/* القسم الأول مع الخلفية والزهور — إما صورة أو مقطع فيديو
               (لو المستخدم ما اختار وحدة منهم، نرجع للافتراضي: صورة + فيديو
               خفيف فوقها، بنفس الشكل الأصلي) */}
@@ -3183,6 +3186,7 @@ function WisalTemplateThreeView({
         className="absolute inset-0 overflow-y-auto overflow-x-hidden z-10 royal-scroll"
       >
         <div className="relative w-full">
+          <AddedTexts />
           {/* القسم الأول مع الخلفية والزهور — إما صورة أو مقطع فيديو
               (لو المستخدم ما اختار وحدة منهم، نرجع للافتراضي: صورة + فيديو
               خفيف فوقها، بنفس الشكل الأصلي) */}

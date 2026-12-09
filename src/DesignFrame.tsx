@@ -132,6 +132,7 @@ export function useDesignBridge(
     resetStyle: (id) => call("resetStyle", id),
     duplicateElement: (id) => call("duplicateElement", id),
     setSectionCopies: (k, n, src) => call("setSectionCopies", k, n, src),
+    addText: () => call("addText"),
     undo: () => call("undo"),
     redo: () => call("redo"),
     setActiveTab: (t) => call("setActiveTab", t),
