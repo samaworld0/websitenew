@@ -20,6 +20,7 @@ import {
   IdPrefixContext,
   VideoGateContext,
   BackgroundsMenu,
+  withSectionOrder,
   TransitionsMenu,
   useEditMode,
 } from "./LiveEditor"
@@ -1052,7 +1053,7 @@ function WisalTemplateView({
           </EditableBackground>
 
           {/* الأقسام السفلية (مكبرة بنسبة 20%) */}
-          <div className="w-full bg-[#FAF7F2] text-[#3D312A] relative z-20">
+          <div className="w-full bg-[#FAF7F2] text-[#3D312A] relative z-20 flex flex-col">
             {/* قسم الآية وبطاقة الدعوة والعداد التنازلي — خلفية كريمية
                 (قابلة للتلوين أو وضع صورة من التصميم المباشر) */}
 <DuplicableSection sectionKey="verse">
@@ -1526,7 +1527,7 @@ function WisalTemplateView({
     {editable && <EditPanel />}
     {editable && (
       <BackgroundsMenu
-        sections={[
+        sections={withSectionOrder(inv.textStyles, [
           { id: "bg-glass-splash", label: "🖼 صورة الشاشة الأولى (للفتح الزجاجي — اللي تنشق نصين)" },
           { id: "bg-invitation-gold", label: "🟡 اللون الذهبي العام (كل الدعوة)" },
           { id: "bg-hero-glow", label: "نسبة توهج الضوء الذهبي بالقسم الأول" },
@@ -1547,7 +1548,7 @@ function WisalTemplateView({
           { id: "bg-rsvp-counter-btn", label: "خلفية زري + / -" },
           { id: "bg-rsvp-option-unselected", label: "خلفية أزرار الحضور (غير محددة)" },
           { id: "bg-rsvp-submit", label: "خلفية زر إرسال التأكيد" },
-        ]}
+        ], ["bg-verse-section", "bg-countdown-section", "bg-venue-section", "bg-location-section", "bg-rsvp-section"])}
       />
     )}
     {editable && (
@@ -2137,7 +2138,7 @@ function WisalTemplateTwoView({
           </EditableBackground>
 
           {/* الأقسام السفلية (مكبرة بنسبة 20%) */}
-          <div className="w-full bg-[#FAF7F2] text-[#3D312A] relative z-20">
+          <div className="w-full bg-[#FAF7F2] text-[#3D312A] relative z-20 flex flex-col">
             {/* قسم الآية وبطاقة الدعوة والعداد التنازلي — خلفية كريمية
                 (قابلة للتلوين أو وضع صورة من التصميم المباشر) */}
 <DuplicableSection sectionKey="verse">
@@ -2647,7 +2648,7 @@ function WisalTemplateTwoView({
     {editable && <EditPanel />}
     {editable && (
       <BackgroundsMenu
-        sections={[
+        sections={withSectionOrder(inv.textStyles, [
           { id: "bg-glass-splash", label: "🖼 صورة الشاشة الأولى (للفتح الزجاجي — اللي تنشق نصين)" },
           { id: "bg-invitation-gold", label: "🟡 اللون الذهبي العام (كل الدعوة)" },
           { id: "bg-hero-glow", label: "نسبة توهج الضوء الذهبي بالقسم الأول" },
@@ -2669,7 +2670,7 @@ function WisalTemplateTwoView({
           { id: "bg-rsvp-counter-btn", label: "خلفية زري + / -" },
           { id: "bg-rsvp-option-unselected", label: "خلفية أزرار الحضور (غير محددة)" },
           { id: "bg-rsvp-submit", label: "خلفية زر إرسال التأكيد" },
-        ]}
+        ], ["bg-verse-section", "bg-countdown-section", "bg-venue-section", "bg-location-section", "bg-rsvp-section"])}
       />
     )}
     {editable && (
@@ -3262,7 +3263,7 @@ function WisalTemplateThreeView({
           </EditableBackground>
 
           {/* الأقسام السفلية (مكبرة بنسبة 20%) */}
-          <div className="w-full bg-[#FAF7F2] text-[#3D312A] relative z-20">
+          <div className="w-full bg-[#FAF7F2] text-[#3D312A] relative z-20 flex flex-col">
             {/* قسم الآية وبطاقة الدعوة والعداد التنازلي — خلفية كريمية
                 (قابلة للتلوين أو وضع صورة من التصميم المباشر) */}
 <DuplicableSection sectionKey="verse">
@@ -3772,7 +3773,7 @@ function WisalTemplateThreeView({
     {editable && <EditPanel />}
     {editable && (
       <BackgroundsMenu
-        sections={[
+        sections={withSectionOrder(inv.textStyles, [
           { id: "bg-glass-splash", label: "🖼 صورة الشاشة الأولى (للفتح الزجاجي — اللي تنشق نصين)" },
           { id: "bg-invitation-gold", label: "🟡 اللون الذهبي العام (كل الدعوة)" },
           { id: "bg-hero-glow", label: "نسبة توهج الضوء الذهبي بالقسم الأول" },
@@ -3794,7 +3795,7 @@ function WisalTemplateThreeView({
           { id: "bg-rsvp-counter-btn", label: "خلفية زري + / -" },
           { id: "bg-rsvp-option-unselected", label: "خلفية أزرار الحضور (غير محددة)" },
           { id: "bg-rsvp-submit", label: "خلفية زر إرسال التأكيد" },
-        ]}
+        ], ["bg-verse-section", "bg-countdown-section", "bg-venue-section", "bg-location-section", "bg-rsvp-section"])}
       />
     )}
     {editable && (

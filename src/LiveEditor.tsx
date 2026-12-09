@@ -2161,7 +2161,29 @@ export interface BackgroundSectionOption {
   // وزر "➕ إضافة قسم". الترتيب يتخزن بـ styles[orderKey].text كـ JSON {order:[...], added:[...]}.
   orderKey?: string
   movable?: boolean
-  removable?: boolean
+  removable?: boolean // قسم مضاف: حذف فعلي. غيره: الحذف = إخفاء (يتسترجع بزر 🚫)
+  addable?: boolean // يظهر زر "➕ إضافة قسم جديد" (أقسام الصور المضافة)
+}
+
+export const SECTIONS_ORDER_KEY = "sections-order"
+
+// يرتب أقسام القائمة القابلة للنقل حسب الترتيب المحفوظ، ويعلّمها movable. الباقي يبقى بمكانه.
+export function withSectionOrder(
+  styles: Record<string, TextStyle> | undefined,
+  items: BackgroundSectionOption[],
+  movableIds: string[],
+): BackgroundSectionOption[] {
+  const saved = parseSectionOrder((styles?.[SECTIONS_ORDER_KEY] as any)?.text).order
+  const rank = (id: string) => {
+    const i = saved.indexOf(id)
+    return i >= 0 ? i : 1000 + movableIds.indexOf(id)
+  }
+  const mov = items
+    .filter((x) => movableIds.includes(x.id))
+    .map((x) => ({ ...x, movable: true, orderKey: SECTIONS_ORDER_KEY }))
+    .sort((a, b) => rank(a.id) - rank(b.id))
+  const rest = items.filter((x) => !movableIds.includes(x.id))
+  return [...mov, ...rest]
 }
 
 export function parseSectionOrder(raw: string | undefined): { order: string[]; added: string[] } {
@@ -2181,6 +2203,7 @@ export function BackgroundsMenu({ sections }: { sections: BackgroundSectionOptio
   const [open, setOpen] = useState(false)
   const sectionsKey = JSON.stringify(sections)
   const orderKey = sections.find((x) => x.orderKey)?.orderKey
+  const canAdd = sections.some((x) => x.addable)
   // ترتيب الأقسام القابلة للنقل بالشكل الحالي (القائمة تجي مرتبة من القالب)
   const movableIds = sections.filter((x) => x.movable).map((x) => x.id)
   const saveOrder = (order: string[], added: string[]) =>
@@ -2251,10 +2274,12 @@ export function BackgroundsMenu({ sections }: { sections: BackgroundSectionOptio
               )}
               {firstOther && (
                 <>
-                  <button onClick={addSection}
-                    style={{ margin: "4px 0", padding: "8px 10px", borderRadius: 8, border: "1px dashed #B8862F", background: "rgba(184,134,47,.1)", color: "#F1D989", fontSize: 12, cursor: "pointer" }}>
-                    ➕ إضافة قسم جديد (ارفعي صورته)
-                  </button>
+                  {canAdd && (
+                    <button onClick={addSection}
+                      style={{ margin: "4px 0", padding: "8px 10px", borderRadius: 8, border: "1px dashed #B8862F", background: "rgba(184,134,47,.1)", color: "#F1D989", fontSize: 12, cursor: "pointer" }}>
+                      ➕ إضافة قسم جديد (ارفعي صورته)
+                    </button>
+                  )}
                   <div style={{ color: "#B8862F", fontSize: 11, fontWeight: 700, padding: "6px 6px 2px", fontFamily: "system-ui, sans-serif" }}>🪟 البطاقات والعناصر</div>
                 </>
               )}
@@ -2288,8 +2313,14 @@ export function BackgroundsMenu({ sections }: { sections: BackgroundSectionOptio
                       style={{ flexShrink: 0, width: 26, height: 26, borderRadius: "50%", border: "1px solid #3A2A1E", background: "transparent", color: "#F1D989", fontSize: 11, cursor: "pointer" }}>▼</button>
                   </>
                 )}
-                {s.removable && (
-                  <button onClick={(e) => { e.stopPropagation(); removeSection(s.id) }} title="حذف هذا القسم"
+                {s.movable && (s.removable || !isHidden) && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      if (s.removable) removeSection(s.id)
+                      else updateStyle(s.id, { hidden: true })
+                    }}
+                    title={s.removable ? "حذف هذا القسم" : "حذف القسم (تقدرين ترجعينه بزر 🚫)"}
                     style={{ flexShrink: 0, width: 26, height: 26, borderRadius: "50%", border: "1px solid #7a2b2b", background: "transparent", color: "#ff9a9a", fontSize: 12, cursor: "pointer" }}>🗑</button>
                 )}
                 {/* تشغيل/إطفاء سريع بدون فتح اللوحة الجانبية */}
@@ -2317,7 +2348,7 @@ export function BackgroundsMenu({ sections }: { sections: BackgroundSectionOptio
               </Fragment>
             )
           })}
-          {orderKey && !sections.some((x) => !x.movable) && (
+          {canAdd && !sections.some((x) => !x.movable) && (
             <button onClick={addSection}
               style={{ marginTop: 4, padding: "8px 10px", borderRadius: 8, border: "1px dashed #B8862F", background: "rgba(184,134,47,.1)", color: "#F1D989", fontSize: 12, cursor: "pointer" }}>
               ➕ إضافة قسم جديد (ارفعي صورته)
@@ -2618,8 +2649,12 @@ export function DuplicableSection({ sectionKey, children }: { sectionKey: string
     setSectionCopies(sectionKey, copies + 1, ids)
   }
 
+  // ترتيب الأقسام (من 🎨 الخلفيات): الحاوية flex عمودي، والقسم + نسخه ينتقلون مع بعض
+  const savedOrder = parseSectionOrder((styles[SECTIONS_ORDER_KEY] as any)?.text).order
+  const oi = savedOrder.indexOf(`bg-${sectionKey}-section`)
+  const defaultIdx = ["verse", "countdown", "venue", "location", "rsvp"].indexOf(sectionKey)
   return (
-    <>
+    <div style={{ order: oi >= 0 ? oi : 1000 + defaultIdx }}>
       <div ref={wrapRef} style={{ display: "contents" }}>
         {children}
       </div>
@@ -2630,6 +2665,6 @@ export function DuplicableSection({ sectionKey, children }: { sectionKey: string
           {editable && idx === copies - 1 && bar("🗑 حذف آخر نسخة من القسم", () => setSectionCopies(sectionKey, copies - 1), true)}
         </IdPrefixContext.Provider>
       ))}
-    </>
+    </div>
   )
 }

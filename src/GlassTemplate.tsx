@@ -884,30 +884,38 @@ export default function GlassTemplateView({
         style={{ height: 460, ...sectionStyle(PLACEHOLDER_BG), pointerEvents: "auto", boxShadow: "0 14px 40px rgba(60,30,20,.2)" }}
       />
   )
+  // الأقسام قابلة للترتيب والإضافة من التصميم المباشر (🎨 الخلفيات): الترتيب والمضاف بـ textStyles["glass-sections"]
+  const secCfg = parseSectionOrder((inv.textStyles?.["glass-sections"] as any)?.text)
+  const secDefs: { id: string; label: string; node: ReactNode; custom?: boolean }[] = [
+    { id: "bg-glass-sec-hero", label: "قسم: الأول (بطاقة تتشرف)", node: heroCardUi },
+    ...(!fieldOff(inv, "eventDateTime")
+      ? [{ id: "bg-glass-sec-date", label: "قسم: التقويم والعداد", node: (<><div className="w-full flex flex-col items-center gap-6">{calBlock}</div>{!scrollBg && gap(150)}{countdownCardUi}</>) as ReactNode }]
+      : []),
+    { id: "bg-glass-sec-program", label: "قسم: البرنامج", node: card("bg-glass-card-program", programInner) },
+    { id: "bg-glass-sec-details", label: "قسم: التفاصيل والمكان", node: <DetailsBlock /> },
+    { id: "bg-glass-sec-closing", label: "قسم: الدعاء الختامي", node: card("bg-glass-card-closing", closingInner) },
+    { id: "bg-glass-sec-gallery", label: "قسم: المعرض", node: galleryUi },
+    { id: "bg-glass-sec-wishes", label: "قسم: التهاني والختام", node: (<><Wishes phone={phone} />{footerUi}</>) as ReactNode },
+    ...secCfg.added.map((id, i) => ({ id, label: `قسم صورة ${i + 1} (مضاف)`, node: null as ReactNode, custom: true })),
+  ]
+  const secOrdered = [
+    ...secCfg.order.map((id) => secDefs.find((d) => d.id === id)).filter(Boolean),
+    ...secDefs.filter((d) => !secCfg.order.includes(d.id)),
+  ] as typeof secDefs
   const flowUi = (
     <div className="w-full flex flex-col items-center px-6">
       {gap(1080)}
-      {heroCardUi}
-      {!fieldOff(inv, "eventDateTime") && (
-        <>
-          {gap(190)}
-          <div className="w-full flex flex-col items-center gap-6">{calBlock}</div>
-          {gap(150)}
-          {countdownCardUi}
-        </>
-      )}
-      {gap(230)}
-      {card("bg-glass-card-program", programInner)}
-      {gap(230)}
-      <DetailsBlock />
-      {gap(200)}
-      {card("bg-glass-card-closing", closingInner)}
-      {gap(200)}
-      {galleryUi}
-      {gap(200)}
-      <Wishes phone={phone} />
-      {gap(90)}
-      {footerUi}
+      {secOrdered
+        .filter((d) => editable || !(inv.textStyles?.[d.id] as any)?.hidden)
+        .map((d, i) => {
+          const off = !!(inv.textStyles?.[d.id] as any)?.hidden
+          return (
+            <Fragment key={d.id}>
+              {i > 0 && gap(200)}
+              <div className="w-full flex flex-col items-center" data-ghost={off ? "1" : undefined} style={{ opacity: off ? 0.35 : 1 }}>{d.node}</div>
+            </Fragment>
+          )
+        })}
       <LengthControl />
     </div>
   )
@@ -926,24 +934,6 @@ export default function GlassTemplateView({
       {children}
     </EditableBackground>
   )
-  // الأقسام قابلة للترتيب والإضافة من التصميم المباشر (🎨 الخلفيات): الترتيب والمضاف بـ textStyles["glass-sections"]
-  const secCfg = parseSectionOrder((inv.textStyles?.["glass-sections"] as any)?.text)
-  const secDefs: { id: string; label: string; node: ReactNode; custom?: boolean }[] = [
-    { id: "bg-glass-sec-hero", label: "قسم: الأول (بطاقة تتشرف)", node: heroCardUi },
-    ...(!fieldOff(inv, "eventDateTime")
-      ? [{ id: "bg-glass-sec-date", label: "قسم: التقويم والعداد", node: (<><div className="w-full flex flex-col items-center gap-6">{calBlock}</div>{countdownCardUi}</>) as ReactNode }]
-      : []),
-    { id: "bg-glass-sec-program", label: "قسم: البرنامج", node: card("bg-glass-card-program", programInner) },
-    { id: "bg-glass-sec-details", label: "قسم: التفاصيل والمكان", node: <DetailsBlock /> },
-    { id: "bg-glass-sec-closing", label: "قسم: الدعاء الختامي", node: card("bg-glass-card-closing", closingInner) },
-    { id: "bg-glass-sec-gallery", label: "قسم: المعرض", node: galleryUi },
-    { id: "bg-glass-sec-wishes", label: "قسم: التهاني والختام", node: (<><Wishes phone={phone} />{footerUi}</>) as ReactNode },
-    ...secCfg.added.map((id, i) => ({ id, label: `قسم صورة ${i + 1} (مضاف)`, node: null as ReactNode, custom: true })),
-  ]
-  const secOrdered = [
-    ...secCfg.order.map((id) => secDefs.find((d) => d.id === id)).filter(Boolean),
-    ...secDefs.filter((d) => !secCfg.order.includes(d.id)),
-  ] as typeof secDefs
   const sectionsUi = (
     <div className="w-full">
       {secOrdered.map((d, n) => <Fragment key={d.id}>{sec(d.id, d.node, n + 1)}</Fragment>)}
@@ -1261,17 +1251,16 @@ export default function GlassTemplateView({
               { id: "bg-glass-card-closing", label: "🪟 بطاقة الدعاء الختامي" },
               { id: "bg-glass-gallery", label: "🖼 صورة المعرض" },
               { id: "bg-glass-dock", label: "🪟 شريط الأيقونات السفلي" },
+              ...secOrdered.map((d, n) => ({
+                id: d.id,
+                label: scrollBg ? `🖼 ${n + 1}. ${d.label} (صورة 1080×1920)` : `📑 ${n + 1}. ${d.label}`,
+                orderKey: "glass-sections",
+                movable: true,
+                removable: !!d.custom,
+                addable: scrollBg,
+              })),
               ...(scrollBg
-                ? [
-                    ...secOrdered.map((d, n) => ({
-                      id: d.id,
-                      label: `🖼 ${n + 1}. ${d.label} (صورة 1080×1920)`,
-                      orderKey: "glass-sections",
-                      movable: true,
-                      removable: !!d.custom,
-                    })),
-                    { id: "bg-glass-page", label: "🖼 صورة افتراضية لكل الأقسام (اللي ما لها صورة)" },
-                  ]
+                ? [{ id: "bg-glass-page", label: "🖼 صورة افتراضية لكل الأقسام (اللي ما لها صورة)" }]
                 : [{ id: "bg-glass-page", label: "🖼 خلفية الدعوة (ثابتة بدون أقسام)" }]),
             ]}
           />
