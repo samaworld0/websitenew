@@ -21,7 +21,7 @@ export function petalsConfig(inv: Pick<Invitation, "textStyles">) {
   const first = String(st.text || "").split(",").map((c) => c.trim()).find((c) => /^#[0-9a-f]{6}$/i.test(c))
   const stages: PetalStage[] = Array.isArray(st.stages)
     ? st.stages.filter((x: any) => PETAL_STAGES.some((o) => o.id === x))
-    : PETAL_STAGES.map((o) => o.id) // الافتراضي: كل المراحل
+    : PETAL_STAGES.map((o) => o.id).filter((id) => id !== "rest") // الافتراضي: الفراشات بحدود القسم الأول فقط (ما تنزل لباقي الدعوة)
   const url = typeof st.videoUrl === "string" ? st.videoUrl.trim() : ""
   return {
     on: !!st.hidden,
@@ -67,8 +67,9 @@ export function useOpenPhase(): OpenPhase {
 const HAS_RVFC = typeof HTMLVideoElement !== "undefined" && "requestVideoFrameCallback" in HTMLVideoElement.prototype
 
 export function PetalsOverlay({
-  src = BUTTERFLY_VIDEO, color, speed, visible = true, fade = 2, delay = 0, opacity = 100,
-}: { src?: string; color: string; speed: number; visible?: boolean; fade?: number; delay?: number; opacity?: number }) {
+  src = BUTTERFLY_VIDEO, color, speed, visible = true, fade = 2, delay = 0, opacity = 100, follow = false,
+}: { src?: string; color: string; speed: number; visible?: boolean; fade?: number; delay?: number; opacity?: number; follow?: boolean }) {
+  const wrapRef = useRef<HTMLDivElement>(null)
   const ref = useRef<HTMLVideoElement>(null)
   const cvRef = useRef<HTMLCanvasElement>(null)
   const [shown, setShown] = useState(false)
@@ -145,9 +146,50 @@ export function PetalsOverlay({
     return () => { cancelAnimationFrame(raf); try { (v as any).cancelVideoFrameCallback(vfc) } catch {} }
   }, [smooth, src])
 
+  // وضع "بحدود القسم الأول": الطبقة تاخذ ارتفاع القسم الأول فقط وتتحرك مع السكرول، فتطلع معه ولا تنزل لباقي الدعوة
+  useEffect(() => {
+    const w = wrapRef.current
+    const root = w?.parentElement
+    if (!w || !root || !follow) return
+    let scroller: HTMLElement | null = null
+    const heroEl = () =>
+      scroller &&
+      ((scroller.querySelector('[data-editable-id$="bg-hero-section"]') ||
+        scroller.querySelector('[data-editable-id^="bg-glass-sec-"]') ||
+        scroller.querySelector('[data-editable-id="bg-glass-card-hero"]')) as HTMLElement | null)
+    const update = () => {
+      if (!scroller || !scroller.isConnected) scroller = root.querySelector<HTMLElement>(".royal-scroll, .glass-scroll")
+      if (!scroller) return
+      const st = scroller.scrollTop
+      const el = heroEl()
+      let h = scroller.clientHeight
+      if (el) {
+        const b = el.getBoundingClientRect().bottom - scroller.getBoundingClientRect().top + st
+        if (b > 40) h = b
+      }
+      w.style.bottom = "auto"
+      w.style.height = `${Math.round(h)}px`
+      w.style.transform = `translate3d(0,${-st}px,0)`
+    }
+    update()
+    const onScroll = () => update()
+    root.addEventListener("scroll", onScroll, true)
+    const iv = window.setInterval(update, 400) // الصور والخطوط ممكن تغيّر ارتفاع القسم بعد التحميل
+    window.addEventListener("resize", update)
+    return () => {
+      root.removeEventListener("scroll", onScroll, true)
+      window.clearInterval(iv)
+      window.removeEventListener("resize", update)
+      w.style.bottom = ""
+      w.style.height = ""
+      w.style.transform = ""
+    }
+  }, [follow])
+
   const base = { width: "100%", height: "100%", display: "block" } as const
   return (
     <div
+      ref={wrapRef}
       aria-hidden
       style={{
         position: "absolute", inset: 0, pointerEvents: "none", zIndex: 55, mixBlendMode: "screen", overflow: "hidden",

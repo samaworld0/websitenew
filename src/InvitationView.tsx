@@ -3935,7 +3935,9 @@ export default function InvitationFullView({
   const openPhase = useOpenPhase()
   const [scrollStage, setScrollStage] = useState<"hero" | "rest">("hero")
   const stage = openPhase === "open" ? scrollStage : openPhase
-  const petalsVisible = petals.stages.includes(stage as any)
+  // بدون "باقي الدعوة": الفراشات تلتزم بحدود القسم الأول وتتحرك مع السكرول وتطلع معه
+  const petalsFollow = petals.stages.includes("hero") && !petals.stages.includes("rest")
+  const petalsVisible = petalsFollow && openPhase === "open" ? true : petals.stages.includes(stage as any)
   const rootRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = rootRef.current
@@ -3953,7 +3955,7 @@ export default function InvitationFullView({
 
   return (
     <div ref={rootRef} className="fixed inset-0 z-50 flex flex-col w-full h-full bg-[#0D0706]">
-      {petals.on && <PetalsOverlay key={petals.src} src={petals.src} color={petals.color} speed={petals.speed} fade={petals.fade} delay={petals.delay} opacity={petals.opacity} visible={petalsVisible} />}
+      {petals.on && <PetalsOverlay key={petals.src} src={petals.src} color={petals.color} speed={petals.speed} fade={petals.fade} delay={petals.delay} opacity={petals.opacity} follow={petalsFollow} visible={petalsVisible} />}
       {overlayOpen && openStyle === "glass" && <GlassOpeningOverlay inv={inv} />}
       {overlayOpen && (openStyle === "door1" || openStyle === "door2" || openStyle === "door3") && (
         <DoorOpeningOverlay inv={inv} n={openStyle === "door1" ? 1 : openStyle === "door2" ? 2 : 3} customFonts={customFonts} />
