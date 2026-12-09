@@ -452,6 +452,47 @@ function InViewCard({ id, active, always, style, children, flush }: { id: string
   )
 }
 
+// شارة رقم القسم وقياسه (بوضع التعديل فقط): رقم صغير دايماً، ولما تحددين القسم تظهر تفاصيل القياس
+function SecBadge({ id, n }: { id: string; n: number }) {
+  const { selectedId } = useEditMode()
+  const ref = useRef<HTMLSpanElement>(null)
+  const [sz, setSz] = useState<[number, number]>([0, 0])
+  useEffect(() => {
+    const el = ref.current?.parentElement
+    if (!el) return
+    const ro = new ResizeObserver(() => {
+      const r = el.getBoundingClientRect()
+      setSz([Math.round(r.width), Math.round(r.height)])
+    })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  const on = selectedId === id
+  const grown = sz[0] > 0 && Math.abs(sz[1] - (sz[0] * 16) / 9) > 3
+  return (
+    <span
+      ref={ref}
+      data-sec-badge
+      style={{
+        position: "absolute", top: 8, insetInlineStart: 8, zIndex: 40, pointerEvents: "none",
+        background: on ? "rgba(184,134,47,.95)" : "rgba(0,0,0,.55)", color: "#fff", fontSize: on ? 12 : 11, fontWeight: 700,
+        fontFamily: "system-ui, sans-serif", padding: on ? "5px 12px" : "2px 8px", lineHeight: 1.5,
+        boxShadow: "0 2px 8px rgba(0,0,0,.3)", direction: "rtl", maxWidth: "75%", borderRadius: on ? 14 : 999,
+      }}
+    >
+      <span>قسم <bdi dir="ltr">{n}</bdi></span>
+      {on && (
+        <>
+          <span> · <bdi dir="ltr">{sz[0]}×{sz[1]} px</bdi></span>
+          <span style={{ display: "block", fontSize: 11, fontWeight: 500, opacity: 0.95 }}>
+            {grown ? "⚠ أطول من 9:16 (المحتوى كبّره)" : <>نسبة 9:16 = صورة <bdi dir="ltr">1080×1920</bdi></>}
+          </span>
+        </>
+      )}
+    </span>
+  )
+}
+
 export default function GlassTemplateView({
   inv,
   editable = false,
@@ -875,12 +916,13 @@ export default function GlassTemplateView({
   // الصورة تنحط cover على قسم نسبته نفس نسبة الصورة فتنعرض كاملة بدون تمطيط أو قص.
   // لو المحتوى أطول من القسم يكبر القسم تلقائياً (والصورة تبقى بدون تشويه).
   const pageImg = (inv.textStyles?.["bg-glass-page"] as any)?.imageUrl as string | undefined
-  const sec = (id: string, children: ReactNode) => (
+  const sec = (id: string, children: ReactNode, n = 0) => (
     <EditableBackground
       id={id}
       className="w-full flex flex-col items-center justify-center gap-8 px-6 py-10"
       style={{ aspectRatio: "1080 / 1920", maxWidth: 520, margin: "0 auto", ...sectionStyle(pageImg || bg), pointerEvents: "auto" }}
     >
+      {editable && n > 0 && <SecBadge id={id} n={n} />}
       {children}
     </EditableBackground>
   )
@@ -904,7 +946,7 @@ export default function GlassTemplateView({
   ] as typeof secDefs
   const sectionsUi = (
     <div className="w-full">
-      {secOrdered.map((d) => <Fragment key={d.id}>{sec(d.id, d.node)}</Fragment>)}
+      {secOrdered.map((d, n) => <Fragment key={d.id}>{sec(d.id, d.node, n + 1)}</Fragment>)}
       <LengthControl />
     </div>
   )
