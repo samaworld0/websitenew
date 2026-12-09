@@ -2225,22 +2225,42 @@ export interface BackgroundSectionOption {
 export const SECTIONS_ORDER_KEY = "sections-order"
 
 // يرتب أقسام القائمة القابلة للنقل حسب الترتيب المحفوظ، ويعلّمها movable. الباقي يبقى بمكانه.
+const SECTION_KEYS = ["verse", "countdown", "venue", "location", "rsvp"]
+// قيمة ترتيب (CSS order، رقم صحيح) للقسم الأصلي (copy=0) أو لنسخة منه. النسخة الجديدة بلا ترتيب محفوظ تجي بعد أصلها مباشرة.
+export function sectionOrderValue(saved: string[], key: string, copy: number): number {
+  const baseId = `bg-${key}-section`
+  const id = copy ? `sec-${key}-${copy}--${baseId}` : baseId
+  const i = saved.indexOf(id)
+  if (i >= 0) return i * 100
+  const bi = saved.indexOf(baseId)
+  const baseVal = bi >= 0 ? bi * 100 : (1000 + Math.max(0, SECTION_KEYS.indexOf(key)) * 10) * 100
+  return baseVal + copy
+}
+
 export function withSectionOrder(
   styles: Record<string, TextStyle> | undefined,
   items: BackgroundSectionOption[],
   movableIds: string[],
 ): BackgroundSectionOption[] {
   const saved = parseSectionOrder((styles?.[SECTIONS_ORDER_KEY] as any)?.text).order
-  const rank = (id: string) => {
-    const i = saved.indexOf(id)
-    return i >= 0 ? i : 1000 + movableIds.indexOf(id)
+  const mov: (BackgroundSectionOption & { _v: number })[] = []
+  for (const x of items.filter((y) => movableIds.includes(y.id))) {
+    const key = x.id.replace(/^bg-/, "").replace(/-section$/, "")
+    mov.push({ ...x, movable: true, orderKey: SECTIONS_ORDER_KEY, _v: sectionOrderValue(saved, key, 0) })
+    const n = Math.max(0, Math.min(5, (styles?.[`section-copies-${key}`] as any)?.copies || 0))
+    for (let i = 1; i <= n; i++) {
+      mov.push({
+        id: `sec-${key}-${i}--${x.id}`,
+        label: `${x.label} — نسخة ${i}`,
+        movable: true,
+        orderKey: SECTIONS_ORDER_KEY,
+        _v: sectionOrderValue(saved, key, i),
+      })
+    }
   }
-  const mov = items
-    .filter((x) => movableIds.includes(x.id))
-    .map((x) => ({ ...x, movable: true, orderKey: SECTIONS_ORDER_KEY }))
-    .sort((a, b) => rank(a.id) - rank(b.id))
+  mov.sort((p, q) => p._v - q._v)
   const rest = items.filter((x) => !movableIds.includes(x.id))
-  return [...mov, ...rest]
+  return [...mov.map(({ _v, ...o }) => o), ...rest]
 }
 
 export function parseSectionOrder(raw: string | undefined): { order: string[]; added: string[] } {
@@ -2714,34 +2734,36 @@ export function DuplicableSection({ sectionKey, children }: { sectionKey: string
     setSectionCopies(sectionKey, copies + 1, ids, emptyCopy)
   }
 
-  // ترتيب الأقسام (من 🎨 الخلفيات): الحاوية flex عمودي، والقسم + نسخه ينتقلون مع بعض
+  // ترتيب الأقسام (من 🎨 الخلفيات): الحاوية flex عمودي، وكل قسم (والنسخ) له ترتيبه المستقل
   const savedOrder = parseSectionOrder((styles[SECTIONS_ORDER_KEY] as any)?.text).order
-  const oi = savedOrder.indexOf(`bg-${sectionKey}-section`)
-  const defaultIdx = ["verse", "countdown", "venue", "location", "rsvp"].indexOf(sectionKey)
   return (
-    <div style={{ order: oi >= 0 ? oi : 1000 + defaultIdx }}>
-      <div ref={wrapRef} style={{ display: "contents" }}>
-        {children}
-      </div>
-      {editable && copies < 5 && (
-        <div style={{ display: "flex", justifyContent: "center", gap: 8, padding: "6px 0", background: "#fefcf8", flexWrap: "wrap" }}>
-          {[
-            { label: "➕ تكرار القسم فاضي (نفس القياس)", fn: () => add(true) },
-            { label: "➕ تكرار بالمحتويات", fn: () => add(false) },
-          ].map((b) => (
-            <button key={b.label} type="button" onClick={b.fn}
-              style={{ padding: "6px 14px", borderRadius: 999, fontSize: 12, fontWeight: 700, cursor: "pointer", border: "1px solid #B8862F", color: "#8a5f14", background: "#fff" }}>
-              {b.label}
-            </button>
-          ))}
-        </div>
-      )}
-      {Array.from({ length: copies }, (_, idx) => (
-        <IdPrefixContext.Provider key={idx} value={`${parentPrefix}sec-${sectionKey}-${idx + 1}--`}>
+    <>
+      <div style={{ order: sectionOrderValue(savedOrder, sectionKey, 0) }}>
+        <div ref={wrapRef} style={{ display: "contents" }}>
           {children}
-          {editable && idx === copies - 1 && bar("🗑 حذف آخر نسخة من القسم", () => setSectionCopies(sectionKey, copies - 1), true)}
-        </IdPrefixContext.Provider>
+        </div>
+        {editable && copies < 5 && (
+          <div style={{ display: "flex", justifyContent: "center", gap: 8, padding: "6px 0", background: "#fefcf8", flexWrap: "wrap" }}>
+            {[
+              { label: "➕ تكرار القسم فاضي (نفس القياس)", fn: () => add(true) },
+              { label: "➕ تكرار بالمحتويات", fn: () => add(false) },
+            ].map((b) => (
+              <button key={b.label} type="button" onClick={b.fn}
+                style={{ padding: "6px 14px", borderRadius: 999, fontSize: 12, fontWeight: 700, cursor: "pointer", border: "1px solid #B8862F", color: "#8a5f14", background: "#fff" }}>
+                {b.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      {Array.from({ length: copies }, (_, idx) => (
+        <div key={idx} style={{ order: sectionOrderValue(savedOrder, sectionKey, idx + 1) }}>
+          <IdPrefixContext.Provider value={`${parentPrefix}sec-${sectionKey}-${idx + 1}--`}>
+            {children}
+            {editable && idx === copies - 1 && bar("🗑 حذف آخر نسخة من القسم", () => setSectionCopies(sectionKey, copies - 1), true)}
+          </IdPrefixContext.Provider>
+        </div>
       ))}
-    </div>
+    </>
   )
 }
