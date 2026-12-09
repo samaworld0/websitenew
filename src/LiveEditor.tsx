@@ -2156,12 +2156,52 @@ export function EditPanel() {
 export interface BackgroundSectionOption {
   id: string
   label: string
+  // ترتيب الأقسام: لو orderKey موجود تظهر أزرار ▲ ▼ للقسم (movable) و🗑 للأقسام المضافة (removable)
+  // وزر "➕ إضافة قسم". الترتيب يتخزن بـ styles[orderKey].text كـ JSON {order:[...], added:[...]}.
+  orderKey?: string
+  movable?: boolean
+  removable?: boolean
+}
+
+export function parseSectionOrder(raw: string | undefined): { order: string[]; added: string[] } {
+  try {
+    const j = JSON.parse(raw || "{}")
+    return {
+      order: Array.isArray(j.order) ? j.order.filter((x: any) => typeof x === "string") : [],
+      added: Array.isArray(j.added) ? j.added.filter((x: any) => typeof x === "string") : [],
+    }
+  } catch {
+    return { order: [], added: [] }
+  }
 }
 
 export function BackgroundsMenu({ sections }: { sections: BackgroundSectionOption[] }) {
-  const { editable, styles, selectedId, setSelectedId, updateStyle } = useEditMode()
+  const { editable, styles, selectedId, setSelectedId, updateStyle, resetStyle } = useEditMode()
   const [open, setOpen] = useState(false)
   const sectionsKey = JSON.stringify(sections)
+  const orderKey = sections.find((x) => x.orderKey)?.orderKey
+  // ترتيب الأقسام القابلة للنقل بالشكل الحالي (القائمة تجي مرتبة من القالب)
+  const movableIds = sections.filter((x) => x.movable).map((x) => x.id)
+  const saveOrder = (order: string[], added: string[]) =>
+    orderKey && updateStyle(orderKey, { text: JSON.stringify({ order, added }) } as any)
+  const curAdded = orderKey ? parseSectionOrder((styles[orderKey] as any)?.text).added : []
+  const moveSection = (id: string, dir: -1 | 1) => {
+    const i = movableIds.indexOf(id), j = i + dir
+    if (i < 0 || j < 0 || j >= movableIds.length) return
+    const next = [...movableIds]
+    ;[next[i], next[j]] = [next[j], next[i]]
+    saveOrder(next, curAdded)
+  }
+  const addSection = () => {
+    const id = `bg-glass-sec-x${Date.now().toString(36)}`
+    saveOrder([...movableIds, id], [...curAdded, id])
+    setSelectedId(id)
+    setOpen(false)
+  }
+  const removeSection = (id: string) => {
+    saveOrder(movableIds.filter((x) => x !== id), curAdded.filter((x) => x !== id))
+    resetStyle(id)
+  }
   useEffect(() => {
     if (IN_DESIGN_FRAME) window.parent.postMessage({ type: "design-sections", sections }, window.location.origin)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2193,9 +2233,9 @@ export function BackgroundsMenu({ sections }: { sections: BackgroundSectionOptio
             display: "flex",
             flexDirection: "column",
             gap: 3,
-            maxHeight: 320,
+            maxHeight: 380,
             overflowY: "auto",
-            minWidth: 240,
+            minWidth: 280,
             boxShadow: "0 12px 30px rgba(0,0,0,.4)",
           }}
         >
@@ -2224,6 +2264,18 @@ export function BackgroundsMenu({ sections }: { sections: BackgroundSectionOptio
                 >
                   {s.label}
                 </button>
+                {s.movable && (
+                  <>
+                    <button onClick={(e) => { e.stopPropagation(); moveSection(s.id, -1) }} title="نقل لفوق"
+                      style={{ flexShrink: 0, width: 26, height: 26, borderRadius: "50%", border: "1px solid #3A2A1E", background: "transparent", color: "#F1D989", fontSize: 11, cursor: "pointer" }}>▲</button>
+                    <button onClick={(e) => { e.stopPropagation(); moveSection(s.id, 1) }} title="نقل لتحت"
+                      style={{ flexShrink: 0, width: 26, height: 26, borderRadius: "50%", border: "1px solid #3A2A1E", background: "transparent", color: "#F1D989", fontSize: 11, cursor: "pointer" }}>▼</button>
+                  </>
+                )}
+                {s.removable && (
+                  <button onClick={(e) => { e.stopPropagation(); removeSection(s.id) }} title="حذف هذا القسم"
+                    style={{ flexShrink: 0, width: 26, height: 26, borderRadius: "50%", border: "1px solid #7a2b2b", background: "transparent", color: "#ff9a9a", fontSize: 12, cursor: "pointer" }}>🗑</button>
+                )}
                 {/* تشغيل/إطفاء سريع بدون فتح اللوحة الجانبية */}
                 <button
                   onClick={(e) => {
@@ -2248,6 +2300,12 @@ export function BackgroundsMenu({ sections }: { sections: BackgroundSectionOptio
               </div>
             )
           })}
+          {orderKey && (
+            <button onClick={addSection}
+              style={{ marginTop: 4, padding: "8px 10px", borderRadius: 8, border: "1px dashed #B8862F", background: "rgba(184,134,47,.1)", color: "#F1D989", fontSize: 12, cursor: "pointer" }}>
+              ➕ إضافة قسم جديد (ارفعي صورته)
+            </button>
+          )}
         </div>
       )}
       <button

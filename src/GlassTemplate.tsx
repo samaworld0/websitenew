@@ -1,6 +1,6 @@
 import { isMusicOff } from "./openStyle"
 import { setOpenPhase } from "./PetalsOverlay"
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react"
 import type { Invitation, TextStyle, CustomFont } from "./types"
 import { submitRSVP, uploadMedia } from "./backend"
 import { isQrEnabled, registerRsvpQr, RsvpQrCard } from "./rsvpQr"
@@ -12,6 +12,7 @@ import {
   EditPanel,
   useEditMode,
   BackgroundsMenu,
+  parseSectionOrder,
 } from "./LiveEditor"
 
 // ─── قالب "زجاج" (wisal4): شاشة أولى بشعار داخل زجاج ناعم → ضغطة تشق الشاشة
@@ -883,25 +884,27 @@ export default function GlassTemplateView({
       {children}
     </EditableBackground>
   )
+  // الأقسام قابلة للترتيب والإضافة من التصميم المباشر (🎨 الخلفيات): الترتيب والمضاف بـ textStyles["glass-sections"]
+  const secCfg = parseSectionOrder((inv.textStyles?.["glass-sections"] as any)?.text)
+  const secDefs: { id: string; label: string; node: ReactNode; custom?: boolean }[] = [
+    { id: "bg-glass-sec-hero", label: "قسم: الأول (بطاقة تتشرف)", node: heroCardUi },
+    ...(!fieldOff(inv, "eventDateTime")
+      ? [{ id: "bg-glass-sec-date", label: "قسم: التقويم والعداد", node: (<><div className="w-full flex flex-col items-center gap-6">{calBlock}</div>{countdownCardUi}</>) as ReactNode }]
+      : []),
+    { id: "bg-glass-sec-program", label: "قسم: البرنامج", node: card("bg-glass-card-program", programInner) },
+    { id: "bg-glass-sec-details", label: "قسم: التفاصيل والمكان", node: <DetailsBlock /> },
+    { id: "bg-glass-sec-closing", label: "قسم: الدعاء الختامي", node: card("bg-glass-card-closing", closingInner) },
+    { id: "bg-glass-sec-gallery", label: "قسم: المعرض", node: galleryUi },
+    { id: "bg-glass-sec-wishes", label: "قسم: التهاني والختام", node: (<><Wishes phone={phone} />{footerUi}</>) as ReactNode },
+    ...secCfg.added.map((id, i) => ({ id, label: `قسم صورة ${i + 1} (مضاف)`, node: null as ReactNode, custom: true })),
+  ]
+  const secOrdered = [
+    ...secCfg.order.map((id) => secDefs.find((d) => d.id === id)).filter(Boolean),
+    ...secDefs.filter((d) => !secCfg.order.includes(d.id)),
+  ] as typeof secDefs
   const sectionsUi = (
     <div className="w-full">
-      {sec("bg-glass-sec-hero", heroCardUi)}
-      {!fieldOff(inv, "eventDateTime") && sec("bg-glass-sec-date", (
-        <>
-          <div className="w-full flex flex-col items-center gap-6">{calBlock}</div>
-          {countdownCardUi}
-        </>
-      ))}
-      {sec("bg-glass-sec-program", card("bg-glass-card-program", programInner))}
-      {sec("bg-glass-sec-details", <DetailsBlock />)}
-      {sec("bg-glass-sec-closing", card("bg-glass-card-closing", closingInner))}
-      {sec("bg-glass-sec-gallery", galleryUi)}
-      {sec("bg-glass-sec-wishes", (
-        <>
-          <Wishes phone={phone} />
-          {footerUi}
-        </>
-      ))}
+      {secOrdered.map((d) => <Fragment key={d.id}>{sec(d.id, d.node)}</Fragment>)}
       <LengthControl />
     </div>
   )
@@ -1218,13 +1221,13 @@ export default function GlassTemplateView({
               { id: "bg-glass-dock", label: "🪟 شريط الأيقونات السفلي" },
               ...(scrollBg
                 ? [
-                    { id: "bg-glass-sec-hero", label: "🖼 القسم 1 — الأول (صورة 1080×1920)" },
-                    { id: "bg-glass-sec-date", label: "🖼 القسم 2 — التقويم والعداد (1080×1920)" },
-                    { id: "bg-glass-sec-program", label: "🖼 القسم 3 — البرنامج (1080×1920)" },
-                    { id: "bg-glass-sec-details", label: "🖼 القسم 4 — التفاصيل والمكان (1080×1920)" },
-                    { id: "bg-glass-sec-closing", label: "🖼 القسم 5 — الدعاء الختامي (1080×1920)" },
-                    { id: "bg-glass-sec-gallery", label: "🖼 القسم 6 — المعرض (1080×1920)" },
-                    { id: "bg-glass-sec-wishes", label: "🖼 القسم 7 — التهاني والختام (1080×1920)" },
+                    ...secOrdered.map((d, n) => ({
+                      id: d.id,
+                      label: `🖼 ${n + 1}. ${d.label} (صورة 1080×1920)`,
+                      orderKey: "glass-sections",
+                      movable: true,
+                      removable: !!d.custom,
+                    })),
                     { id: "bg-glass-page", label: "🖼 صورة افتراضية لكل الأقسام (اللي ما لها صورة)" },
                   ]
                 : [{ id: "bg-glass-page", label: "🖼 خلفية الدعوة (ثابتة بدون أقسام)" }]),
