@@ -21,7 +21,7 @@ import ImageConverter from "./ImageConverter"
 import CustomElementsCleaner from "./CustomElementsCleaner"
 import InvitationSizes from "./InvitationSizes"
 import { useViewStat, useSizeStat } from "./views"
-import { isQrEnabled, createDoorLink, revokeDoorLink, createGuestViewLink, revokeGuestViewLink, AttendancePanel } from "./rsvpQr"
+import { qrCardConfig, isQrEnabled, createDoorLink, revokeDoorLink, createGuestViewLink, revokeGuestViewLink, AttendancePanel } from "./rsvpQr"
 import HomePageDesignPanel from "./HomePageDesignPanel"
 import { DEFAULT_SCHEDULE } from "./InvitationView"
 
@@ -2215,6 +2215,60 @@ function InvitationForm({
             <span className="text-[#8a7561]">لو وصل العدد ما يطلع باركود جديد (تأكيد الحضور يبقى يتسجل).</span>
           </label>
         )}
+        {inv.textStyles?.["qr-checkin"]?.hidden && (() => {
+          const q = qrCardConfig(inv)
+          const upd = (patch: { color?: string; text?: Partial<Record<"head" | "title" | "sub" | "foot", string>> | null }) =>
+            setInv((prev) => {
+              const ps = prev.textStyles || {}
+              const cur: any = ps["qr-checkin"] || {}
+              let t: any = {}
+              try { t = cur.text ? JSON.parse(cur.text) : {} } catch {}
+              const next: any = { ...cur }
+              if ("color" in patch) next.color = patch.color
+              if (patch.text) {
+                t = { ...t, ...patch.text }
+                next.text = Object.values(t).some((v) => String(v || "").trim()) ? JSON.stringify(t) : undefined
+              }
+              if (patch.text === null) next.text = undefined
+              return { ...prev, textStyles: { ...ps, "qr-checkin": next } }
+            })
+          const fields: { k: "head" | "title" | "sub" | "foot"; t: string; ph: string }[] = [
+            { k: "head", t: "العبارة فوق البطاقة", ph: "بطاقة دخولك — احتفظ بها وأبرزها عند الاستقبال" },
+            { k: "title", t: "عنوان البطاقة (أعلاها)", ph: "اسم العروسين (تلقائي)" },
+            { k: "sub", t: "السطر تحت العنوان", ph: "بطاقة دخول" },
+            { k: "foot", t: "السطر أسفل البطاقة", ph: "يرجى إبراز الباركود عند الاستقبال" },
+          ]
+          return (
+            <div className="rounded-lg border border-[#e5d9c3] px-4 py-3 grid gap-3">
+              <div className="text-sm font-bold">🎨 شكل بطاقة الباركود</div>
+              <label className="flex items-center gap-3 text-sm">
+                <span className="font-bold">لون الإطار الذهبي</span>
+                <input
+                  type="color"
+                  value={q.color}
+                  onChange={(e) => upd({ color: e.target.value })}
+                  className="h-9 w-14 rounded border border-[#e5d9c3] cursor-pointer"
+                />
+                <button type="button" className="text-xs underline text-[#8a7561]" onClick={() => upd({ color: undefined })}>
+                  رجوع للذهبي
+                </button>
+              </label>
+              {fields.map((f) => (
+                <label key={f.k} className="grid gap-1 text-sm">
+                  <span className="font-bold">{f.t}</span>
+                  <input
+                    type="text"
+                    placeholder={f.ph}
+                    className="rounded-lg border border-[#e5d9c3] px-3 py-1.5"
+                    value={q[f.k]}
+                    onChange={(e) => upd({ text: { [f.k]: e.target.value } })}
+                  />
+                </label>
+              ))}
+              <div className="text-xs text-[#8a7561]">الفراغ = النص الافتراضي. الاسم والباركود يتغيرون تلقائياً لكل ضيف. التغيير يطبق على الباركودات الجديدة بعد «حفظ».</div>
+            </div>
+          )
+        })()}
 
       </fieldset>
 

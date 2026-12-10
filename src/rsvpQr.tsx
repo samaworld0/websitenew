@@ -94,6 +94,21 @@ export async function registerRsvpQr(
 
 const GOLD = "#D4AF37"
 
+// تخصيص بطاقة الباركود: textStyles["qr-checkin"] — color = لون الإطار الذهبي، text = JSON {head,title,sub,foot} (فاضي = الافتراضي)
+export function qrCardConfig(inv: Pick<Invitation, "textStyles">) {
+  const st: any = inv.textStyles?.["qr-checkin"] || {}
+  let t: any = {}
+  try { t = st.text ? JSON.parse(st.text) : {} } catch {}
+  const clean = (v: any) => (typeof v === "string" ? v.trim() : "")
+  return {
+    color: /^#[0-9a-f]{6}$/i.test(st.color || "") ? (st.color as string) : GOLD,
+    head: clean(t.head), // العبارة فوق البطاقة
+    title: clean(t.title), // عنوان البطاقة (الافتراضي أسماء العروسين)
+    sub: clean(t.sub), // «بطاقة دخول»
+    foot: clean(t.foot), // «يرجى إبراز الباركود…»
+  }
+}
+
 export function RsvpQrCard({
   inv,
   qrId,
@@ -105,7 +120,8 @@ export function RsvpQrCard({
 }) {
   const [img, setImg] = useState("")
   const url = `${siteBase()}/?scan=${qrId}`
-  const title = [inv.groom, inv.bride].filter(Boolean).join(" & ") || inv.title || ""
+  const cfg = qrCardConfig(inv)
+  const title = cfg.title || [inv.groom, inv.bride].filter(Boolean).join(" & ") || inv.title || ""
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -121,7 +137,7 @@ export function RsvpQrCard({
       const g = c.getContext("2d")!
       g.fillStyle = "#fffdf8"
       g.fillRect(0, 0, 720, 980)
-      g.strokeStyle = GOLD
+      g.strokeStyle = cfg.color
       g.lineWidth = 6
       g.strokeRect(20, 20, 680, 940)
       g.textAlign = "center"
@@ -130,25 +146,25 @@ export function RsvpQrCard({
       g.fillText(title, 360, 100, 620)
       g.font = "28px Tahoma, sans-serif"
       g.fillStyle = "#8a7561"
-      g.fillText("بطاقة دخول", 360, 150)
+      g.fillText(cfg.sub || "بطاقة دخول", 360, 150, 620)
       g.drawImage(image, 80, 190, 560, 560)
       g.fillStyle = "#2C1810"
       g.font = "bold 44px Tahoma, sans-serif"
       g.fillText(name, 360, 840, 620)
       g.font = "24px Tahoma, sans-serif"
       g.fillStyle = "#8a7561"
-      g.fillText("يرجى إبراز الباركود عند الاستقبال", 360, 910)
+      g.fillText(cfg.foot || "يرجى إبراز الباركود عند الاستقبال", 360, 910, 620)
       if (!dead) setImg(c.toDataURL("image/png"))
     })().catch(() => {})
     return () => {
       dead = true
     }
-  }, [url, name, title])
+  }, [url, name, title, cfg.color, cfg.sub, cfg.foot])
 
   return (
     <div className="mt-4 flex flex-col items-center gap-3" dir="rtl">
-      <p className="text-sm font-bold" style={{ color: GOLD }}>
-        بطاقة دخولك — احتفظ بها وأبرزها عند الاستقبال
+      <p className="text-sm font-bold" style={{ color: cfg.color }}>
+        {cfg.head || "بطاقة دخولك — احتفظ بها وأبرزها عند الاستقبال"}
       </p>
       {img && (
         <img src={img} alt="باركود الدخول" className="w-56 rounded-xl shadow" />
@@ -158,7 +174,7 @@ export function RsvpQrCard({
           href={img}
           download={`دعوة-${name}.png`}
           className="px-5 py-2 rounded-full text-sm font-bold text-white"
-          style={{ backgroundColor: GOLD }}
+          style={{ backgroundColor: cfg.color }}
         >
           حفظ الصورة
         </a>
