@@ -1531,12 +1531,23 @@ export function EditPanel() {
             </div>
           ) : baseSelId === "bg-rsvp-option-selected" ? (
             <div style={row}>
-              <label style={label}>خيار "تأكيد الحضور" وقت ما يكون محدد</label>
-              <div style={{ fontSize: 11, color: "#C9B896", lineHeight: 1.6 }}>
-                لون هذا العنصر ثابت على الذهبي مع حلقة تمييز، وما تقدرين
-                تغيّرينه من هنا — عشان كذا دايماً يبان واضح إنه "محدد" مهما
-                كان لون باقي الخيارات.
-              </div>
+              <label style={label}>الخيار المحدد (مثلاً «نعم» بعد الضغط)</label>
+              {([
+                { k: "bgColor", t: "لون الخلفية", def: "#D4AF37" },
+                { k: "borderColor", t: "لون الإطار (الأصفر)", def: "#D4AF37" },
+                { k: "color", t: "لون الكلمة", def: "#ffffff" },
+              ] as const).map((f) => (
+                <div key={f.k} style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8 }}>
+                  <span style={{ fontSize: 12, minWidth: 110 }}>{f.t}</span>
+                  <input
+                    type="color"
+                    value={(st as any)[f.k] || f.def}
+                    onChange={(e) => updateStyle(selectedId, { [f.k]: e.target.value })}
+                    style={{ width: 40, height: 30, padding: 0, border: "1px solid #3A2A1E", borderRadius: 8, background: "none", cursor: "pointer" }}
+                  />
+                  <button style={btn} onClick={() => updateStyle(selectedId, { [f.k]: undefined })}>افتراضي</button>
+                </div>
+              ))}
             </div>
           ) : (
             <>

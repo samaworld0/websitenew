@@ -1347,7 +1347,7 @@ function WisalTemplateView({
                                 // bgColor/color اللي يتحكم فيهم التصميم المباشر، فتضل واضحة
                                 // دايماً مهما كان لون الخيارين.
                                 boxShadow: isActive
-                                  ? "0 0 0 2px #fff, 0 0 0 5px var(--gold)"
+                                  ? `0 0 0 2px #fff, 0 0 0 5px ${inv.textStyles?.["bg-rsvp-option-selected"]?.borderColor || "var(--gold)"}`
                                   : undefined,
                               }}
                             >
@@ -1548,7 +1548,8 @@ function WisalTemplateView({
           { id: "bg-rsvp-card", label: "خلفية بطاقة تأكيد الحضور" },
           { id: "bg-rsvp-companions-box", label: "خلفية صندوق عدد المرافقين" },
           { id: "bg-rsvp-counter-btn", label: "خلفية زري + / -" },
-          { id: "bg-rsvp-option-unselected", label: "خلفية أزرار الحضور (غير محددة)" },
+          { id: "bg-rsvp-option-selected", label: "خلفية وإطار أزرار الحضور (المحددة)" },
+          { id: "bg-rsvp-option-unselected", label: "خلفية أزرار الحضور (غير محددة)" },
           { id: "bg-rsvp-submit", label: "خلفية زر إرسال التأكيد" },
         ], ["bg-verse-section", "bg-countdown-section", "bg-venue-section", "bg-location-section", "bg-rsvp-section"])}
       />
@@ -2433,7 +2434,7 @@ function WisalTemplateTwoView({
                                 // bgColor/color اللي يتحكم فيهم التصميم المباشر، فتضل واضحة
                                 // دايماً مهما كان لون الخيارين.
                                 boxShadow: isActive
-                                  ? "0 0 0 2px #fff, 0 0 0 5px var(--gold)"
+                                  ? `0 0 0 2px #fff, 0 0 0 5px ${inv.textStyles?.["bg-rsvp-option-selected"]?.borderColor || "var(--gold)"}`
                                   : undefined,
                               }}
                             >
@@ -2671,7 +2672,8 @@ function WisalTemplateTwoView({
           { id: "bg-rsvp-card", label: "خلفية بطاقة تأكيد الحضور" },
           { id: "bg-rsvp-companions-box", label: "خلفية صندوق عدد المرافقين" },
           { id: "bg-rsvp-counter-btn", label: "خلفية زري + / -" },
-          { id: "bg-rsvp-option-unselected", label: "خلفية أزرار الحضور (غير محددة)" },
+          { id: "bg-rsvp-option-selected", label: "خلفية وإطار أزرار الحضور (المحددة)" },
+          { id: "bg-rsvp-option-unselected", label: "خلفية أزرار الحضور (غير محددة)" },
           { id: "bg-rsvp-submit", label: "خلفية زر إرسال التأكيد" },
         ], ["bg-verse-section", "bg-countdown-section", "bg-venue-section", "bg-location-section", "bg-rsvp-section"])}
       />
@@ -3559,7 +3561,7 @@ function WisalTemplateThreeView({
                                 // bgColor/color اللي يتحكم فيهم التصميم المباشر، فتضل واضحة
                                 // دايماً مهما كان لون الخيارين.
                                 boxShadow: isActive
-                                  ? "0 0 0 2px #fff, 0 0 0 5px var(--gold)"
+                                  ? `0 0 0 2px #fff, 0 0 0 5px ${inv.textStyles?.["bg-rsvp-option-selected"]?.borderColor || "var(--gold)"}`
                                   : undefined,
                               }}
                             >
@@ -3797,7 +3799,8 @@ function WisalTemplateThreeView({
           { id: "bg-rsvp-card", label: "خلفية بطاقة تأكيد الحضور" },
           { id: "bg-rsvp-companions-box", label: "خلفية صندوق عدد المرافقين" },
           { id: "bg-rsvp-counter-btn", label: "خلفية زري + / -" },
-          { id: "bg-rsvp-option-unselected", label: "خلفية أزرار الحضور (غير محددة)" },
+          { id: "bg-rsvp-option-selected", label: "خلفية وإطار أزرار الحضور (المحددة)" },
+          { id: "bg-rsvp-option-unselected", label: "خلفية أزرار الحضور (غير محددة)" },
           { id: "bg-rsvp-submit", label: "خلفية زر إرسال التأكيد" },
         ], ["bg-verse-section", "bg-countdown-section", "bg-venue-section", "bg-location-section", "bg-rsvp-section"])}
       />
