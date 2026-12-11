@@ -139,6 +139,7 @@ export function RsvpQrCard({
   name: string
 }) {
   const [img, setImg] = useState("")
+  const [showFull, setShowFull] = useState(false)
   const url = `${siteBase()}/?scan=${qrId}`
   const { editable, styles, selectedId, setSelectedId } = useEditMode()
   useEffect(() => {
@@ -197,6 +198,32 @@ export function RsvpQrCard({
     }
   }, [url, name, title, JSON.stringify(cfg)])
 
+  // الآيفون ما يحفظ بزر التنزيل العادي: نستخدم قائمة المشاركة (فيها «حفظ الصورة») ولو ما توفرت نفتح الصورة كبيرة لتحفظينها بالضغط المطوّل
+  const saveCard = async () => {
+    try {
+      const blob = await (await fetch(img)).blob()
+      const file = new File([blob], `دعوة-${name}.png`, { type: "image/png" })
+      const nav: any = navigator
+      if (nav.canShare && nav.canShare({ files: [file] })) {
+        try {
+          await nav.share({ files: [file], title: "بطاقة الدخول" })
+        } catch (err: any) {
+          if (err?.name !== "AbortError") setShowFull(true)
+        }
+        return
+      }
+      const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+      if (ios) { setShowFull(true); return }
+      const a = document.createElement("a")
+      a.href = URL.createObjectURL(blob)
+      a.download = `دعوة-${name}.png`
+      document.body.appendChild(a)
+      a.click()
+      setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href) }, 4000)
+    } catch {
+      setShowFull(true)
+    }
+  }
   const sel = editable && selectedId === "bg-qr-card"
   return (
     <div
@@ -216,14 +243,30 @@ export function RsvpQrCard({
         <img src={img} alt="باركود الدخول" className="w-56 rounded-xl shadow" />
       )}
       {img && (
-        <a
-          href={img}
-          download={`دعوة-${name}.png`}
+        <button
+          type="button"
           className="px-5 py-2 rounded-full text-sm font-bold text-white"
           style={{ backgroundColor: cfg.color }}
+          onClick={(e) => {
+            if (editable) { e.stopPropagation(); return }
+            saveCard()
+          }}
         >
           حفظ الصورة
-        </a>
+        </button>
+      )}
+      {showFull && img && (
+        <div
+          className="fixed inset-0 z-[300] flex flex-col items-center justify-center gap-4 p-5"
+          style={{ background: "rgba(0,0,0,.88)" }}
+          onClick={() => setShowFull(false)}
+        >
+          <p className="text-white text-center text-sm font-bold leading-7">
+            اضغطي مطولاً على الصورة ثم اختاري «حفظ في الصور»
+          </p>
+          <img src={img} alt="باركود الدخول" style={{ maxHeight: "72vh", maxWidth: "92vw", WebkitTouchCallout: "default" }} className="rounded-xl" />
+          <span className="text-white/80 text-xs underline">إغلاق</span>
+        </div>
       )}
       <canvas ref={canvasRef} className="hidden" />
     </div>
