@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import QRCode from "qrcode"
 import { supabase, getCurrentSession } from "./backend"
 import type { Invitation } from "./types"
+import { useEditMode } from "./LiveEditor"
 
 // نظام باركود تأكيد الحضور (اختياري لكل دعوة): textStyles["qr-checkin"].hidden === true
 export const isQrEnabled = (inv: Invitation) =>
@@ -120,7 +121,8 @@ export function RsvpQrCard({
 }) {
   const [img, setImg] = useState("")
   const url = `${siteBase()}/?scan=${qrId}`
-  const cfg = qrCardConfig(inv)
+  const { editable, styles, selectedId, setSelectedId } = useEditMode()
+  const cfg = qrCardConfig({ textStyles: editable ? { ...(inv.textStyles || {}), "qr-checkin": styles["qr-checkin"] || inv.textStyles?.["qr-checkin"] } : inv.textStyles })
   const title = cfg.title || [inv.groom, inv.bride].filter(Boolean).join(" & ") || inv.title || ""
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
@@ -161,8 +163,15 @@ export function RsvpQrCard({
     }
   }, [url, name, title, cfg.color, cfg.sub, cfg.foot])
 
+  const sel = editable && selectedId === "bg-qr-card"
   return (
-    <div className="mt-4 flex flex-col items-center gap-3" dir="rtl">
+    <div
+      className="mt-4 flex flex-col items-center gap-3"
+      dir="rtl"
+      data-editable-id={editable ? "bg-qr-card" : undefined}
+      style={editable ? { outline: sel ? "2px dashed #B8862F" : "2px dashed transparent", outlineOffset: 4, cursor: "pointer" } : undefined}
+      onClick={editable ? (e) => { e.preventDefault(); e.stopPropagation(); setSelectedId("bg-qr-card") } : undefined}
+    >
       <p className="text-sm font-bold" style={{ color: cfg.color }}>
         {cfg.head || "بطاقة دخولك — احتفظ بها وأبرزها عند الاستقبال"}
       </p>

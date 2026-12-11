@@ -1109,7 +1109,7 @@ export default function GlassTemplateView({
             <EditableText id="glass-rsvp-thanks-sub" as="p" className="text-sm opacity-75 mb-4">
               تم استلام ردّكم، يسعدنا حضوركم
             </EditableText>
-            {qrId && <RsvpQrCard inv={inv} qrId={qrId} name={guestName} />}
+            {(qrId || (editable && isQrEnabled(inv))) && <RsvpQrCard inv={inv} qrId={qrId || "preview"} name={qrId ? guestName : "اسم الضيف"} />}
             <button type="button" onClick={() => setSheet(false)} className="mt-5 px-8 py-2.5 rounded-full text-sm font-bold" style={{ background: "rgba(0,0,0,.07)" }}>
               إغلاق
             </button>

@@ -21,6 +21,7 @@
  * ============================================================================
  */
 
+import { qrCardConfig } from "./rsvpQr"
 import {
   createContext,
   Fragment,
@@ -1498,6 +1499,45 @@ export function EditPanel() {
                 تشوفها بالمعاينة العادية (مو بوضع التعديل).
               </div>
             </div>
+          ) : baseSelId === "bg-qr-card" ? (
+            (() => {
+              const q = qrCardConfig({ textStyles: { "qr-checkin": styles["qr-checkin"] } })
+              const cur: any = styles["qr-checkin"] || {}
+              const setT = (k: string, v: string) => {
+                let t: any = {}
+                try { t = cur.text ? JSON.parse(cur.text) : {} } catch {}
+                t = { ...t, [k]: v }
+                updateStyle("qr-checkin", { text: Object.values(t).some((x) => String(x || "").trim()) ? JSON.stringify(t) : undefined })
+              }
+              const fields = [
+                { k: "head", t: "العبارة فوق البطاقة", ph: "بطاقة دخولك — احتفظ بها وأبرزها عند الاستقبال" },
+                { k: "title", t: "عنوان البطاقة (أعلاها)", ph: "اسم العروسين (تلقائي)" },
+                { k: "sub", t: "السطر تحت العنوان", ph: "بطاقة دخول" },
+                { k: "foot", t: "السطر أسفل البطاقة", ph: "يرجى إبراز الباركود عند الاستقبال" },
+              ] as const
+              return (
+                <div style={row}>
+                  <label style={label}>بطاقة الباركود</label>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
+                    <span style={{ fontSize: 12, minWidth: 90 }}>لون الإطار الذهبي</span>
+                    <input
+                      type="color"
+                      value={q.color}
+                      onChange={(e) => updateStyle("qr-checkin", { color: e.target.value })}
+                      style={{ width: 40, height: 30, padding: 0, border: "1px solid #3A2A1E", borderRadius: 8, background: "none", cursor: "pointer" }}
+                    />
+                    <button style={btn} onClick={() => updateStyle("qr-checkin", { color: undefined })}>افتراضي</button>
+                  </div>
+                  {fields.map((f) => (
+                    <div key={f.k} style={{ marginBottom: 8 }}>
+                      <label style={label}>{f.t}</label>
+                      <input style={input} placeholder={f.ph} value={q[f.k]} onChange={(e) => setT(f.k, e.target.value)} />
+                    </div>
+                  ))}
+                  <div style={{ fontSize: 10, color: "#8C7A6B" }}>الفراغ = النص الافتراضي. الاسم والباركود يتغيرون تلقائياً لكل ضيف.</div>
+                </div>
+              )
+            })()
           ) : baseSelId === "bg-hero-glow" ? (
             <div style={row}>
               <label style={label}>نسبة التوهج ({st.size ?? 20}%)</label>

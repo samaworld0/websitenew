@@ -1293,7 +1293,7 @@ function WisalTemplateView({
                     <EditableText id="rsvp-success-message">
                       تم إرسال تأكيد حضورك بنجاح، شكراً لك! 🌸
                     </EditableText>
-{qrId && <RsvpQrCard inv={inv} qrId={qrId} name={guestName} />}
+{(qrId || (editable && isQrEnabled(inv))) && <RsvpQrCard inv={inv} qrId={qrId || "preview"} name={qrId ? guestName : "اسم الضيف"} />}
                   </div>
                 ) : (
                   <form onSubmit={handleRSVP} className="space-y-7">
@@ -1551,6 +1551,7 @@ function WisalTemplateView({
           { id: "bg-rsvp-option-selected", label: "خلفية وإطار أزرار الحضور (المحددة)" },
           { id: "bg-rsvp-option-unselected", label: "خلفية أزرار الحضور (غير محددة)" },
           { id: "bg-rsvp-submit", label: "خلفية زر إرسال التأكيد" },
+          { id: "bg-qr-card", label: "بطاقة الباركود (إطار + نصوص)" },
         ], ["bg-verse-section", "bg-countdown-section", "bg-venue-section", "bg-location-section", "bg-rsvp-section"])}
       />
     )}
@@ -2380,7 +2381,7 @@ function WisalTemplateTwoView({
                     <EditableText id="rsvp-success-message">
                       تم إرسال تأكيد حضورك بنجاح، شكراً لك! 🌸
                     </EditableText>
-{qrId && <RsvpQrCard inv={inv} qrId={qrId} name={guestName} />}
+{(qrId || (editable && isQrEnabled(inv))) && <RsvpQrCard inv={inv} qrId={qrId || "preview"} name={qrId ? guestName : "اسم الضيف"} />}
                   </div>
                 ) : (
                   <form onSubmit={handleRSVP} className="space-y-7">
@@ -2675,6 +2676,7 @@ function WisalTemplateTwoView({
           { id: "bg-rsvp-option-selected", label: "خلفية وإطار أزرار الحضور (المحددة)" },
           { id: "bg-rsvp-option-unselected", label: "خلفية أزرار الحضور (غير محددة)" },
           { id: "bg-rsvp-submit", label: "خلفية زر إرسال التأكيد" },
+          { id: "bg-qr-card", label: "بطاقة الباركود (إطار + نصوص)" },
         ], ["bg-verse-section", "bg-countdown-section", "bg-venue-section", "bg-location-section", "bg-rsvp-section"])}
       />
     )}
@@ -3507,7 +3509,7 @@ function WisalTemplateThreeView({
                     <EditableText id="rsvp-success-message">
                       تم إرسال تأكيد حضورك بنجاح، شكراً لك! 🌸
                     </EditableText>
-{qrId && <RsvpQrCard inv={inv} qrId={qrId} name={guestName} />}
+{(qrId || (editable && isQrEnabled(inv))) && <RsvpQrCard inv={inv} qrId={qrId || "preview"} name={qrId ? guestName : "اسم الضيف"} />}
                   </div>
                 ) : (
                   <form onSubmit={handleRSVP} className="space-y-7">
@@ -3802,6 +3804,7 @@ function WisalTemplateThreeView({
           { id: "bg-rsvp-option-selected", label: "خلفية وإطار أزرار الحضور (المحددة)" },
           { id: "bg-rsvp-option-unselected", label: "خلفية أزرار الحضور (غير محددة)" },
           { id: "bg-rsvp-submit", label: "خلفية زر إرسال التأكيد" },
+          { id: "bg-qr-card", label: "بطاقة الباركود (إطار + نصوص)" },
         ], ["bg-verse-section", "bg-countdown-section", "bg-venue-section", "bg-location-section", "bg-rsvp-section"])}
       />
     )}
