@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import QRCode from "qrcode"
 import { supabase, getCurrentSession } from "./backend"
 import type { Invitation } from "./types"
-import { useEditMode } from "./LiveEditor"
+import { useEditMode, injectFontFace } from "./LiveEditor"
 
 // نظام باركود تأكيد الحضور (اختياري لكل دعوة): textStyles["qr-checkin"].hidden === true
 export const isQrEnabled = (inv: Invitation) =>
@@ -95,20 +95,39 @@ export async function registerRsvpQr(
 
 const GOLD = "#D4AF37"
 
-// تخصيص بطاقة الباركود: textStyles["qr-checkin"] — color = لون الإطار الذهبي، text = JSON {head,title,sub,foot} (فاضي = الافتراضي)
+// تخصيص بطاقة الباركود: textStyles["qr-checkin"] — color = لون الإطار، bgColor = لون خلفية البطاقة،
+// text = JSON لكل سطر {t: النص, color, font, fontUrl, size}. (القيمة القديمة نص عادي تنقرا كنص فقط)
+export type QrField = "head" | "title" | "sub" | "name" | "foot"
+export const QR_FIELDS: { k: QrField; label: string; ph: string; size: [number, number, number]; color: string; hasText: boolean }[] = [
+  { k: "head", label: "العبارة فوق البطاقة", ph: "بطاقة دخولك — احتفظ بها وأبرزها عند الاستقبال", size: [10, 28, 14], color: "", hasText: true },
+  { k: "title", label: "عنوان البطاقة (أعلاها)", ph: "اسم العروسين (تلقائي)", size: [16, 80, 40], color: "#2C1810", hasText: true },
+  { k: "sub", label: "السطر تحت العنوان", ph: "بطاقة دخول", size: [12, 60, 28], color: "#8a7561", hasText: true },
+  { k: "name", label: "اسم الضيف", ph: "", size: [16, 80, 44], color: "#2C1810", hasText: false },
+  { k: "foot", label: "السطر أسفل البطاقة", ph: "يرجى إبراز الباركود عند الاستقبال", size: [12, 50, 24], color: "#8a7561", hasText: true },
+]
 export function qrCardConfig(inv: Pick<Invitation, "textStyles">) {
   const st: any = inv.textStyles?.["qr-checkin"] || {}
   let t: any = {}
   try { t = st.text ? JSON.parse(st.text) : {} } catch {}
-  const clean = (v: any) => (typeof v === "string" ? v.trim() : "")
-  return {
-    color: /^#[0-9a-f]{6}$/i.test(st.color || "") ? (st.color as string) : GOLD,
-    head: clean(t.head), // العبارة فوق البطاقة
-    title: clean(t.title), // عنوان البطاقة (الافتراضي أسماء العروسين)
-    sub: clean(t.sub), // «بطاقة دخول»
-    foot: clean(t.foot), // «يرجى إبراز الباركود…»
+  const hex = (v: any) => (/^#[0-9a-f]{6}$/i.test(v || "") ? (v as string) : "")
+  const color = hex(st.color) || GOLD
+  const f = {} as Record<QrField, { text: string; color: string; font: string; fontUrl: string; size: number }>
+  for (const d of QR_FIELDS) {
+    const raw = t[d.k]
+    const o = raw && typeof raw === "object" ? raw : { t: raw }
+    const n = Number(o.size)
+    f[d.k] = {
+      text: typeof o.t === "string" ? o.t.trim() : "",
+      color: hex(o.color) || d.color || color,
+      font: typeof o.font === "string" ? o.font : "",
+      fontUrl: typeof o.fontUrl === "string" ? o.fontUrl : "",
+      size: n >= d.size[0] && n <= d.size[1] ? n : d.size[2],
+    }
   }
+  return { color, bg: hex(st.bgColor) || "#fffdf8", f }
 }
+const qrFont = (font: string, size: number, bold: boolean) =>
+  `${bold ? "bold " : ""}${size}px ${font && font !== "inherit" ? (font.includes(",") ? font : `"${font}"`) + ", " : ""}Tahoma, sans-serif`
 
 export function RsvpQrCard({
   inv,
@@ -122,8 +141,12 @@ export function RsvpQrCard({
   const [img, setImg] = useState("")
   const url = `${siteBase()}/?scan=${qrId}`
   const { editable, styles, selectedId, setSelectedId } = useEditMode()
+  useEffect(() => {
+    const h = qrCardConfig({ textStyles: { "qr-checkin": ((editable ? styles["qr-checkin"] : null) || inv.textStyles?.["qr-checkin"] || {}) as any } }).f.head
+    if (h.font && h.fontUrl) injectFontFace(h.font, h.fontUrl)
+  }, [editable, styles, inv])
   const cfg = qrCardConfig({ textStyles: editable ? { ...(inv.textStyles || {}), "qr-checkin": styles["qr-checkin"] || inv.textStyles?.["qr-checkin"] } : inv.textStyles })
-  const title = cfg.title || [inv.groom, inv.bride].filter(Boolean).join(" & ") || inv.title || ""
+  const title = cfg.f.title.text || [inv.groom, inv.bride].filter(Boolean).join(" & ") || inv.title || ""
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -133,35 +156,46 @@ export function RsvpQrCard({
       const image = new Image()
       image.src = qr
       await image.decode()
+      const F = cfg.f
+      await Promise.all(
+        (["title", "sub", "name", "foot"] as const).map(async (k) => {
+          const x = F[k]
+          if (!x.font || x.font === "inherit") return
+          if (x.fontUrl) injectFontFace(x.font, x.fontUrl)
+          try {
+            await Promise.race([document.fonts.load(qrFont(x.font, x.size, true), name + title), new Promise((r) => setTimeout(r, 2500))])
+          } catch {}
+        }),
+      )
       const c = document.createElement("canvas")
       c.width = 720
       c.height = 980
       const g = c.getContext("2d")!
-      g.fillStyle = "#fffdf8"
+      g.fillStyle = cfg.bg
       g.fillRect(0, 0, 720, 980)
       g.strokeStyle = cfg.color
       g.lineWidth = 6
       g.strokeRect(20, 20, 680, 940)
       g.textAlign = "center"
-      g.fillStyle = "#2C1810"
-      g.font = "bold 40px Tahoma, sans-serif"
+      g.fillStyle = F.title.color
+      g.font = qrFont(F.title.font, F.title.size, true)
       g.fillText(title, 360, 100, 620)
-      g.font = "28px Tahoma, sans-serif"
-      g.fillStyle = "#8a7561"
-      g.fillText(cfg.sub || "بطاقة دخول", 360, 150, 620)
+      g.font = qrFont(F.sub.font, F.sub.size, false)
+      g.fillStyle = F.sub.color
+      g.fillText(F.sub.text || "بطاقة دخول", 360, 150, 620)
       g.drawImage(image, 80, 190, 560, 560)
-      g.fillStyle = "#2C1810"
-      g.font = "bold 44px Tahoma, sans-serif"
+      g.fillStyle = F.name.color
+      g.font = qrFont(F.name.font, F.name.size, true)
       g.fillText(name, 360, 840, 620)
-      g.font = "24px Tahoma, sans-serif"
-      g.fillStyle = "#8a7561"
-      g.fillText(cfg.foot || "يرجى إبراز الباركود عند الاستقبال", 360, 910, 620)
+      g.font = qrFont(F.foot.font, F.foot.size, false)
+      g.fillStyle = F.foot.color
+      g.fillText(F.foot.text || "يرجى إبراز الباركود عند الاستقبال", 360, 910, 620)
       if (!dead) setImg(c.toDataURL("image/png"))
     })().catch(() => {})
     return () => {
       dead = true
     }
-  }, [url, name, title, cfg.color, cfg.sub, cfg.foot])
+  }, [url, name, title, JSON.stringify(cfg)])
 
   const sel = editable && selectedId === "bg-qr-card"
   return (
@@ -172,8 +206,11 @@ export function RsvpQrCard({
       style={editable ? { outline: sel ? "2px dashed #B8862F" : "2px dashed transparent", outlineOffset: 4, cursor: "pointer" } : undefined}
       onClick={editable ? (e) => { e.preventDefault(); e.stopPropagation(); setSelectedId("bg-qr-card") } : undefined}
     >
-      <p className="text-sm font-bold" style={{ color: cfg.color }}>
-        {cfg.head || "بطاقة دخولك — احتفظ بها وأبرزها عند الاستقبال"}
+      <p
+        className="font-bold"
+        style={{ color: cfg.f.head.color, fontSize: cfg.f.head.size, fontFamily: cfg.f.head.font || undefined }}
+      >
+        {cfg.f.head.text || "بطاقة دخولك — احتفظ بها وأبرزها عند الاستقبال"}
       </p>
       {img && (
         <img src={img} alt="باركود الدخول" className="w-56 rounded-xl shadow" />

@@ -21,7 +21,7 @@
  * ============================================================================
  */
 
-import { qrCardConfig } from "./rsvpQr"
+import { qrCardConfig, QR_FIELDS } from "./rsvpQr"
 import {
   createContext,
   Fragment,
@@ -1500,44 +1500,7 @@ export function EditPanel() {
               </div>
             </div>
           ) : baseSelId === "bg-qr-card" ? (
-            (() => {
-              const q = qrCardConfig({ textStyles: { "qr-checkin": styles["qr-checkin"] } })
-              const cur: any = styles["qr-checkin"] || {}
-              const setT = (k: string, v: string) => {
-                let t: any = {}
-                try { t = cur.text ? JSON.parse(cur.text) : {} } catch {}
-                t = { ...t, [k]: v }
-                updateStyle("qr-checkin", { text: Object.values(t).some((x) => String(x || "").trim()) ? JSON.stringify(t) : undefined })
-              }
-              const fields = [
-                { k: "head", t: "العبارة فوق البطاقة", ph: "بطاقة دخولك — احتفظ بها وأبرزها عند الاستقبال" },
-                { k: "title", t: "عنوان البطاقة (أعلاها)", ph: "اسم العروسين (تلقائي)" },
-                { k: "sub", t: "السطر تحت العنوان", ph: "بطاقة دخول" },
-                { k: "foot", t: "السطر أسفل البطاقة", ph: "يرجى إبراز الباركود عند الاستقبال" },
-              ] as const
-              return (
-                <div style={row}>
-                  <label style={label}>بطاقة الباركود</label>
-                  <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
-                    <span style={{ fontSize: 12, minWidth: 90 }}>لون الإطار الذهبي</span>
-                    <input
-                      type="color"
-                      value={q.color}
-                      onChange={(e) => updateStyle("qr-checkin", { color: e.target.value })}
-                      style={{ width: 40, height: 30, padding: 0, border: "1px solid #3A2A1E", borderRadius: 8, background: "none", cursor: "pointer" }}
-                    />
-                    <button style={btn} onClick={() => updateStyle("qr-checkin", { color: undefined })}>افتراضي</button>
-                  </div>
-                  {fields.map((f) => (
-                    <div key={f.k} style={{ marginBottom: 8 }}>
-                      <label style={label}>{f.t}</label>
-                      <input style={input} placeholder={f.ph} value={q[f.k]} onChange={(e) => setT(f.k, e.target.value)} />
-                    </div>
-                  ))}
-                  <div style={{ fontSize: 10, color: "#8C7A6B" }}>الفراغ = النص الافتراضي. الاسم والباركود يتغيرون تلقائياً لكل ضيف.</div>
-                </div>
-              )
-            })()
+            <QrCardPanel styles={styles} updateStyle={updateStyle} customFonts={customFonts} S={{ row, label, input, btn }} />
           ) : baseSelId === "bg-hero-glow" ? (
             <div style={row}>
               <label style={label}>نسبة التوهج ({st.size ?? 20}%)</label>
@@ -2816,5 +2779,110 @@ export function DuplicableSection({ sectionKey, children }: { sectionKey: string
         </div>
       ))}
     </>
+  )
+}
+
+
+// لوحة تعديل بطاقة الباركود: إطار + خلفية + (نص/خط/لون/حجم) لكل سطر. تتخزن بـ textStyles["qr-checkin"].
+function QrCardPanel({
+  styles, updateStyle, customFonts, S,
+}: {
+  styles: Record<string, TextStyle>
+  updateStyle: (id: string, patch: Partial<TextStyle>) => void
+  customFonts: CustomFontOption[]
+  S: { row: React.CSSProperties; label: React.CSSProperties; input: React.CSSProperties; btn: React.CSSProperties }
+}) {
+  const cur: any = styles["qr-checkin"] || {}
+  const q = qrCardConfig({ textStyles: { "qr-checkin": cur } })
+  let raw: any = {}
+  try { raw = cur.text ? JSON.parse(cur.text) : {} } catch {}
+  const setF = (k: string, patch: Record<string, any>) => {
+    const old = raw[k] && typeof raw[k] === "object" ? raw[k] : { t: raw[k] }
+    const merged: any = { ...old, ...patch }
+    for (const key of Object.keys(merged)) if (merged[key] === undefined || merged[key] === "") delete merged[key]
+    const all: any = { ...raw }
+    if (Object.keys(merged).length) all[k] = merged
+    else delete all[k]
+    updateStyle("qr-checkin", { text: Object.keys(all).length ? JSON.stringify(all) : undefined })
+  }
+  const FONTS = [
+    ...FONT_OPTIONS.filter((f) => f.family !== "inherit"),
+    { label: "تجوال", family: "Tajawal" },
+    { label: "أميري", family: "Amiri" },
+    { label: "عارف رقعة", family: "Aref Ruqaa" },
+  ]
+  const colorInput = (value: string, onChange: (v: string) => void) => (
+    <input
+      type="color"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      style={{ width: 40, height: 30, padding: 0, border: "1px solid #3A2A1E", borderRadius: 8, background: "none", cursor: "pointer" }}
+    />
+  )
+  return (
+    <div style={S.row}>
+      <label style={{ ...S.label, fontSize: 13, opacity: 1 }}>بطاقة الباركود</label>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
+        <span style={{ fontSize: 12, minWidth: 100 }}>لون الإطار الذهبي</span>
+        {colorInput(q.color, (v) => updateStyle("qr-checkin", { color: v }))}
+        <button style={S.btn} onClick={() => updateStyle("qr-checkin", { color: undefined })}>افتراضي</button>
+      </div>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 12 }}>
+        <span style={{ fontSize: 12, minWidth: 100 }}>لون خلفية البطاقة</span>
+        {colorInput(q.bg, (v) => updateStyle("qr-checkin", { bgColor: v }))}
+        <button style={S.btn} onClick={() => updateStyle("qr-checkin", { bgColor: undefined })}>افتراضي</button>
+      </div>
+      {QR_FIELDS.map((d) => {
+        const v = q.f[d.k]
+        const o = raw[d.k] && typeof raw[d.k] === "object" ? raw[d.k] : {}
+        const changed = !!(v.text || o.color || o.font || o.size)
+        return (
+          <div key={d.k} style={{ borderTop: "1px solid #3A2A1E", paddingTop: 10, marginTop: 10 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, fontWeight: 700 }}>
+              <span>{d.label}</span>
+              {changed && (
+                <span style={{ textDecoration: "underline", cursor: "pointer", fontWeight: 400, fontSize: 11 }} onClick={() => setF(d.k, { t: undefined, color: undefined, font: undefined, fontUrl: undefined, size: undefined })}>
+                  رجوع للافتراضي
+                </span>
+              )}
+            </div>
+            {d.hasText && (
+              <input style={{ ...S.input, marginTop: 6 }} placeholder={d.ph} value={v.text} onChange={(e) => setF(d.k, { t: e.target.value })} />
+            )}
+            <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6 }}>
+              <span style={{ fontSize: 11, minWidth: 44 }}>الخط</span>
+              <select
+                style={{ ...S.input, flex: 1 }}
+                value={v.font}
+                onChange={(e) => {
+                  const fam = e.target.value
+                  const cm = customFonts.find((f) => f.name === fam)
+                  setF(d.k, { font: fam || undefined, fontUrl: cm?.url })
+                }}
+              >
+                <option value="">افتراضي</option>
+                {FONTS.map((f) => (
+                  <option key={f.family} value={f.family}>{f.label}</option>
+                ))}
+                {customFonts.length > 0 && (
+                  <optgroup label="خطوط مضافة">
+                    {customFonts.map((f) => (
+                      <option key={f.name} value={f.name}>{f.name}</option>
+                    ))}
+                  </optgroup>
+                )}
+              </select>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6 }}>
+              <span style={{ fontSize: 11, minWidth: 44 }}>اللون</span>
+              {colorInput(v.color, (c) => setF(d.k, { color: c }))}
+              <span style={{ fontSize: 11, minWidth: 36, marginInlineStart: 6 }}>الحجم {v.size}</span>
+              <input type="range" min={d.size[0]} max={d.size[1]} value={v.size} onChange={(e) => setF(d.k, { size: Number(e.target.value) })} style={{ flex: 1 }} />
+            </div>
+          </div>
+        )
+      })}
+      <div style={{ fontSize: 10, color: "#8C7A6B", marginTop: 10 }}>الخانة الفاضية = النص الافتراضي. اسم الضيف والباركود يتغيرون تلقائياً لكل ضيف.</div>
+    </div>
   )
 }
