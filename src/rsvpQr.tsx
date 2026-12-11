@@ -97,13 +97,15 @@ const GOLD = "#D4AF37"
 
 // تخصيص بطاقة الباركود: textStyles["qr-checkin"] — color = لون الإطار، bgColor = لون خلفية البطاقة،
 // text = JSON لكل سطر {t: النص, color, font, fontUrl, size}. (القيمة القديمة نص عادي تنقرا كنص فقط)
-export type QrField = "head" | "title" | "sub" | "name" | "foot"
-export const QR_FIELDS: { k: QrField; label: string; ph: string; size: [number, number, number]; color: string; hasText: boolean }[] = [
+export type QrField = "head" | "title" | "sub" | "name" | "foot" | "save" | "share"
+export const QR_FIELDS: { k: QrField; label: string; ph: string; size: [number, number, number]; color: string; hasText: boolean; bg?: string }[] = [
   { k: "head", label: "العبارة فوق البطاقة", ph: "بطاقة دخولك — احتفظ بها وأبرزها عند الاستقبال", size: [10, 28, 14], color: "", hasText: true },
   { k: "title", label: "عنوان البطاقة (أعلاها)", ph: "اسم العروسين (تلقائي)", size: [16, 80, 40], color: "#2C1810", hasText: true },
   { k: "sub", label: "السطر تحت العنوان", ph: "بطاقة دخول", size: [12, 60, 28], color: "#8a7561", hasText: true },
   { k: "name", label: "اسم الضيف", ph: "", size: [16, 80, 44], color: "#2C1810", hasText: false },
   { k: "foot", label: "السطر أسفل البطاقة", ph: "يرجى إبراز الباركود عند الاستقبال", size: [12, 50, 24], color: "#8a7561", hasText: true },
+  { k: "save", label: "زر «حفظ الصورة»", ph: "حفظ الصورة", size: [10, 28, 14], color: "#ffffff", hasText: true, bg: "frame" },
+  { k: "share", label: "زر «مشاركة الباركود»", ph: "مشاركة الباركود", size: [10, 28, 14], color: "frame", hasText: true, bg: "#ffffff" },
 ]
 export function qrCardConfig(inv: Pick<Invitation, "textStyles">) {
   const st: any = inv.textStyles?.["qr-checkin"] || {}
@@ -111,14 +113,15 @@ export function qrCardConfig(inv: Pick<Invitation, "textStyles">) {
   try { t = st.text ? JSON.parse(st.text) : {} } catch {}
   const hex = (v: any) => (/^#[0-9a-f]{6}$/i.test(v || "") ? (v as string) : "")
   const color = hex(st.color) || GOLD
-  const f = {} as Record<QrField, { text: string; color: string; font: string; fontUrl: string; size: number }>
+  const f = {} as Record<QrField, { text: string; color: string; font: string; fontUrl: string; size: number; bg: string }>
   for (const d of QR_FIELDS) {
     const raw = t[d.k]
     const o = raw && typeof raw === "object" ? raw : { t: raw }
     const n = Number(o.size)
     f[d.k] = {
       text: typeof o.t === "string" ? o.t.trim() : "",
-      color: hex(o.color) || d.color || color,
+      color: hex(o.color) || (d.color === "frame" ? color : d.color) || color,
+      bg: hex(o.bg) || (d.bg === "frame" ? color : d.bg || ""),
       font: typeof o.font === "string" ? o.font : "",
       fontUrl: typeof o.fontUrl === "string" ? o.fontUrl : "",
       size: n >= d.size[0] && n <= d.size[1] ? n : d.size[2],
@@ -143,8 +146,8 @@ export function RsvpQrCard({
   const url = `${siteBase()}/?scan=${qrId}`
   const { editable, styles, selectedId, setSelectedId } = useEditMode()
   useEffect(() => {
-    const h = qrCardConfig({ textStyles: { "qr-checkin": ((editable ? styles["qr-checkin"] : null) || inv.textStyles?.["qr-checkin"] || {}) as any } }).f.head
-    if (h.font && h.fontUrl) injectFontFace(h.font, h.fontUrl)
+    const c = qrCardConfig({ textStyles: { "qr-checkin": ((editable ? styles["qr-checkin"] : null) || inv.textStyles?.["qr-checkin"] || {}) as any } })
+    for (const h of [c.f.head, c.f.save, c.f.share]) if (h.font && h.fontUrl) injectFontFace(h.font, h.fontUrl)
   }, [editable, styles, inv])
   const cfg = qrCardConfig({ textStyles: editable ? { ...(inv.textStyles || {}), "qr-checkin": styles["qr-checkin"] || inv.textStyles?.["qr-checkin"] } : inv.textStyles })
   const title = cfg.f.title.text || [inv.groom, inv.bride].filter(Boolean).join(" & ") || inv.title || ""
@@ -246,25 +249,25 @@ export function RsvpQrCard({
         <div className="flex flex-wrap items-center justify-center gap-2">
           <button
             type="button"
-            className="px-5 py-2 rounded-full text-sm font-bold text-white"
-            style={{ backgroundColor: cfg.color }}
+            className="px-5 py-2 rounded-full font-bold"
+            style={{ backgroundColor: cfg.f.save.bg, color: cfg.f.save.color, fontSize: cfg.f.save.size, fontFamily: cfg.f.save.font || undefined }}
             onClick={(e) => {
               if (editable) { e.stopPropagation(); return }
               saveCard()
             }}
           >
-            حفظ الصورة
+            {cfg.f.save.text || "حفظ الصورة"}
           </button>
           <button
             type="button"
-            className="px-5 py-2 rounded-full text-sm font-bold"
-            style={{ color: cfg.color, border: `2px solid ${cfg.color}`, backgroundColor: "rgba(255,255,255,.92)" }}
+            className="px-5 py-2 rounded-full font-bold"
+            style={{ color: cfg.f.share.color, border: `2px solid ${cfg.color}`, backgroundColor: cfg.f.share.bg, fontSize: cfg.f.share.size, fontFamily: cfg.f.share.font || undefined }}
             onClick={(e) => {
               if (editable) { e.stopPropagation(); return }
               saveCard(true)
             }}
           >
-            📤 مشاركة الباركود
+            {cfg.f.share.text || "مشاركة الباركود"}
           </button>
         </div>
       )}

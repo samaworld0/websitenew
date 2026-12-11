@@ -2835,13 +2835,13 @@ function QrCardPanel({
       {QR_FIELDS.map((d) => {
         const v = q.f[d.k]
         const o = raw[d.k] && typeof raw[d.k] === "object" ? raw[d.k] : {}
-        const changed = !!(v.text || o.color || o.font || o.size)
+        const changed = !!(v.text || o.color || o.font || o.size || o.bg)
         return (
           <div key={d.k} style={{ borderTop: "1px solid #3A2A1E", paddingTop: 10, marginTop: 10 }}>
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, fontWeight: 700 }}>
               <span>{d.label}</span>
               {changed && (
-                <span style={{ textDecoration: "underline", cursor: "pointer", fontWeight: 400, fontSize: 11 }} onClick={() => setF(d.k, { t: undefined, color: undefined, font: undefined, fontUrl: undefined, size: undefined })}>
+                <span style={{ textDecoration: "underline", cursor: "pointer", fontWeight: 400, fontSize: 11 }} onClick={() => setF(d.k, { t: undefined, color: undefined, font: undefined, fontUrl: undefined, size: undefined, bg: undefined })}>
                   رجوع للافتراضي
                 </span>
               )}
@@ -2873,8 +2873,14 @@ function QrCardPanel({
                 )}
               </select>
             </div>
+            {d.bg && (
+              <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6 }}>
+                <span style={{ fontSize: 11, minWidth: 44 }}>الخلفية</span>
+                {colorInput(v.bg, (c) => setF(d.k, { bg: c }))}
+              </div>
+            )}
             <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6 }}>
-              <span style={{ fontSize: 11, minWidth: 44 }}>اللون</span>
+              <span style={{ fontSize: 11, minWidth: 44 }}>{d.bg ? "الكلمة" : "اللون"}</span>
               {colorInput(v.color, (c) => setF(d.k, { color: c }))}
               <span style={{ fontSize: 11, minWidth: 36, marginInlineStart: 6 }}>الحجم {v.size}</span>
               <input type="range" min={d.size[0]} max={d.size[1]} value={v.size} onChange={(e) => setF(d.k, { size: Number(e.target.value) })} style={{ flex: 1 }} />
