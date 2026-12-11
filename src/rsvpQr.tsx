@@ -199,14 +199,14 @@ export function RsvpQrCard({
   }, [url, name, title, JSON.stringify(cfg)])
 
   // الآيفون ما يحفظ بزر التنزيل العادي: نستخدم قائمة المشاركة (فيها «حفظ الصورة») ولو ما توفرت نفتح الصورة كبيرة لتحفظينها بالضغط المطوّل
-  const saveCard = async () => {
+  const saveCard = async (shareOnly = false) => {
     try {
       const blob = await (await fetch(img)).blob()
       const file = new File([blob], `دعوة-${name}.png`, { type: "image/png" })
       const nav: any = navigator
       if (nav.canShare && nav.canShare({ files: [file] })) {
         try {
-          await nav.share({ files: [file], title: "بطاقة الدخول" })
+          await nav.share({ files: [file], title: "بطاقة الدخول", text: shareOnly ? `بطاقة الدخول — ${name}` : undefined })
         } catch (err: any) {
           if (err?.name !== "AbortError") setShowFull(true)
         }
@@ -243,17 +243,30 @@ export function RsvpQrCard({
         <img src={img} alt="باركود الدخول" className="w-56 rounded-xl shadow" />
       )}
       {img && (
-        <button
-          type="button"
-          className="px-5 py-2 rounded-full text-sm font-bold text-white"
-          style={{ backgroundColor: cfg.color }}
-          onClick={(e) => {
-            if (editable) { e.stopPropagation(); return }
-            saveCard()
-          }}
-        >
-          حفظ الصورة
-        </button>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <button
+            type="button"
+            className="px-5 py-2 rounded-full text-sm font-bold text-white"
+            style={{ backgroundColor: cfg.color }}
+            onClick={(e) => {
+              if (editable) { e.stopPropagation(); return }
+              saveCard()
+            }}
+          >
+            حفظ الصورة
+          </button>
+          <button
+            type="button"
+            className="px-5 py-2 rounded-full text-sm font-bold"
+            style={{ color: cfg.color, border: `2px solid ${cfg.color}`, backgroundColor: "rgba(255,255,255,.92)" }}
+            onClick={(e) => {
+              if (editable) { e.stopPropagation(); return }
+              saveCard(true)
+            }}
+          >
+            📤 مشاركة الباركود
+          </button>
+        </div>
       )}
       {showFull && img && (
         <div
