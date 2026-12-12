@@ -20,7 +20,7 @@ import VideoCompressor from "./VideoCompressor"
 import ImageConverter from "./ImageConverter"
 import CustomElementsCleaner from "./CustomElementsCleaner"
 import InvitationSizes from "./InvitationSizes"
-import { useViewStat, useSizeStat } from "./views"
+import { useViewStat, useSizeStat, useAdminNote } from "./views"
 import { isQrEnabled, createDoorLink, revokeDoorLink, createGuestViewLink, revokeGuestViewLink, AttendancePanel } from "./rsvpQr"
 import HomePageDesignPanel from "./HomePageDesignPanel"
 import { DEFAULT_SCHEDULE } from "./InvitationView"
@@ -2808,6 +2808,7 @@ function InvitationRow({
   const [moreOpen, setMoreOpen] = useState(false)
   const [showAtt, setShowAtt] = useState(false)
   const viewStat = useViewStat(inv.id)
+  const adminNote = useAdminNote(inv.id)
   const sizeStat = useSizeStat(inv.id)
   const qrOn = !!inv.textStyles?.["qr-checkin"]?.hidden
   const created = createdTime(inv)
@@ -2937,6 +2938,24 @@ function InvitationRow({
       </div>
 
       <div className="p-4 flex-1 flex flex-col gap-3">
+        <div className="grid gap-1">
+          <label className="text-xs font-bold text-[#B8862F] flex items-center justify-between">
+            <span>📝 ملاحظاتي (ما تظهر للعميل ولا للضيوف)</span>
+            <span className="font-normal text-[#8a7561]">
+              {adminNote.status === "saving" ? "يحفظ..." : adminNote.status === "saved" ? "تم الحفظ ✓" : adminNote.status === "error" ? "تعذّر الحفظ" : ""}
+            </span>
+          </label>
+          <textarea
+            dir="rtl"
+            rows={2}
+            disabled={adminNote.note === undefined}
+            placeholder="اكتبي ملاحظة عن هذه الدعوة..."
+            className="w-full rounded-lg border border-[#e5d9c3] bg-[#fffdf8] px-3 py-2 text-xs leading-6 resize-y"
+            value={adminNote.note ?? ""}
+            onChange={(e) => adminNote.setNote(e.target.value)}
+            onBlur={(e) => adminNote.save(e.target.value)}
+          />
+        </div>
         <div className="space-y-1 min-w-0">
           <p className="text-sm font-bold truncate">
             {inv.groom} × {inv.bride}

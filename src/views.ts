@@ -88,3 +88,39 @@ export function useSizeStat(id: number): SizeStat | null | undefined {
   }, [id])
   return s
 }
+
+// ملاحظات المشرفة على كل دعوة (جدول invitation_notes — للمسجّلة فقط، ما تظهر لأي زائر)
+let notesCache: Promise<Map<number, string>> | null = null
+function fetchNotes(): Promise<Map<number, string>> {
+  if (notesCache) return notesCache
+  const p = (async () => {
+    const m = new Map<number, string>()
+    const { data } = await supabase.from("invitation_notes").select("invitation_id, note")
+    for (const r of (data as any[]) || []) m.set(Number(r.invitation_id), String(r.note || ""))
+    return m
+  })()
+  notesCache = p
+  p.catch(() => { notesCache = null })
+  return p
+}
+
+export function useAdminNote(id: number) {
+  const [note, setNote] = useState<string | undefined>(undefined)
+  const [status, setStatus] = useState<"" | "saving" | "saved" | "error">("")
+  useEffect(() => {
+    let dead = false
+    fetchNotes().then((m) => !dead && setNote(m.get(id) || "")).catch(() => !dead && setNote(""))
+    return () => { dead = true }
+  }, [id])
+  const save = async (text: string) => {
+    setStatus("saving")
+    const t = text.trim()
+    const { error } = t
+      ? await supabase.from("invitation_notes").upsert({ invitation_id: id, note: t, updated_at: new Date().toISOString() })
+      : await supabase.from("invitation_notes").delete().eq("invitation_id", id)
+    if (error) return setStatus("error")
+    fetchNotes().then((m) => (t ? m.set(id, t) : m.delete(id))).catch(() => {})
+    setStatus("saved")
+  }
+  return { note, setNote, status, save }
+}
