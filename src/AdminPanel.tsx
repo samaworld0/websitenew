@@ -1,6 +1,5 @@
 import { PETAL_STAGES, petalsConfig } from "./PetalsOverlay"
 import { OPEN_STYLE_OPTIONS, nativeOpenStyle, effectiveOpenStyle } from "./openStyle"
-import { envelopeConfig } from "./EnvelopeOpening"
 import { useEffect, useRef, useState } from "react"
 import { Invitation, SiteSettings, CustomFont } from "./types"
 import {
@@ -1892,51 +1891,6 @@ function InvitationForm({
           </select>
           <span className="text-[#8a7561]">يغيّر طريقة الفتح فقط وباقي القالب يبقى نفسه، ويشتغل مع أي قالب. صور وفيديوهات الباب تحطينها بحقول الباب أدناه. طريقة الفتح تظهر بالرابط الحقيقي والمعاينة، مو بالتصميم المباشر.</span>
         </label>
-
-        {effectiveOpenStyle(inv) === "envelope" && (() => {
-          const ec = envelopeConfig(inv)
-          const setEnv = (patch: Record<string, string | undefined>) =>
-            setInv((prev) => {
-              const ps: any = prev.textStyles || {}
-              return { ...prev, textStyles: { ...ps, "envelope-fx": { ...(ps["envelope-fx"] || {}), ...patch } } }
-            })
-          return (
-            <fieldset className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-lg border border-[#e5d9c3] p-4">
-              <legend className="px-2 text-sm font-bold text-[#D4AF37]">💌 الظرف</legend>
-              <MediaUploadField
-                label="صورة الظرف المقفل (PNG)"
-                hint="فاضي = ظرف وردي مرسوم تلقائياً. ارفعي PNG شفاف الخلفية عشان ما تطلع مربعات حوله."
-                accept="image/*" kind="image" value={ec.closed} folder="envelope"
-                onChange={(url) => setEnv({ imageUrl: url || undefined })}
-              />
-              <MediaUploadField
-                label="صورة الظرف المفتوح (PNG — داخله شفاف)"
-                hint="تظهر بعد الضغط. لو داخله شفاف تنكشف الدعوة (أو الكرت) من خلاله. اختياري، وتشتغل مع صورة الظرف المقفل فقط."
-                accept="image/*" kind="image" value={ec.open} folder="envelope"
-                onChange={(url) => setEnv({ openUrl: url || undefined })}
-              />
-              <MediaUploadField
-                label="الصورة اللي تطلع من داخل الظرف (PNG)"
-                hint="فاضي = الظرف يكون فاضي من الداخل وتنكشف الدعوة مباشرة."
-                accept="image/*" kind="image" value={ec.inside} folder="envelope"
-                onChange={(url) => setEnv({ insideUrl: url || undefined })}
-              />
-              <MediaUploadField
-                label="خلفية خلف الظرف (اختياري)"
-                hint="فاضي = تستخدم صورة القسم الأول مموّهة."
-                accept="image/*" kind="image" value={ec.bg} folder="envelope"
-                onChange={(url) => setEnv({ bgUrl: url || undefined })}
-              />
-              {!ec.closed && (
-                <label className="flex items-center gap-3 text-sm">
-                  <span className="font-bold">لون الظرف المرسوم</span>
-                  <input type="color" value={ec.color} onChange={(e) => setEnv({ color: e.target.value })} className="h-9 w-14 rounded border border-[#e5d9c3] cursor-pointer" />
-                  <button type="button" className="text-xs underline text-[#8a7561]" onClick={() => setEnv({ color: undefined })}>الوردي الأصلي</button>
-                </label>
-              )}
-            </fieldset>
-          )
-        })()}
 
         <label
           className={`sm:col-span-2 flex items-start gap-3 rounded-lg px-4 py-3 cursor-pointer border ${
