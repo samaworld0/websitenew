@@ -1327,6 +1327,9 @@ function InvitationForm({
           <span className="text-sm">
             <span className="font-bold block">📅 قسم «احفظ الموعد» (بطاقة التقويم)</span>
             <span className="text-[#8a7561]">يظهر بين العداد التنازلي وبرنامج الحفل: بطاقة بالشهر واليوم والساعة وزرين «تقويم جوجل» و«تقويم آيفون» يضيفون الموعد لتقويم الضيف. كل نص ولون فيه يتعدل من التصميم المباشر.</span>
+            {inv.textStyles?.["add-calendar"]?.hidden && !inv.eventDateTime && (
+              <span className="block mt-1 font-bold text-red-600">⚠️ لازم تحددين «موعد المناسبة» فوق، وإلا القسم ما يظهر بالرابط الحقيقي (يبان بالتصميم المباشر بتاريخ تجريبي بس).</span>
+            )}
           </span>
         </label>
         <Field label="القاعة / الموقع (venue)" {...fieldToggle("venue")}>

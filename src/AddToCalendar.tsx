@@ -76,8 +76,10 @@ function googleCalendarUrl(inv: Invitation, d: Date) {
 export function SaveTheDateSection({ inv }: { inv: Invitation }) {
   const { editable } = useEditMode()
   let d = inv.eventDateTime ? new Date(inv.eventDateTime) : null
+  let sample = false
   if (!d || isNaN(d.getTime())) {
     if (!editable) return null
+    sample = true
     d = new Date(Date.now() + 30 * 864e5) // تاريخ تجريبي يبان بالتصميم المباشر فقط
     d.setHours(20, 0, 0, 0)
   }
