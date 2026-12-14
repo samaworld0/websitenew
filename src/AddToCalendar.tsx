@@ -93,6 +93,11 @@ export function SaveTheDateSection({ inv }: { inv: Invitation }) {
       {flowers.map((f, i) => (
         <span key={i} aria-hidden style={{ position: "absolute", top: f.top, left: (f as any).left, right: (f as any).right, fontSize: f.s, color: i % 2 ? "#E6D7A6" : "#CDB2DD", opacity: 0.7, pointerEvents: "none" }}>{f.t}</span>
       ))}
+      {sample && (
+        <div style={{ marginBottom: 14, padding: "6px 12px", borderRadius: 10, border: "1px dashed #c0392b", background: "#fff4f2", color: "#c0392b", fontSize: 12, fontWeight: 700, textAlign: "center" }}>
+          ⚠️ تاريخ تجريبي (هذا التنبيه يظهر هنا فقط): حددي «موعد المناسبة» بتعديل البيانات وإلا ما يظهر القسم بالرابط الحقيقي
+        </div>
+      )}
       <h4 className="text-center mb-6" style={{ fontFamily: '"Aref Ruqaa", Amiri, serif', fontSize: 32, color: "#A57BBE" }}>
         <EditableText id="savedate-title">احفظ الموعد ✿</EditableText>
       </h4>
