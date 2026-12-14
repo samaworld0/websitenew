@@ -5,6 +5,7 @@ import Reveal from "./Reveal"
 import { TextRevealGateContext } from "./LiveEditor"
 import { RoseIcon } from "./icons"
 import GlassTemplateView, { GlassOpeningOverlay } from "./GlassTemplate"
+import { AddToCalendarButton } from "./AddToCalendar"
 import { nativeOpenStyle, effectiveOpenStyle, isMusicOff } from "./openStyle"
 import { PetalsOverlay, petalsConfig, setOpenPhase, useOpenPhase } from "./PetalsOverlay"
 import { isQrEnabled, registerRsvpQr, RsvpQrCard } from "./rsvpQr"
@@ -1189,7 +1190,8 @@ function WisalTemplateView({
                     </span>
                   </div>
                 </div>
-              </Reveal>
+                <AddToCalendarButton inv={inv} />
+              </Reveal>
             </EditableBackground>
 </DuplicableSection>)}
 
@@ -2277,7 +2279,8 @@ function WisalTemplateTwoView({
                     </span>
                   </div>
                 </div>
-              </Reveal>
+                <AddToCalendarButton inv={inv} />
+              </Reveal>
             </EditableBackground>
 </DuplicableSection>)}
 
@@ -3405,7 +3408,8 @@ function WisalTemplateThreeView({
                     </span>
                   </div>
                 </div>
-              </Reveal>
+                <AddToCalendarButton inv={inv} />
+              </Reveal>
             </EditableBackground>
 </DuplicableSection>)}
 

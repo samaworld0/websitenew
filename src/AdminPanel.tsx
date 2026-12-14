@@ -1308,6 +1308,27 @@ function InvitationForm({
             onChange={(e) => set("eventDateTime", e.target.value)}
           />
         </Field>
+        <label
+          className={`sm:col-span-2 flex items-start gap-3 rounded-lg px-4 py-3 cursor-pointer border ${
+            inv.textStyles?.["add-calendar"]?.hidden ? "border-[#D4AF37] bg-[#fdf8ee]" : "border-[#e5d9c3]"
+          }`}
+        >
+          <input
+            type="checkbox"
+            className="mt-1 h-4 w-4 accent-[#D4AF37]"
+            checked={!!inv.textStyles?.["add-calendar"]?.hidden}
+            onChange={(e) =>
+              setInv((prev) => {
+                const ps: any = prev.textStyles || {}
+                return { ...prev, textStyles: { ...ps, "add-calendar": { ...(ps["add-calendar"] || {}), hidden: e.target.checked } } }
+              })
+            }
+          />
+          <span className="text-sm">
+            <span className="font-bold block">📅 زر «احفظ الموعد بالتقويم»</span>
+            <span className="text-[#8a7561]">يظهر تحت العداد التنازلي، والضيف يضغطه ويضيف موعد المناسبة لتقويم جواله (من موعد المناسبة والقاعة والخريطة). نصه يتعدل من التصميم المباشر.</span>
+          </span>
+        </label>
         <Field label="القاعة / الموقع (venue)" {...fieldToggle("venue")}>
           <input
             className={inputClass}
