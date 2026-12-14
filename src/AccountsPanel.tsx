@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react"
 import { supabase } from "./backend"
 
-type Entry = { id: number; kind: "canva" | "website" | "custom" | "supabase_sub" | "canva_sub"; amount: number; created_at: string; customer?: string | null }
+type Entry = { id: number; kind: "canva" | "website" | "custom" | "supabase_sub" | "canva_sub" | "custom_expense"; amount: number; created_at: string; customer?: string | null; order_no?: number | null }
 
 const PEOPLE = ["فاطمة", "عبدالله"]
-const KIND_LABEL: Record<Entry["kind"], string> = { canva: "كانفا", website: "ويب سايت", custom: "مخصص", supabase_sub: "اشتراك Supabase", canva_sub: "اشتراك كانفا" }
+const KIND_LABEL: Record<Entry["kind"], string> = { canva: "كانفا", website: "ويب سايت", custom: "مخصص", supabase_sub: "اشتراك Supabase", canva_sub: "اشتراك كانفا", custom_expense: "خصم مخصص" }
 const money = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(2)} ريال`
 
 const SupabaseLogo = () => (
@@ -30,6 +30,7 @@ const CanvaLogo = () => (
 export default function AccountsPanel() {
   const [rows, setRows] = useState<Entry[] | null>(null)
   const [custom, setCustom] = useState("")
+  const [customExp, setCustomExp] = useState("")
   const [customer, setCustomer] = useState("")
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState("")
@@ -37,7 +38,7 @@ export default function AccountsPanel() {
   const load = async () => {
     const { data, error } = await supabase
       .from("accounts_ledger")
-      .select("id,kind,amount,created_at,customer")
+      .select("id,kind,amount,created_at,customer,order_no")
       .is("reset_at", null)
       .order("created_at", { ascending: false })
     if (error) return setErr("تعذّر تحميل الحسابات: " + error.message)
@@ -144,6 +145,28 @@ export default function AccountsPanel() {
             + مخصص
           </button>
         </form>
+        <form
+          className="flex flex-wrap items-center gap-3"
+          onSubmit={(e) => {
+            e.preventDefault()
+            const v = Math.abs(Number(customExp))
+            add("custom_expense", -v).then((ok) => ok && setCustomExp(""))
+          }}
+        >
+          <input
+            type="number"
+            inputMode="decimal"
+            min={0}
+            step="any"
+            value={customExp}
+            onChange={(e) => setCustomExp(e.target.value)}
+            placeholder="مبلغ الخصم المخصص"
+            className="w-40 rounded-xl border border-[#e5d9c3] px-4 py-3"
+          />
+          <button disabled={busy || !customExp} type="submit" className={btn} style={{ background: "#B5473A" }}>
+            − خصم مخصص
+          </button>
+        </form>
         {err && <p className="text-sm text-red-600 font-bold">{err}</p>}
       </div>
 
@@ -174,7 +197,12 @@ export default function AccountsPanel() {
         {rows?.map((r) => (
           <li key={r.id} className="p-3 flex items-center justify-between gap-3 text-sm">
             <span>
-              {r.customer && <b className="block text-base">{r.customer}</b>}
+              {r.customer && (
+                <b className="block text-base">
+                  {r.order_no != null && <span className="text-[#B8862F] font-bold">#{r.order_no} </span>}
+                  {r.customer}
+                </b>
+              )}
               <b>{KIND_LABEL[r.kind]}</b> — {r.amount < 0 ? "خصم " + money(-r.amount) : money(r.amount)}
               <span className="text-[#8a7561]"> ({r.amount < 0 ? "على كل واحد" : "لكل واحد"} {money(Math.abs(r.amount) / PEOPLE.length)})</span>
               <span className="block text-xs text-[#8a7561]">
