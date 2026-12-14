@@ -5,6 +5,7 @@ import Reveal from "./Reveal"
 import { TextRevealGateContext } from "./LiveEditor"
 import { RoseIcon } from "./icons"
 import GlassTemplateView, { GlassOpeningOverlay } from "./GlassTemplate"
+import { EnvelopeOpeningOverlay } from "./EnvelopeOpening"
 import { nativeOpenStyle, effectiveOpenStyle, isMusicOff } from "./openStyle"
 import { PetalsOverlay, petalsConfig, setOpenPhase, useOpenPhase } from "./PetalsOverlay"
 import { isQrEnabled, registerRsvpQr, RsvpQrCard } from "./rsvpQr"
@@ -3967,6 +3968,7 @@ export default function InvitationFullView({
     <div ref={rootRef} className="fixed inset-0 z-50 flex flex-col w-full h-full bg-[#0D0706]">
       {petals.on && <PetalsOverlay key={petals.src} src={petals.src} color={petals.color} speed={petals.speed} fade={petals.fade} delay={petals.delay} opacity={petals.opacity} follow={petalsFollow} visible={petalsVisible} />}
       {overlayOpen && openStyle === "glass" && <GlassOpeningOverlay inv={inv} />}
+      {overlayOpen && openStyle === "envelope" && <EnvelopeOpeningOverlay inv={inv} />}
       {overlayOpen && (openStyle === "door1" || openStyle === "door2" || openStyle === "door3") && (
         <DoorOpeningOverlay inv={inv} n={openStyle === "door1" ? 1 : openStyle === "door2" ? 2 : 3} customFonts={customFonts} />
       )}
