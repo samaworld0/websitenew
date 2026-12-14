@@ -5,7 +5,7 @@ import Reveal from "./Reveal"
 import { TextRevealGateContext } from "./LiveEditor"
 import { RoseIcon } from "./icons"
 import GlassTemplateView, { GlassOpeningOverlay } from "./GlassTemplate"
-import { AddToCalendarButton } from "./AddToCalendar"
+import { SaveTheDateSection, isAddCalendarOn } from "./AddToCalendar"
 import { nativeOpenStyle, effectiveOpenStyle, isMusicOff } from "./openStyle"
 import { PetalsOverlay, petalsConfig, setOpenPhase, useOpenPhase } from "./PetalsOverlay"
 import { isQrEnabled, registerRsvpQr, RsvpQrCard } from "./rsvpQr"
@@ -1190,10 +1190,10 @@ function WisalTemplateView({
                     </span>
                   </div>
                 </div>
-                <AddToCalendarButton inv={inv} />
-              </Reveal>
+              </Reveal>
             </EditableBackground>
 </DuplicableSection>)}
+{isAddCalendarOn(inv) && (<DuplicableSection sectionKey="savedate"><SaveTheDateSection inv={inv} /></DuplicableSection>)}
 
             {/* قسم برنامج الحفل — خلفية حمراء (قابلة للتلوين من التصميم المباشر) */}
 <DuplicableSection sectionKey="venue">
@@ -1540,6 +1540,7 @@ function WisalTemplateView({
           { id: "bg-hero-section", label: "القسم الأول (الغلاف) — الحجم والخلفية" },
           { id: "bg-verse-section", label: "خلفية قسم الآية وبطاقة الدعوة" },
           { id: "bg-countdown-section", label: "خلفية قسم العداد التنازلي (باقي على فرحنا)" },
+          ...(isAddCalendarOn(inv) ? [{ id: "bg-savedate-section", label: "خلفية قسم احفظ الموعد" }, { id: "bg-savedate-card", label: "بطاقة احفظ الموعد" }, { id: "bg-savedate-head", label: "ترويسة البطاقة (الشهر)" }] : []),
           { id: "bg-venue-section", label: "خلفية قسم برنامج الحفل" },
           { id: "bg-location-section", label: "خلفية قسم مكان الحفل" },
           { id: "schedule-bullet-icon", label: "لون نقاط برنامج الحفل" },
@@ -1554,7 +1555,7 @@ function WisalTemplateView({
           { id: "bg-rsvp-option-unselected", label: "خلفية أزرار الحضور (غير محددة)" },
           { id: "bg-rsvp-submit", label: "خلفية زر إرسال التأكيد" },
           { id: "bg-qr-card", label: "بطاقة الباركود (إطار + نصوص)" },
-        ], ["bg-verse-section", "bg-countdown-section", "bg-venue-section", "bg-location-section", "bg-rsvp-section"])}
+        ], ["bg-verse-section", "bg-countdown-section", "bg-savedate-section", "bg-venue-section", "bg-location-section", "bg-rsvp-section"])}
       />
     )}
     {editable && (
@@ -2279,10 +2280,10 @@ function WisalTemplateTwoView({
                     </span>
                   </div>
                 </div>
-                <AddToCalendarButton inv={inv} />
-              </Reveal>
+              </Reveal>
             </EditableBackground>
 </DuplicableSection>)}
+{isAddCalendarOn(inv) && (<DuplicableSection sectionKey="savedate"><SaveTheDateSection inv={inv} /></DuplicableSection>)}
 
             {/* قسم برنامج الحفل — خلفية حمراء (قابلة للتلوين من التصميم المباشر) */}
 <DuplicableSection sectionKey="venue">
@@ -2666,6 +2667,7 @@ function WisalTemplateTwoView({
           { id: "bg-hero-section", label: "القسم الأول (الغلاف) — الحجم والخلفية" },
           { id: "bg-verse-section", label: "خلفية قسم الآية وبطاقة الدعوة" },
           { id: "bg-countdown-section", label: "خلفية قسم العداد التنازلي (باقي على فرحنا)" },
+          ...(isAddCalendarOn(inv) ? [{ id: "bg-savedate-section", label: "خلفية قسم احفظ الموعد" }, { id: "bg-savedate-card", label: "بطاقة احفظ الموعد" }, { id: "bg-savedate-head", label: "ترويسة البطاقة (الشهر)" }] : []),
           { id: "bg-venue-section", label: "خلفية قسم برنامج الحفل" },
           { id: "bg-location-section", label: "خلفية قسم مكان الحفل" },
           { id: "schedule-bullet-icon", label: "لون نقاط برنامج الحفل" },
@@ -2680,7 +2682,7 @@ function WisalTemplateTwoView({
           { id: "bg-rsvp-option-unselected", label: "خلفية أزرار الحضور (غير محددة)" },
           { id: "bg-rsvp-submit", label: "خلفية زر إرسال التأكيد" },
           { id: "bg-qr-card", label: "بطاقة الباركود (إطار + نصوص)" },
-        ], ["bg-verse-section", "bg-countdown-section", "bg-venue-section", "bg-location-section", "bg-rsvp-section"])}
+        ], ["bg-verse-section", "bg-countdown-section", "bg-savedate-section", "bg-venue-section", "bg-location-section", "bg-rsvp-section"])}
       />
     )}
     {editable && (
@@ -3408,10 +3410,10 @@ function WisalTemplateThreeView({
                     </span>
                   </div>
                 </div>
-                <AddToCalendarButton inv={inv} />
-              </Reveal>
+              </Reveal>
             </EditableBackground>
 </DuplicableSection>)}
+{isAddCalendarOn(inv) && (<DuplicableSection sectionKey="savedate"><SaveTheDateSection inv={inv} /></DuplicableSection>)}
 
             {/* قسم برنامج الحفل — خلفية حمراء (قابلة للتلوين من التصميم المباشر) */}
 <DuplicableSection sectionKey="venue">
@@ -3795,6 +3797,7 @@ function WisalTemplateThreeView({
           { id: "bg-hero-section", label: "القسم الأول (الغلاف) — الحجم والخلفية" },
           { id: "bg-verse-section", label: "خلفية قسم الآية وبطاقة الدعوة" },
           { id: "bg-countdown-section", label: "خلفية قسم العداد التنازلي (باقي على فرحنا)" },
+          ...(isAddCalendarOn(inv) ? [{ id: "bg-savedate-section", label: "خلفية قسم احفظ الموعد" }, { id: "bg-savedate-card", label: "بطاقة احفظ الموعد" }, { id: "bg-savedate-head", label: "ترويسة البطاقة (الشهر)" }] : []),
           { id: "bg-venue-section", label: "خلفية قسم برنامج الحفل" },
           { id: "bg-location-section", label: "خلفية قسم مكان الحفل" },
           { id: "schedule-bullet-icon", label: "لون نقاط برنامج الحفل" },
@@ -3809,7 +3812,7 @@ function WisalTemplateThreeView({
           { id: "bg-rsvp-option-unselected", label: "خلفية أزرار الحضور (غير محددة)" },
           { id: "bg-rsvp-submit", label: "خلفية زر إرسال التأكيد" },
           { id: "bg-qr-card", label: "بطاقة الباركود (إطار + نصوص)" },
-        ], ["bg-verse-section", "bg-countdown-section", "bg-venue-section", "bg-location-section", "bg-rsvp-section"])}
+        ], ["bg-verse-section", "bg-countdown-section", "bg-savedate-section", "bg-venue-section", "bg-location-section", "bg-rsvp-section"])}
       />
     )}
     {editable && (

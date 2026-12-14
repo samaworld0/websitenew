@@ -1,5 +1,5 @@
 import type { Invitation } from "./types"
-import { EditableText, useEditMode } from "./LiveEditor"
+import { EditableBackground, EditableButton, EditableText, useEditMode } from "./LiveEditor"
 
 // زر "احفظ الموعد بالتقويم" تحت العداد التنازلي. يتفعّل من تعديل البيانات (textStyles["add-calendar"].hidden = مفعّل).
 // يبني ملف .ics من موعد المناسبة (eventDateTime) والقاعة والخريطة، ويفتح تطبيق التقويم بالجوال.
@@ -46,23 +46,102 @@ export function saveEventToCalendar(inv: Invitation) {
   return true
 }
 
-export function AddToCalendarButton({ inv }: { inv: Invitation }) {
+const AR_MONTHS = ["كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران", "تموز", "آب", "أيلول", "تشرين الأول", "تشرين الثاني", "كانون الأول"]
+const AR_DAYS = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"]
+const AR_HOURS = ["الثانية عشرة", "الواحدة", "الثانية", "الثالثة", "الرابعة", "الخامسة", "السادسة", "السابعة", "الثامنة", "التاسعة", "العاشرة", "الحادية عشرة"]
+
+function timePhrase(d: Date) {
+  const h = d.getHours(), m = d.getMinutes()
+  const period = h < 4 ? "ليلاً" : h < 12 ? "صباحاً" : h < 15 ? "ظهراً" : h < 18 ? "عصراً" : "مساءً"
+  const mins = m === 0 ? "" : m === 15 ? " والربع" : m === 30 ? " والنصف" : ` و${m} دقيقة`
+  return `الساعة ${AR_HOURS[h % 12]}${mins} ${period}`
+}
+
+function googleCalendarUrl(inv: Invitation, d: Date) {
+  const pad = (n: number) => String(n).padStart(2, "0")
+  const f = (x: Date) => `${x.getFullYear()}${pad(x.getMonth() + 1)}${pad(x.getDate())}T${pad(x.getHours())}${pad(x.getMinutes())}00`
+  const names = [inv.groom, inv.bride].filter(Boolean).join(" & ")
+  const q = new URLSearchParams({
+    action: "TEMPLATE",
+    text: names ? `حفل زفاف ${names}` : inv.title || "دعوة",
+    dates: `${f(d)}/${f(new Date(d.getTime() + 4 * 36e5))}`,
+    location: [inv.venue, inv.city].filter(Boolean).join(" - "),
+    details: inv.mapUrl || "",
+  })
+  return `https://calendar.google.com/calendar/render?${q.toString()}`
+}
+
+// قسم «احفظ الموعد»: بطاقة تقويم (شهر/يوم/ساعة) + زرين: تقويم جوجل وتقويم آيفون (.ics).
+// يتفعّل من تعديل البيانات (textStyles["add-calendar"].hidden)، وكل نص/لون/خلفية فيه يتعدل من التصميم المباشر.
+export function SaveTheDateSection({ inv }: { inv: Invitation }) {
   const { editable } = useEditMode()
-  if (!isAddCalendarOn(inv)) return null
-  const ok = !!inv.eventDateTime && !isNaN(new Date(inv.eventDateTime).getTime())
-  if (!ok && !editable) return null
+  let d = inv.eventDateTime ? new Date(inv.eventDateTime) : null
+  if (!d || isNaN(d.getTime())) {
+    if (!editable) return null
+    d = new Date(Date.now() + 30 * 864e5) // تاريخ تجريبي يبان بالتصميم المباشر فقط
+    d.setHours(20, 0, 0, 0)
+  }
+  const flowers = [
+    { t: "✿", top: "12%", left: "8%", s: 16 }, { t: "❀", top: "34%", right: "10%", s: 20 },
+    { t: "✿", top: "70%", left: "12%", s: 22 }, { t: "❀", top: "84%", right: "16%", s: 18 },
+    { t: "✿", top: "6%", right: "20%", s: 12 },
+  ]
   return (
-    <div className="mt-8 flex justify-center">
-      <button
-        type="button"
-        className="px-6 py-3 rounded-full font-bold border-2 border-[var(--gold)] bg-white/90 text-[#4A3B2C] shadow-sm active:scale-95 transition"
-        onClick={(e) => {
-          if (editable) { e.preventDefault(); return }
-          saveEventToCalendar(inv)
-        }}
+    <EditableBackground id="bg-savedate-section" className="relative py-16 px-6 flex flex-col items-center overflow-hidden" style={{ backgroundColor: "#F7F0E4" }}>
+      {flowers.map((f, i) => (
+        <span key={i} aria-hidden style={{ position: "absolute", top: f.top, left: (f as any).left, right: (f as any).right, fontSize: f.s, color: i % 2 ? "#E6D7A6" : "#CDB2DD", opacity: 0.7, pointerEvents: "none" }}>{f.t}</span>
+      ))}
+      <h4 className="text-center mb-6" style={{ fontFamily: '"Aref Ruqaa", Amiri, serif', fontSize: 32, color: "#A57BBE" }}>
+        <EditableText id="savedate-title">احفظ الموعد ✿</EditableText>
+      </h4>
+      <EditableBackground
+        id="bg-savedate-card"
+        className="relative w-full text-center"
+        style={{ maxWidth: 320, borderRadius: 28, backgroundColor: "#FDF9F1", border: "1px solid #E4D8C6", boxShadow: "0 8px 24px rgba(90,60,40,.10)", overflow: "visible" }}
       >
-        <EditableText id="add-calendar-label">📅 احفظ الموعد بالتقويم</EditableText>
-      </button>
-    </div>
+        <span aria-hidden style={{ position: "absolute", top: -8, left: "33%", width: 12, height: 22, borderRadius: 8, background: "#D9CCE0", zIndex: 2 }} />
+        <span aria-hidden style={{ position: "absolute", top: -8, right: "33%", width: 12, height: 22, borderRadius: 8, background: "#D9CCE0", zIndex: 2 }} />
+        <EditableBackground
+          id="bg-savedate-head"
+          className="py-5 text-white font-bold"
+          style={{ borderRadius: "28px 28px 0 0", backgroundImage: "linear-gradient(135deg,#A87FBF,#7E5694)", fontSize: 20 }}
+        >
+          <EditableText id="savedate-month">{`${AR_MONTHS[d.getMonth()]} ${d.getFullYear()}`}</EditableText>
+        </EditableBackground>
+        <div className="px-5 pt-6 pb-6">
+          <div style={{ color: "#8B7A62", fontWeight: 700, fontSize: 19 }}>
+            <EditableText id="savedate-weekday">{AR_DAYS[d.getDay()]}</EditableText>
+          </div>
+          <div style={{ color: "#A87FBF", fontSize: 96, lineHeight: 1.1, margin: "12px 0 6px", fontFamily: "Amiri, serif" }}>
+            <EditableText id="savedate-day">{String(d.getDate())}</EditableText>
+          </div>
+          <div style={{ color: "#3A2C1E", fontWeight: 700, fontSize: 18 }}>
+            <EditableText id="savedate-time">{timePhrase(d)}</EditableText>
+          </div>
+          <div style={{ borderTop: "1px dashed #D9D0C2", margin: "22px 0 16px" }} />
+          <div style={{ color: "#8B7A62", fontSize: 14, fontWeight: 600, marginBottom: 14 }}>
+            <EditableText id="savedate-note">📲 أضِف الموعد إلى تقويم هاتفك بضغطة</EditableText>
+          </div>
+          <div className="flex flex-wrap justify-center gap-3">
+            <EditableButton
+              id="savedate-btn-google"
+              className="px-5 py-2 rounded-full font-bold text-sm"
+              style={{ color: "#A57BBE", border: "1px solid currentColor", background: "transparent" }}
+              onClick={() => window.open(googleCalendarUrl(inv, d!), "_blank", "noopener")}
+            >
+              <EditableText id="savedate-btn-google-text">تقويم جوجل</EditableText>
+            </EditableButton>
+            <EditableButton
+              id="savedate-btn-ios"
+              className="px-5 py-2 rounded-full font-bold text-sm"
+              style={{ color: "#A57BBE", border: "1px solid currentColor", background: "transparent" }}
+              onClick={() => saveEventToCalendar(inv)}
+            >
+              <EditableText id="savedate-btn-ios-text">تقويم آيفون</EditableText>
+            </EditableButton>
+          </div>
+        </div>
+      </EditableBackground>
+    </EditableBackground>
   )
 }

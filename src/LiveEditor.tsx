@@ -2239,7 +2239,7 @@ export interface BackgroundSectionOption {
 export const SECTIONS_ORDER_KEY = "sections-order"
 
 // يرتب أقسام القائمة القابلة للنقل حسب الترتيب المحفوظ، ويعلّمها movable. الباقي يبقى بمكانه.
-const SECTION_KEYS = ["verse", "countdown", "venue", "location", "rsvp"]
+const SECTION_KEYS = ["verse", "countdown", "savedate", "venue", "location", "rsvp"]
 // قيمة ترتيب (CSS order، رقم صحيح) للقسم الأصلي (copy=0) أو لنسخة منه. النسخة الجديدة بلا ترتيب محفوظ تجي بعد أصلها مباشرة.
 export function sectionOrderValue(saved: string[], key: string, copy: number): number {
   const baseId = `bg-${key}-section`
