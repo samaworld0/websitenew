@@ -74,7 +74,9 @@ function googleCalendarUrl(inv: Invitation, d: Date) {
 // قسم «احفظ الموعد»: بطاقة تقويم (شهر/يوم/ساعة) + زرين: تقويم جوجل وتقويم آيفون (.ics).
 // يتفعّل من تعديل البيانات (textStyles["add-calendar"].hidden)، وكل نص/لون/خلفية فيه يتعدل من التصميم المباشر.
 export function SaveTheDateSection({ inv }: { inv: Invitation }) {
-  const { editable } = useEditMode()
+  const { editable, styles, selectedId, setSelectedId } = useEditMode()
+  const fl: any = styles["savedate-flowers"] || {}
+  const flowersSel = editable && selectedId === "bg-savedate-flowers"
   let d = inv.eventDateTime ? new Date(inv.eventDateTime) : null
   let sample = false
   if (!d || isNaN(d.getTime())) {
@@ -90,9 +92,26 @@ export function SaveTheDateSection({ inv }: { inv: Invitation }) {
   ]
   return (
     <EditableBackground id="bg-savedate-section" className="relative py-16 px-6 flex flex-col items-center overflow-hidden" style={{ backgroundColor: "#F7F0E4" }}>
-      {flowers.map((f, i) => (
-        <span key={i} aria-hidden style={{ position: "absolute", top: f.top, left: (f as any).left, right: (f as any).right, fontSize: f.s, color: i % 2 ? "#E6D7A6" : "#CDB2DD", opacity: 0.7, pointerEvents: "none" }}>{f.t}</span>
-      ))}
+      {(editable || !fl.hidden) &&
+        flowers.map((f, i) => (
+          <span
+            key={i}
+            aria-hidden={!editable}
+            data-editable-id={editable && i === 0 ? "bg-savedate-flowers" : undefined}
+            onClick={editable ? (e) => { e.stopPropagation(); setSelectedId("bg-savedate-flowers") } : undefined}
+            style={{
+              position: "absolute", top: f.top, left: (f as any).left, right: (f as any).right,
+              fontSize: f.s * ((fl.size || 100) / 100),
+              color: i % 2 ? fl.color2 || "#E6D7A6" : fl.color || "#CDB2DD",
+              opacity: (fl.opacity ?? 70) / 100,
+              pointerEvents: editable ? "auto" : "none", cursor: editable ? "pointer" : undefined,
+              outline: flowersSel ? "1.5px dashed #B8862F" : "none", outlineOffset: 2,
+              ...(editable && fl.hidden ? { filter: "grayscale(1)", opacity: 0.25 } : null),
+            }}
+          >
+            {f.t}
+          </span>
+        ))}
       {sample && (
         <div style={{ marginBottom: 14, padding: "6px 12px", borderRadius: 10, border: "1px dashed #c0392b", background: "#fff4f2", color: "#c0392b", fontSize: 12, fontWeight: 700, textAlign: "center" }}>
           ⚠️ تاريخ تجريبي (هذا التنبيه يظهر هنا فقط): حددي «موعد المناسبة» بتعديل البيانات وإلا ما يظهر القسم بالرابط الحقيقي

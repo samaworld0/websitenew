@@ -1501,6 +1501,42 @@ export function EditPanel() {
             </div>
           ) : baseSelId === "bg-qr-card" ? (
             <QrCardPanel styles={styles} updateStyle={updateStyle} customFonts={customFonts} S={{ row, label, input, btn }} />
+          ) : baseSelId === "bg-savedate-flowers" ? (
+            (() => {
+              const f: any = styles["savedate-flowers"] || {}
+              const upd = (patch: Record<string, any>) => updateStyle("savedate-flowers", patch as any)
+              return (
+                <div style={row}>
+                  <label style={{ ...label, fontSize: 13, opacity: 1 }}>🌸 ورود قسم احفظ الموعد</label>
+                  {([
+                    { k: "color", t: "لون الورد (البنفسجي)", def: "#CDB2DD" },
+                    { k: "color2", t: "لون الورد (الذهبي)", def: "#E6D7A6" },
+                  ] as const).map((c) => (
+                    <div key={c.k} style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8 }}>
+                      <span style={{ fontSize: 12, minWidth: 120 }}>{c.t}</span>
+                      <input
+                        type="color"
+                        value={f[c.k] || c.def}
+                        onChange={(e) => upd({ [c.k]: e.target.value })}
+                        style={{ width: 40, height: 30, padding: 0, border: "1px solid #3A2A1E", borderRadius: 8, background: "none", cursor: "pointer" }}
+                      />
+                      <button style={btn} onClick={() => upd({ [c.k]: undefined })}>افتراضي</button>
+                    </div>
+                  ))}
+                  <div style={{ marginTop: 10 }}>
+                    <label style={label}>الحجم: {f.size || 100}%</label>
+                    <input type="range" min={40} max={250} value={f.size || 100} onChange={(e) => upd({ size: Number(e.target.value) })} style={{ width: "100%" }} />
+                  </div>
+                  <div style={{ marginTop: 6 }}>
+                    <label style={label}>الوضوح: {f.opacity ?? 70}%</label>
+                    <input type="range" min={10} max={100} value={f.opacity ?? 70} onChange={(e) => upd({ opacity: Number(e.target.value) })} style={{ width: "100%" }} />
+                  </div>
+                  <button style={{ ...btn, marginTop: 10 }} onClick={() => upd({ hidden: !f.hidden })}>
+                    {f.hidden ? "👁 إظهار الورود" : "🚫 إخفاء الورود"}
+                  </button>
+                </div>
+              )
+            })()
           ) : baseSelId === "bg-hero-glow" ? (
             <div style={row}>
               <label style={label}>نسبة التوهج ({st.size ?? 20}%)</label>
