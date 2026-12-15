@@ -132,7 +132,7 @@ export default function Footer({
             </a>
           )}
           <a
-            href={`https://wa.me/${siteSettings.whatsappNumberIraq}?text=${generalMsg}`}
+            href={`https://wa.me/${siteSettings.whatsappNumberSaudi}?text=${generalMsg}`}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-bold bg-[#25D366] text-white"

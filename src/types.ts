@@ -88,7 +88,6 @@ export interface SiteSettings {
   logoIcon: string
   logoImageUrl?: string
   heroTitle: string
-  whatsappNumberIraq: string
   whatsappNumberSaudi: string
   topHeroBadge: string
   topHeroTitleBefore: string

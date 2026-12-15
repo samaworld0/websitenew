@@ -2310,7 +2310,6 @@ function SiteSettingsForm({
   add column if not exists "logoIcon" text,
   add column if not exists "logoImageUrl" text,
   add column if not exists "heroTitle" text,
-  add column if not exists "whatsappNumberIraq" text,
   add column if not exists "whatsappNumberSaudi" text,
   add column if not exists "topHeroBadge" text,
   add column if not exists "topHeroTitleBefore" text,
@@ -2349,7 +2348,7 @@ function SiteSettingsForm({
     if (!result.success) {
       if (result.tableMissing) {
         setError(
-          "ما انحفظت الإعدادات لأن جدول site_settings غير موجود بعد بقاعدة البيانات. لازم تسوّي الجدول أولاً بلوحة تحكم Supabase: جدول باسم site_settings بالأعمدة (id رقم صحيح - primary key، siteName نص، siteNameEn نص، logoIcon نص، heroTitle نص، whatsappNumberIraq نص، whatsappNumberSaudi نص)، وبعدها جرّب الحفظ مرة ثانية.",
+          "ما انحفظت الإعدادات لأن جدول site_settings غير موجود بعد بقاعدة البيانات. لازم تسوّي الجدول أولاً بلوحة تحكم Supabase: جدول باسم site_settings بالأعمدة (id رقم صحيح - primary key، siteName نص، siteNameEn نص، logoIcon نص، heroTitle نص، whatsappNumberSaudi نص)، وبعدها جرّب الحفظ مرة ثانية.",
         )
       } else if (result.columnMissing) {
         setError(
@@ -2474,18 +2473,7 @@ function SiteSettingsForm({
         </Field>
         <div />
         <Field
-          label="رقم واتساب — العراق"
-          hint="بصيغة دولية بدون + أو أصفار، مثال: 9647718031245"
-        >
-          <input
-            className={inputClass}
-            value={settings.whatsappNumberIraq}
-            onChange={(e) => set("whatsappNumberIraq", e.target.value)}
-            dir="ltr"
-          />
-        </Field>
-        <Field
-          label="رقم واتساب — السعودية"
+          label="رقم واتساب"
           hint="بصيغة دولية بدون + أو أصفار، مثال: 966580690167"
         >
           <input

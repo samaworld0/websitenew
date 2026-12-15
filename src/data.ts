@@ -8,7 +8,6 @@ export const defaultSiteSettings: SiteSettings = {
   logoIcon: "✨",
   logoImageUrl: "",
   heroTitle: "اختر دعوتك المثالية",
-  whatsappNumberIraq: "9647718031245",
   whatsappNumberSaudi: "966580690167",
   topHeroBadge: "✨ قوالب جاهزة بأنميشن حقيقي — جرّبها الحين",
   topHeroTitleBefore: "دعوة إلكترونية",

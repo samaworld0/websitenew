@@ -291,8 +291,6 @@ export async function loadSiteSettings(): Promise<SiteSettings> {
       logoIcon: data.logoIcon ?? defaultSiteSettings.logoIcon,
       logoImageUrl: data.logoImageUrl ?? defaultSiteSettings.logoImageUrl,
       heroTitle: data.heroTitle ?? defaultSiteSettings.heroTitle,
-      whatsappNumberIraq:
-        data.whatsappNumberIraq ?? defaultSiteSettings.whatsappNumberIraq,
       whatsappNumberSaudi:
         data.whatsappNumberSaudi ?? defaultSiteSettings.whatsappNumberSaudi,
       topHeroBadge: data.topHeroBadge ?? defaultSiteSettings.topHeroBadge,
