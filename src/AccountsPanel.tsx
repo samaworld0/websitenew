@@ -88,6 +88,12 @@ export default function AccountsPanel() {
   }
 
   const total = (rows || []).reduce((a, r) => a + r.amount, 0)
+  // رقم الطلب = ترتيبه بين الطلبات الموجودة قدامج (بدون المصفّرة القديمة): الأقدم #1 والأحدث آخر رقم
+  const orderNo = new Map<number, number>()
+  ;(rows || [])
+    .filter((r) => r.amount > 0)
+    .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id - b.id)
+    .forEach((r, i) => orderNo.set(r.id, i + 1))
   const share = Math.round((total / PEOPLE.length) * 100) / 100
   const btn = "px-6 py-3 rounded-2xl font-bold text-white disabled:opacity-50"
 
@@ -199,7 +205,7 @@ export default function AccountsPanel() {
             <span>
               {r.customer && (
                 <b className="block text-base">
-                  {r.order_no != null && <span className="text-[#B8862F] font-bold">#{r.order_no} </span>}
+                  {orderNo.has(r.id) && <span className="text-[#B8862F] font-bold">#{orderNo.get(r.id)} </span>}
                   {r.customer}
                 </b>
               )}
