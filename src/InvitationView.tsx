@@ -6,6 +6,7 @@ import { TextRevealGateContext } from "./LiveEditor"
 import { RoseIcon } from "./icons"
 import GlassTemplateView, { GlassOpeningOverlay } from "./GlassTemplate"
 import { SaveTheDateSection, isAddCalendarOn } from "./AddToCalendar"
+import { WishesSection } from "./WishesSection"
 import { nativeOpenStyle, effectiveOpenStyle, isMusicOff } from "./openStyle"
 import { PetalsOverlay, petalsConfig, setOpenPhase, useOpenPhase } from "./PetalsOverlay"
 import { isQrEnabled, registerRsvpQr, RsvpQrCard } from "./rsvpQr"
@@ -1448,6 +1449,7 @@ function WisalTemplateView({
               </Reveal>
             </EditableBackground>
 </DuplicableSection>
+<DuplicableSection sectionKey="wishes"><WishesSection inv={inv} /></DuplicableSection>
           </div>
         </div>
       </div>
@@ -1555,7 +1557,9 @@ function WisalTemplateView({
           { id: "bg-rsvp-option-unselected", label: "خلفية أزرار الحضور (غير محددة)" },
           { id: "bg-rsvp-submit", label: "خلفية زر إرسال التأكيد" },
           { id: "bg-qr-card", label: "بطاقة الباركود (إطار + نصوص)" },
-        ], ["bg-verse-section", "bg-countdown-section", "bg-savedate-section", "bg-venue-section", "bg-location-section", "bg-rsvp-section"])}
+          { id: "bg-wishes-section", label: "خلفية قسم تهاني وتبريكات" },
+          { id: "bg-wish-card", label: "بطاقات التهاني (خلفية + إطار + لون النص)" },
+        ], ["bg-verse-section", "bg-countdown-section", "bg-savedate-section", "bg-venue-section", "bg-location-section", "bg-rsvp-section", "bg-wishes-section"])}
       />
     )}
     {editable && (
@@ -2538,6 +2542,7 @@ function WisalTemplateTwoView({
               </Reveal>
             </EditableBackground>
 </DuplicableSection>
+<DuplicableSection sectionKey="wishes"><WishesSection inv={inv} /></DuplicableSection>
           </div>
         </div>
       </div>
@@ -2682,7 +2687,9 @@ function WisalTemplateTwoView({
           { id: "bg-rsvp-option-unselected", label: "خلفية أزرار الحضور (غير محددة)" },
           { id: "bg-rsvp-submit", label: "خلفية زر إرسال التأكيد" },
           { id: "bg-qr-card", label: "بطاقة الباركود (إطار + نصوص)" },
-        ], ["bg-verse-section", "bg-countdown-section", "bg-savedate-section", "bg-venue-section", "bg-location-section", "bg-rsvp-section"])}
+          { id: "bg-wishes-section", label: "خلفية قسم تهاني وتبريكات" },
+          { id: "bg-wish-card", label: "بطاقات التهاني (خلفية + إطار + لون النص)" },
+        ], ["bg-verse-section", "bg-countdown-section", "bg-savedate-section", "bg-venue-section", "bg-location-section", "bg-rsvp-section", "bg-wishes-section"])}
       />
     )}
     {editable && (
@@ -3668,6 +3675,7 @@ function WisalTemplateThreeView({
               </Reveal>
             </EditableBackground>
 </DuplicableSection>
+<DuplicableSection sectionKey="wishes"><WishesSection inv={inv} /></DuplicableSection>
           </div>
         </div>
       </div>
@@ -3812,7 +3820,9 @@ function WisalTemplateThreeView({
           { id: "bg-rsvp-option-unselected", label: "خلفية أزرار الحضور (غير محددة)" },
           { id: "bg-rsvp-submit", label: "خلفية زر إرسال التأكيد" },
           { id: "bg-qr-card", label: "بطاقة الباركود (إطار + نصوص)" },
-        ], ["bg-verse-section", "bg-countdown-section", "bg-savedate-section", "bg-venue-section", "bg-location-section", "bg-rsvp-section"])}
+          { id: "bg-wishes-section", label: "خلفية قسم تهاني وتبريكات" },
+          { id: "bg-wish-card", label: "بطاقات التهاني (خلفية + إطار + لون النص)" },
+        ], ["bg-verse-section", "bg-countdown-section", "bg-savedate-section", "bg-venue-section", "bg-location-section", "bg-rsvp-section", "bg-wishes-section"])}
       />
     )}
     {editable && (
