@@ -10,6 +10,7 @@
     "format": "oxfmt"
   },
   "dependencies": {
+    "@breezystack/lamejs": "^1.2.7",
     "@supabase/supabase-js": "^2.45.0",
     "@tailwindcss/vite": "^4.0.0",
     "@types/node": "^22.0.0",

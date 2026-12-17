@@ -1,4 +1,5 @@
 import { PETAL_STAGES, petalsConfig } from "./PetalsOverlay"
+import { isVideoFile, videoToMp3 } from "./videoToAudio"
 import { OPEN_STYLE_OPTIONS, nativeOpenStyle, effectiveOpenStyle } from "./openStyle"
 import { useEffect, useRef, useState } from "react"
 import { Invitation, SiteSettings, CustomFont } from "./types"
@@ -184,9 +185,11 @@ function MediaUploadField({
   folder,
   onChange,
   fallback,
+  videoToAudio,
 }: {
   label: string
   hint?: string
+  videoToAudio?: boolean
   accept: string
   kind: "image" | "video" | "audio"
   value: string
@@ -208,6 +211,16 @@ function MediaUploadField({
     setUploading(true)
     setError("")
     setBucketMissing(false)
+    if (videoToAudio && isVideoFile(file)) {
+      // فيديو بخانة الموسيقى: نحوله لصوت MP3 بالمتصفح ونرفع الصوت بس، الفيديو ما ينرفع
+      try {
+        file = await videoToMp3(file, setStatus)
+      } catch (e: any) {
+        setUploading(false)
+        setError(e?.message || "تعذّر تحويل الفيديو إلى صوت")
+        return
+      }
+    }
     const result = await uploadMedia(file, folder, setStatus)
     setUploading(false)
     if (!result.success || !result.url) {
@@ -2057,8 +2070,9 @@ function InvitationForm({
 
         <MediaUploadField
           label="المقطع الموسيقى (musicUrl)"
-          hint="يشتغل تلقائياً بالخلفية أثناء تصفح الضيف للدعوة"
-          accept="audio/*"
+          hint="يشتغل تلقائياً بالخلفية أثناء تصفح الضيف للدعوة. تقدرين ترفعين فيديو: يتحول لصوت MP3 بجهازك والفيديو ما ينرفع ولا ياخذ مساحة."
+          accept="audio/*,video/*"
+          videoToAudio
           kind="audio"
           value={inv.musicUrl || ""}
           folder="music"
