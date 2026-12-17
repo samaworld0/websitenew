@@ -6,7 +6,7 @@ import { TextRevealGateContext } from "./LiveEditor"
 import { RoseIcon } from "./icons"
 import GlassTemplateView, { GlassOpeningOverlay } from "./GlassTemplate"
 import { SaveTheDateSection, isAddCalendarOn } from "./AddToCalendar"
-import { WishesSection, postWish } from "./WishesSection"
+import { WishesSection, postWish, isWishesOn } from "./WishesSection"
 import { nativeOpenStyle, effectiveOpenStyle, isMusicOff } from "./openStyle"
 import { PetalsOverlay, petalsConfig, setOpenPhase, useOpenPhase } from "./PetalsOverlay"
 import { isQrEnabled, registerRsvpQr, RsvpQrCard } from "./rsvpQr"
@@ -903,7 +903,7 @@ function WisalTemplateView({
         }
       }
 
-      if (!editable && attendance === "نعم" && guestNote.trim() && guestName.trim()) void postWish(inv, guestName, guestNote)
+      if (!editable && isWishesOn(inv) && attendance === "نعم" && guestNote.trim() && guestName.trim()) void postWish(inv, guestName, guestNote)
       setSubmitted(true)
     } finally {
       setIsSubmitting(false)
@@ -1452,7 +1452,7 @@ function WisalTemplateView({
               </Reveal>
             </EditableBackground>
 </DuplicableSection>
-<DuplicableSection sectionKey="wishes"><WishesSection inv={inv} /></DuplicableSection>
+{isWishesOn(inv) && (<DuplicableSection sectionKey="wishes"><WishesSection inv={inv} /></DuplicableSection>)}
           </div>
         </div>
       </div>
@@ -1995,7 +1995,7 @@ function WisalTemplateTwoView({
         }
       }
 
-      if (!editable && attendance === "نعم" && guestNote.trim() && guestName.trim()) void postWish(inv, guestName, guestNote)
+      if (!editable && isWishesOn(inv) && attendance === "نعم" && guestNote.trim() && guestName.trim()) void postWish(inv, guestName, guestNote)
       setSubmitted(true)
     } finally {
       setIsSubmitting(false)
@@ -2548,7 +2548,7 @@ function WisalTemplateTwoView({
               </Reveal>
             </EditableBackground>
 </DuplicableSection>
-<DuplicableSection sectionKey="wishes"><WishesSection inv={inv} /></DuplicableSection>
+{isWishesOn(inv) && (<DuplicableSection sectionKey="wishes"><WishesSection inv={inv} /></DuplicableSection>)}
           </div>
         </div>
       </div>
@@ -3131,7 +3131,7 @@ function WisalTemplateThreeView({
         }
       }
 
-      if (!editable && attendance === "نعم" && guestNote.trim() && guestName.trim()) void postWish(inv, guestName, guestNote)
+      if (!editable && isWishesOn(inv) && attendance === "نعم" && guestNote.trim() && guestName.trim()) void postWish(inv, guestName, guestNote)
       setSubmitted(true)
     } finally {
       setIsSubmitting(false)
@@ -3684,7 +3684,7 @@ function WisalTemplateThreeView({
               </Reveal>
             </EditableBackground>
 </DuplicableSection>
-<DuplicableSection sectionKey="wishes"><WishesSection inv={inv} /></DuplicableSection>
+{isWishesOn(inv) && (<DuplicableSection sectionKey="wishes"><WishesSection inv={inv} /></DuplicableSection>)}
           </div>
         </div>
       </div>

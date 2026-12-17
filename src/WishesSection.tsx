@@ -16,6 +16,9 @@ const WISHES = [
   "الف الف مبروك !",
 ]
 
+// القسم مطفي افتراضياً؛ يتفعّل من تعديل البيانات (textStyles["wishes-section"].hidden === true)
+export const isWishesOn = (inv: Pick<Invitation, "textStyles">) => !!(inv.textStyles?.["wishes-section"] as any)?.hidden
+
 // يُستدعى بعد تأكيد الحضور: لو الضيف كتب تبريك (وحضوره «نعم») نحفظه ويطلع بالقسم
 export async function postWish(inv: Invitation, name: string, message: string) {
   try {
