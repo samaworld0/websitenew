@@ -616,3 +616,48 @@ export async function submitRSVP(params: {
     return { success: false }
   }
 }
+
+// استرجاع تأكيدات الحضور المحفوظة بالموقع (جدول rsvps) وإضافتها للشيت. السكربت يتجاوز الصفوف
+// الموجودة أصلاً بالشيت (يطابق الاسم والتبريك) فما يتكرر شي لو انضغط الزر أكثر من مرة.
+// ملاحظة: الدعوات بدون باركود ما تنحفظ تأكيداتها بالموقع، فما ينرجع منها شي.
+export async function syncRsvpsToSheet(params: {
+  invitationId: number | string
+  sheetId: string
+}): Promise<{ success: boolean; total?: number; added?: number; error?: string }> {
+  try {
+    const { data, error } = await supabase
+      .from("rsvps")
+      .select("name,attendance,companions,message,created_at")
+      .eq("invitation_id", params.invitationId as any)
+      .order("created_at", { ascending: true })
+    if (error) return { success: false, error: error.message }
+    const guests = (data || []).map((r: any) => ({
+      time: r.created_at,
+      name: r.name || "",
+      attendance: r.attendance || "",
+      companions: r.companions ?? 0,
+      message: r.message || "",
+    }))
+    if (guests.length === 0) return { success: true, total: 0, added: 0 }
+    let added = 0
+    for (let i = 0; i < guests.length; i += 100) {
+      const ctl = new AbortController()
+      const timer = setTimeout(() => ctl.abort(), 60000)
+      const res = await fetch(SHEETS_SCRIPT_URL, {
+        method: "POST",
+        signal: ctl.signal,
+        headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify({ action: "syncGuests", sheetId: params.sheetId, guests: guests.slice(i, i + 100) }),
+      })
+      clearTimeout(timer)
+      const result = await res.json().catch(() => null)
+      if (!result || result.success === false) {
+        return { success: false, error: result?.error ?? "استجابة غير متوقعة من السكربت (تأكدي إنج حدثتي السكربت ونشرتي نسخة جديدة)" }
+      }
+      added += Number(result.added || 0)
+    }
+    return { success: true, total: guests.length, added }
+  } catch (err: any) {
+    return { success: false, error: err?.name === "AbortError" ? "انتهت المهلة والسكربت ما رد" : err?.message ?? "خطأ غير متوقع" }
+  }
+}

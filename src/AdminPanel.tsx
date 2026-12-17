@@ -12,6 +12,7 @@ import {
   getCurrentSession,
   saveSiteSettings,
   createSheetForInvitation,
+  syncRsvpsToSheet,
   uploadMedia,
 } from "./backend"
 import DesignPanel from "./DesignPanel"
@@ -3114,6 +3115,21 @@ function InvitationRow({
               >
                 📊 شيت الحضور
               </span>
+            )}
+            {inv.sheetId && (
+              <button
+                className={linkBtn}
+                title="يرجّع تأكيدات الحضور المحفوظة بالموقع للشيت (بدون تكرار الموجود)"
+                onClick={async () => {
+                  if (!window.confirm("إضافة تأكيدات الحضور المحفوظة بالموقع لهذا الشيت؟\n(اللي موجود بالشيت أصلاً ما ينكرر)")) return
+                  const r = await syncRsvpsToSheet({ invitationId: inv.id, sheetId: inv.sheetId! })
+                  if (!r.success) alert("تعذّر: " + r.error)
+                  else if (!r.total) alert("ما أكو تأكيدات محفوظة بالموقع لهذي الدعوة، فما انضاف شي.\n(الدعوات بدون باركود ما تنحفظ تأكيداتها بالموقع)")
+                  else alert(`انتهى ✓\nالمحفوظ بالموقع: ${r.total}\nانضاف للشيت: ${r.added}\nالباقي كان موجود بالشيت أصلاً.`)
+                }}
+              >
+                ♻️ استرجاع للشيت
+              </button>
             )}
             {qrOn && (
               <>
