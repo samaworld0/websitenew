@@ -1318,6 +1318,7 @@ function WisalTemplateView({
                       <input
                         type="text"
                         required
+                        maxLength={20}
                         value={guestName}
                         onChange={(e) => setGuestName(e.target.value)}
                         placeholder="اسمك الكريم"
@@ -1411,6 +1412,7 @@ function WisalTemplateView({
                       </label>
                       <textarea
                         rows={3}
+                        maxLength={80}
                         value={guestNote}
                         onChange={(e) => setGuestNote(e.target.value)}
                         placeholder="اكتب تهنئتك للعروسين..."
@@ -2412,6 +2414,7 @@ function WisalTemplateTwoView({
                       <input
                         type="text"
                         required
+                        maxLength={20}
                         value={guestName}
                         onChange={(e) => setGuestName(e.target.value)}
                         placeholder="اسمك الكريم"
@@ -2505,6 +2508,7 @@ function WisalTemplateTwoView({
                       </label>
                       <textarea
                         rows={3}
+                        maxLength={80}
                         value={guestNote}
                         onChange={(e) => setGuestNote(e.target.value)}
                         placeholder="اكتب تهنئتك للعروسين..."
@@ -3546,6 +3550,7 @@ function WisalTemplateThreeView({
                       <input
                         type="text"
                         required
+                        maxLength={20}
                         value={guestName}
                         onChange={(e) => setGuestName(e.target.value)}
                         placeholder="اسمك الكريم"
@@ -3639,6 +3644,7 @@ function WisalTemplateThreeView({
                       </label>
                       <textarea
                         rows={3}
+                        maxLength={80}
                         value={guestNote}
                         onChange={(e) => setGuestNote(e.target.value)}
                         placeholder="اكتب تهنئتك للعروسين..."
