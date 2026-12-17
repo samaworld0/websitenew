@@ -4,7 +4,7 @@ import { invitations as seedInvitations, defaultSiteSettings } from "./data"
 
 // رابط سكربت Google Apps Script المسؤول عن إضافة تأكيدات الحضور (RSVP) للشيت
 export const SHEETS_SCRIPT_URL =
-  "https://script.google.com/macros/s/AKfycbyweFj9nsC81jES_PGEwDnGiKL7rxTB78D-evgZ0yisT4HptdqdHIqkyban5c39rvlN/exec"
+  "https://script.google.com/macros/s/AKfycbwXTmdBwjNGC_bGP-dvmPJI39uLzf8nWRzRyCOKzXAWnUnDKj-sBwbKshKryqPBiUtj/exec"
 
 // عميل Supabase — المفتاح هذا "publishable/anon" وآمن يكون بكود الواجهة
 // (مو المفتاح السري secret/service_role، هذا ما يصير يكون بالفرونت اند أبداً)
