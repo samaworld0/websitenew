@@ -56,7 +56,7 @@ export function WishesSection({ inv }: { inv: Invitation }) {
         .select("id,name,message")
         .eq("invitation_id", inv.id as any)
         .order("created_at", { ascending: false })
-        .limit(60)
+        .limit(WISHES.length)
       if (!off && data) setGuest(data as GuestWish[])
     }
     load()
@@ -104,59 +104,47 @@ export function WishesSection({ inv }: { inv: Invitation }) {
         </div>
         <div className="flex w-full flex-col gap-3.5">
           {WISHES.map((t, i) => {
-            if (styles[`wish-${i + 1}`]?.hidden && !editable) return null
+            // تبريكات الضيوف (الأحدث أول) تاخذ أماكن التهاني الجاهزة من فوق، والجاهزة تنزاح وتختفي من تحت
+            const g = guest[i]
+            const di = i - guest.length // رقم التهنئة الجاهزة اللي مكانها هنا
+            const cardStyle: React.CSSProperties = {
+              backgroundColor: "#FFFDF8",
+              color: "#4A3B2C",
+              border: "1px solid rgba(184,134,47,.45)",
+              boxShadow: "0 10px 26px rgba(120,90,40,.10), inset 0 0 0 4px #FFFDF8, inset 0 0 0 5px rgba(184,134,47,.18)",
+              transition: "transform .25s",
+            }
+            if (g) {
+              return (
+                <div key={g.id} className="relative" style={anim(i + 3, "side")}>
+                  <EditableButton id="bg-wish-card" className="relative w-full rounded-2xl px-5 py-4 text-[16px]" style={{ ...cardStyle, cursor: "default" }}>
+                    <span style={{ display: "block", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{g.message}</span>
+                    <span style={{ display: "block", marginTop: 4, fontSize: 13, fontWeight: 700, color: "#B8862F" }}>— {g.name}</span>
+                  </EditableButton>
+                  {editable && (
+                    <button type="button" onClick={() => removeWish(g.id)} style={{ position: "absolute", top: 6, left: 8, zIndex: 2, fontSize: 11, color: "#c0392b", border: "1px solid #c0392b", borderRadius: 999, padding: "1px 8px", background: "#fff" }}>
+                      حذف
+                    </button>
+                  )}
+                </div>
+              )
+            }
+            const dt = WISHES[di]
+            if (styles[`wish-${di + 1}`]?.hidden && !editable) return null
             return (
-              <div key={i} style={anim(i + 3, "side")}>
+              <div key={`d${di}`} style={anim(i + 3, "side")}>
                 <EditableButton
                   id="bg-wish-card"
-                  onClick={() => send(styles[`wish-${i + 1}`]?.text || t)}
+                  onClick={() => send(styles[`wish-${di + 1}`]?.text || dt)}
                   className="relative w-full rounded-2xl px-5 py-4 text-[16px] active:scale-[.98]"
-                  style={{
-                    backgroundColor: "#FFFDF8",
-                    color: "#4A3B2C",
-                    border: "1px solid rgba(184,134,47,.45)",
-                    boxShadow: "0 10px 26px rgba(120,90,40,.10), inset 0 0 0 4px #FFFDF8, inset 0 0 0 5px rgba(184,134,47,.18)",
-                    transition: "transform .25s",
-                  }}
+                  style={cardStyle}
                 >
-                  <EditableText id={`wish-${i + 1}`} as="span">{t}</EditableText>
+                  <EditableText id={`wish-${di + 1}`} as="span">{dt}</EditableText>
                 </EditableButton>
               </div>
             )
           })}
         </div>
-        {(guest.length > 0 || editable) && (
-          <div className="mt-12 flex w-full flex-col items-center">
-            <div style={{ ...anim(WISHES.length + 3), color: "#B8862F", fontSize: 18, letterSpacing: 6 }} aria-hidden>✦</div>
-            <div style={anim(WISHES.length + 3)}>
-              <EditableText id="wishes-guests-title" as="h3" className="mt-2 text-2xl" style={{ fontFamily: "Amiri, serif", color: "#4A3B2C" }}>
-                كلمات أحبتنا
-              </EditableText>
-            </div>
-            {guest.length === 0 && (
-              <p className="mt-4 text-xs" style={{ color: "#b0a090" }}>(تظهر هنا تبريكات الضيوف اللي يكتبونها بتأكيد الحضور)</p>
-            )}
-            <div className="mt-6 flex w-full flex-col gap-4">
-              {guest.map((g, i) => (
-                <div key={g.id} style={anim(WISHES.length + 4 + Math.min(i, 6), "side")}>
-                  <div
-                    className="relative rounded-2xl px-5 py-4 text-right"
-                    style={{ background: "#FFFDF8", border: "1px solid rgba(184,134,47,.35)", boxShadow: "0 8px 22px rgba(120,90,40,.08)" }}
-                  >
-                    <span aria-hidden style={{ position: "absolute", top: 4, left: 14, fontSize: 38, lineHeight: 1, color: "rgba(184,134,47,.35)", fontFamily: "serif" }}>”</span>
-                    <p className="text-[15px] leading-7" style={{ color: "#4A3B2C", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{g.message}</p>
-                    <p className="mt-2 text-sm font-bold" style={{ color: "#B8862F" }}>— {g.name}</p>
-                    {editable && (
-                      <button type="button" onClick={() => removeWish(g.id)} style={{ position: "absolute", top: 6, right: 8, fontSize: 11, color: "#c0392b", border: "1px solid #c0392b", borderRadius: 999, padding: "1px 8px", background: "#fff" }}>
-                        حذف
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
         <div style={{ ...anim(WISHES.length + 3), marginTop: 36, color: "#B8862F", fontSize: 18, letterSpacing: 6 }} aria-hidden>✿ ✿ ✿</div>
       </div>
       <div
