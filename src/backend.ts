@@ -556,14 +556,18 @@ export async function createSheetForInvitation(params: {
   error?: string
 }> {
   try {
+    const ctl = new AbortController()
+    const timer = setTimeout(() => ctl.abort(), 30000)
     const res = await fetch(SHEETS_SCRIPT_URL, {
       method: "POST",
+      signal: ctl.signal,
       headers: { "Content-Type": "text/plain" },
       body: JSON.stringify({
         action: "createSheet",
         title: params.title,
       }),
     })
+    clearTimeout(timer)
     const result = await res.json().catch(() => null)
     if (!result || result.success === false || !result.sheetId) {
       return { success: false, error: result?.error ?? "استجابة غير متوقعة" }
@@ -575,7 +579,7 @@ export async function createSheetForInvitation(params: {
     }
   } catch (err: any) {
     console.error("createSheetForInvitation error:", err)
-    return { success: false, error: err?.message ?? "خطأ غير متوقع" }
+    return { success: false, error: err?.name === "AbortError" ? "انتهت المهلة (30 ثانية) والسكربت ما رد — تأكدي من نشر سكربت Google ومن صلاحياته" : err?.message ?? "خطأ غير متوقع" }
   }
 }
 
