@@ -119,7 +119,9 @@ export function WishesSection({ inv }: { inv: Invitation }) {
                 <div key={g.id} className="relative" style={anim(i + 3, "side")}>
                   <EditableButton id="bg-wish-card" className="relative w-full rounded-2xl px-5 py-4 text-[16px]" style={{ ...cardStyle, cursor: "default" }}>
                     <span style={{ display: "block", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{g.message}</span>
-                    <span style={{ display: "block", marginTop: 4, fontSize: 13, fontWeight: 700, color: "#B8862F" }}>— {g.name}</span>
+                    {!(inv.textStyles?.["wishes-section"] as any)?.noName && (
+                      <span style={{ display: "block", marginTop: 4, fontSize: 13, fontWeight: 700, color: "#B8862F" }}>— {g.name}</span>
+                    )}
                   </EditableButton>
                   {editable && (
                     <button type="button" onClick={() => removeWish(g.id)} style={{ position: "absolute", top: 6, left: 8, zIndex: 2, fontSize: 11, color: "#c0392b", border: "1px solid #c0392b", borderRadius: 999, padding: "1px 8px", background: "#fff" }}>

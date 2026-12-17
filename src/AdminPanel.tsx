@@ -1366,6 +1366,25 @@ function InvitationForm({
             <span className="text-[#8a7561]">يظهر بعد تأكيد الحضور: تهاني جاهزة يرسلها الضيف بواتساب، وكل ضيف يكتب تبريك بتأكيد الحضور يحل مكان واحدة منها (الأحدث فوق، الاسم 20 حرف والتبريك 80 حرف). كل نص ولون فيه يتعدل من التصميم المباشر.</span>
           </span>
         </label>
+        {inv.textStyles?.["wishes-section"]?.hidden && (
+          <label className="sm:col-span-2 flex items-start gap-3 rounded-lg px-4 py-3 cursor-pointer border border-[#e5d9c3] -mt-2 mr-6">
+            <input
+              type="checkbox"
+              className="mt-1 h-4 w-4 accent-[#D4AF37]"
+              checked={!(inv.textStyles?.["wishes-section"] as any)?.noName}
+              onChange={(e) =>
+                setInv((prev) => {
+                  const ps: any = prev.textStyles || {}
+                  return { ...prev, textStyles: { ...ps, "wishes-section": { ...(ps["wishes-section"] || {}), noName: !e.target.checked } } }
+                })
+              }
+            />
+            <span className="text-sm">
+              <span className="font-bold block">إظهار اسم المرسل تحت التبريك</span>
+              <span className="text-[#8a7561]">إذا طفيتيه يطلع نص التبريك فقط بدون اسم الضيف.</span>
+            </span>
+          </label>
+        )}
         <Field label="القاعة / الموقع (venue)" {...fieldToggle("venue")}>
           <input
             className={inputClass}
