@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react"
 import { supabase } from "./backend"
 
-type Entry = { id: number; kind: "canva" | "website" | "custom" | "supabase_sub" | "canva_sub" | "custom_expense"; amount: number; created_at: string; customer?: string | null; order_no?: number | null }
+type Entry = { id: number; kind: "canva" | "website" | "custom" | "supabase_sub" | "canva_sub" | "custom_expense" | "personal"; amount: number; created_at: string; customer?: string | null; order_no?: number | null; owner?: "fatima" | "abdullah" | null }
 
 const PEOPLE = ["فاطمة", "عبدالله"]
-const KIND_LABEL: Record<Entry["kind"], string> = { canva: "كانفا", website: "ويب سايت", custom: "مخصص", supabase_sub: "اشتراك Supabase", canva_sub: "اشتراك كانفا", custom_expense: "خصم مخصص" }
+const OWNER_KEY = ["fatima", "abdullah"] as const
+const KIND_LABEL: Record<Entry["kind"], string> = { canva: "كانفا", website: "ويب سايت", custom: "مخصص", supabase_sub: "اشتراك Supabase", canva_sub: "اشتراك كانفا", custom_expense: "خصم مخصص", personal: "إضافة فردية" }
 const money = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(2)} ريال`
 
 const SupabaseLogo = () => (
@@ -31,6 +32,7 @@ export default function AccountsPanel() {
   const [rows, setRows] = useState<Entry[] | null>(null)
   const [custom, setCustom] = useState("")
   const [customExp, setCustomExp] = useState("")
+  const [personal, setPersonal] = useState("")
   const [customer, setCustomer] = useState("")
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState("")
@@ -38,7 +40,7 @@ export default function AccountsPanel() {
   const load = async () => {
     const { data, error } = await supabase
       .from("accounts_ledger")
-      .select("id,kind,amount,created_at,customer,order_no")
+      .select("id,kind,amount,created_at,customer,order_no,owner")
       .is("reset_at", null)
       .order("created_at", { ascending: false })
     if (error) return setErr("تعذّر تحميل الحسابات: " + error.message)
@@ -61,6 +63,23 @@ export default function AccountsPanel() {
     setBusy(false)
     if (error) return setErr("تعذّر الحفظ: " + error.message), false
     if (!expense) setCustomer("")
+    await load()
+    return true
+  }
+
+  // إضافة فردية: تروح كلها لشخص واحد ولا تنقسم على الثنين
+  const addPersonal = async (owner: "fatima" | "abdullah"): Promise<boolean> => {
+    const amount = Number(personal)
+    if (!(amount > 0)) return setErr("اكتبي مبلغ صحيح"), false
+    setBusy(true)
+    setErr("")
+    const { error } = await supabase
+      .from("accounts_ledger")
+      .insert({ kind: "personal", amount, owner, customer: customer.trim() ? customer.trim().slice(0, 80) : null })
+    setBusy(false)
+    if (error) return setErr("تعذّر الحفظ: " + error.message), false
+    setPersonal("")
+    setCustomer("")
     await load()
     return true
   }
@@ -91,10 +110,13 @@ export default function AccountsPanel() {
   // رقم الطلب = ترتيبه بين الطلبات الموجودة قدامج (بدون المصفّرة القديمة): الأقدم #1 والأحدث آخر رقم
   const orderNo = new Map<number, number>()
   ;(rows || [])
-    .filter((r) => r.amount > 0)
+    .filter((r) => r.amount > 0 && r.kind !== "personal")
     .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id - b.id)
     .forEach((r, i) => orderNo.set(r.id, i + 1))
-  const share = Math.round((total / PEOPLE.length) * 100) / 100
+  // المشترك ينقسم نصين، والفردي يروح لصاحبه بس
+  const sharedTotal = (rows || []).filter((r) => r.kind !== "personal").reduce((a, r) => a + r.amount, 0)
+  const personalOf = (key: string) => (rows || []).filter((r) => r.kind === "personal" && r.owner === key).reduce((a, r) => a + r.amount, 0)
+  const shareOf = (i: number) => Math.round((sharedTotal / PEOPLE.length + personalOf(OWNER_KEY[i])) * 100) / 100
   const btn = "px-6 py-3 rounded-2xl font-bold text-white disabled:opacity-50"
 
   return (
@@ -173,16 +195,34 @@ export default function AccountsPanel() {
             − خصم مخصص
           </button>
         </form>
+        <form className="flex flex-wrap items-center gap-3 border-t border-dashed border-[#e5d9c3] pt-4" onSubmit={(e) => e.preventDefault()}>
+          <input
+            type="number"
+            inputMode="decimal"
+            min={0}
+            step="any"
+            value={personal}
+            onChange={(e) => setPersonal(e.target.value)}
+            placeholder="مبلغ إضافة فردية"
+            className="w-40 rounded-xl border border-[#e5d9c3] px-4 py-3"
+          />
+          {PEOPLE.map((name, i) => (
+            <button key={name} type="button" disabled={busy || !personal} onClick={() => addPersonal(OWNER_KEY[i])} className={btn} style={{ background: i ? "#2A6F97" : "#A8527E" }}>
+              + فردي لـ{name}
+            </button>
+          ))}
+          <p className="w-full text-xs text-[#8a7561]">الإضافة الفردية تروح كاملة لشخص واحد بس وما تنقسم. اسم صاحب الطلب فوق اختياري لها.</p>
+        </form>
         {err && <p className="text-sm text-red-600 font-bold">{err}</p>}
       </div>
 
       <div className="mt-5 grid grid-cols-2 gap-4">
-        {PEOPLE.map((name) => (
+        {PEOPLE.map((name, i) => (
           <div key={name} className="rounded-2xl border border-[#D4AF37] bg-[#fbf6ea] p-5 text-center">
             <p className="text-sm text-[#8a7561]">🐷 حصالة</p>
             <p className="text-lg font-bold">{name}</p>
             <p className="text-2xl font-bold mt-2" style={{ color: "#8a5f14" }}>
-              {rows ? money(share) : "..."}
+              {rows ? money(shareOf(i)) : "..."}
             </p>
           </div>
         ))}
@@ -210,7 +250,11 @@ export default function AccountsPanel() {
                 </b>
               )}
               <b>{KIND_LABEL[r.kind]}</b> — {r.amount < 0 ? "خصم " + money(-r.amount) : money(r.amount)}
-              <span className="text-[#8a7561]"> ({r.amount < 0 ? "على كل واحد" : "لكل واحد"} {money(Math.abs(r.amount) / PEOPLE.length)})</span>
+              <span className="text-[#8a7561]">
+                {r.kind === "personal"
+                  ? ` (لـ${PEOPLE[OWNER_KEY.indexOf(r.owner as any)] || "؟"} فقط — ما تنقسم)`
+                  : ` (${r.amount < 0 ? "على كل واحد" : "لكل واحد"} ${money(Math.abs(r.amount) / PEOPLE.length)})`}
+              </span>
               <span className="block text-xs text-[#8a7561]">
                 {new Date(r.created_at).toLocaleString("ar", { dateStyle: "medium", timeStyle: "short" })}
               </span>
