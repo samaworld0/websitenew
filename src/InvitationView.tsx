@@ -6,7 +6,7 @@ import { TextRevealGateContext } from "./LiveEditor"
 import { RoseIcon } from "./icons"
 import GlassTemplateView, { GlassOpeningOverlay } from "./GlassTemplate"
 import { SaveTheDateSection, isAddCalendarOn } from "./AddToCalendar"
-import { WishesSection } from "./WishesSection"
+import { WishesSection, postWish } from "./WishesSection"
 import { nativeOpenStyle, effectiveOpenStyle, isMusicOff } from "./openStyle"
 import { PetalsOverlay, petalsConfig, setOpenPhase, useOpenPhase } from "./PetalsOverlay"
 import { isQrEnabled, registerRsvpQr, RsvpQrCard } from "./rsvpQr"
@@ -903,6 +903,7 @@ function WisalTemplateView({
         }
       }
 
+      if (!editable && attendance === "نعم" && guestNote.trim() && guestName.trim()) void postWish(inv, guestName, guestNote)
       setSubmitted(true)
     } finally {
       setIsSubmitting(false)
@@ -1992,6 +1993,7 @@ function WisalTemplateTwoView({
         }
       }
 
+      if (!editable && attendance === "نعم" && guestNote.trim() && guestName.trim()) void postWish(inv, guestName, guestNote)
       setSubmitted(true)
     } finally {
       setIsSubmitting(false)
@@ -3125,6 +3127,7 @@ function WisalTemplateThreeView({
         }
       }
 
+      if (!editable && attendance === "نعم" && guestNote.trim() && guestName.trim()) void postWish(inv, guestName, guestNote)
       setSubmitted(true)
     } finally {
       setIsSubmitting(false)

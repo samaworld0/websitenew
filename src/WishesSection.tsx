@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import type { Invitation } from "./types"
+import { supabase } from "./backend"
 import { EditableBackground, EditableButton, EditableText, useEditMode } from "./LiveEditor"
 
 // قسم «تهاني وتبريكات» آخر الدعوة: بطاقات تهاني جاهزة، ضغطة وحدة ترسلها واتساب لرقم العروسين
@@ -14,6 +15,18 @@ const WISHES = [
   "Best wishes ✨",
   "الف الف مبروك !",
 ]
+
+// يُستدعى بعد تأكيد الحضور: لو الضيف كتب تبريك (وحضوره «نعم») نحفظه ويطلع بالقسم
+export async function postWish(inv: Invitation, name: string, message: string) {
+  try {
+    await supabase.rpc("add_wish", { p_invitation_id: inv.id as any, p_name: name, p_message: message })
+    window.dispatchEvent(new Event("wish-added"))
+  } catch {
+    /* التبريك ما يوقف تأكيد الحضور */
+  }
+}
+
+type GuestWish = { id: string; name: string; message: string }
 
 export function WishesSection({ inv }: { inv: Invitation }) {
   const { editable, styles } = useEditMode()
@@ -30,6 +43,28 @@ export function WishesSection({ inv }: { inv: Invitation }) {
     io.observe(el)
     return () => io.disconnect()
   }, [])
+
+  const [guest, setGuest] = useState<GuestWish[]>([])
+  useEffect(() => {
+    let off = false
+    const load = async () => {
+      const { data } = await supabase
+        .from("invitation_wishes")
+        .select("id,name,message")
+        .eq("invitation_id", inv.id as any)
+        .order("created_at", { ascending: false })
+        .limit(60)
+      if (!off && data) setGuest(data as GuestWish[])
+    }
+    load()
+    window.addEventListener("wish-added", load)
+    return () => { off = true; window.removeEventListener("wish-added", load) }
+  }, [inv.id])
+  const removeWish = async (id: string) => {
+    if (!window.confirm("حذف هذا التبريك من الدعوة؟")) return
+    const { error } = await supabase.from("invitation_wishes").delete().eq("id", id)
+    if (!error) setGuest((g) => g.filter((x) => x.id !== id))
+  }
 
   const show = shown || editable
   const send = async (txt: string) => {
@@ -87,6 +122,38 @@ export function WishesSection({ inv }: { inv: Invitation }) {
             )
           })}
         </div>
+        {(guest.length > 0 || editable) && (
+          <div className="mt-12 flex w-full flex-col items-center">
+            <div style={{ ...anim(WISHES.length + 3), color: "#B8862F", fontSize: 18, letterSpacing: 6 }} aria-hidden>✦</div>
+            <div style={anim(WISHES.length + 3)}>
+              <EditableText id="wishes-guests-title" as="h3" className="mt-2 text-2xl" style={{ fontFamily: "Amiri, serif", color: "#4A3B2C" }}>
+                كلمات أحبتنا
+              </EditableText>
+            </div>
+            {guest.length === 0 && (
+              <p className="mt-4 text-xs" style={{ color: "#b0a090" }}>(تظهر هنا تبريكات الضيوف اللي يكتبونها بتأكيد الحضور)</p>
+            )}
+            <div className="mt-6 flex w-full flex-col gap-4">
+              {guest.map((g, i) => (
+                <div key={g.id} style={anim(WISHES.length + 4 + Math.min(i, 6), "side")}>
+                  <div
+                    className="relative rounded-2xl px-5 py-4 text-right"
+                    style={{ background: "#FFFDF8", border: "1px solid rgba(184,134,47,.35)", boxShadow: "0 8px 22px rgba(120,90,40,.08)" }}
+                  >
+                    <span aria-hidden style={{ position: "absolute", top: 4, left: 14, fontSize: 38, lineHeight: 1, color: "rgba(184,134,47,.35)", fontFamily: "serif" }}>”</span>
+                    <p className="text-[15px] leading-7" style={{ color: "#4A3B2C", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{g.message}</p>
+                    <p className="mt-2 text-sm font-bold" style={{ color: "#B8862F" }}>— {g.name}</p>
+                    {editable && (
+                      <button type="button" onClick={() => removeWish(g.id)} style={{ position: "absolute", top: 6, right: 8, fontSize: 11, color: "#c0392b", border: "1px solid #c0392b", borderRadius: 999, padding: "1px 8px", background: "#fff" }}>
+                        حذف
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
         <div style={{ ...anim(WISHES.length + 3), marginTop: 36, color: "#B8862F", fontSize: 18, letterSpacing: 6 }} aria-hidden>✿ ✿ ✿</div>
       </div>
       <div
