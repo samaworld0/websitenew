@@ -125,8 +125,8 @@ export function SaveTheDateSection({ inv }: { inv: Invitation }) {
         className="relative w-full text-center"
         style={{ maxWidth: 320, borderRadius: 28, backgroundColor: "#FDF9F1", border: "1px solid #E4D8C6", boxShadow: "0 8px 24px rgba(90,60,40,.10)", overflow: "visible" }}
       >
-        <span aria-hidden style={{ position: "absolute", top: -8, left: "33%", width: 12, height: 22, borderRadius: 8, background: "#D9CCE0", zIndex: 2 }} />
-        <span aria-hidden style={{ position: "absolute", top: -8, right: "33%", width: 12, height: 22, borderRadius: 8, background: "#D9CCE0", zIndex: 2 }} />
+        <EditableBackground id="bg-savedate-ring" position="absolute" style={{ top: -8, left: "33%", width: 12, height: 22, borderRadius: 8, backgroundColor: "#D9CCE0", zIndex: 2 }} />
+        <EditableBackground id="bg-savedate-ring" position="absolute" style={{ top: -8, right: "33%", width: 12, height: 22, borderRadius: 8, backgroundColor: "#D9CCE0", zIndex: 2 }} />
         <EditableBackground
           id="bg-savedate-head"
           className="py-5 text-white font-bold"

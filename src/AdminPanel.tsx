@@ -1970,6 +1970,40 @@ function InvitationForm({
           <span className="text-[#8a7561]">يغيّر طريقة الفتح فقط وباقي القالب يبقى نفسه، ويشتغل مع أي قالب. صور وفيديوهات الباب تحطينها بحقول الباب أدناه. طريقة الفتح تظهر بالرابط الحقيقي والمعاينة، مو بالتصميم المباشر.</span>
         </label>
 
+        <div className="sm:col-span-2 rounded-lg border border-[#e5d9c3] p-4 flex flex-col gap-3">
+          <div className="font-bold text-sm">⬇️ سهم «مرر للأسفل» (القسم الأول)</div>
+          <MediaUploadField
+            label="سهم مخصص بصورة (اختياري)"
+            hint="صورة PNG شفافة الخلفية، مربعة 128×128 بكسل (الحد الأدنى 96×96). تظهر بالدعوة بعرض 44 بكسل تقريباً وتنزل وتصعد بحركة مستمرة. فاضي = السهم الافتراضي (شيفرون رفيع بلون الذهبي، يتلوّن ويتكبّر من التصميم المباشر)."
+            accept="image/png,image/*"
+            kind="image"
+            value={inv.textStyles?.["scroll-arrow-img"]?.imageUrl || ""}
+            folder="arrows"
+            onChange={(url) =>
+              setInv((prev) => {
+                const ps: any = prev.textStyles || {}
+                return { ...prev, textStyles: { ...ps, "scroll-arrow-img": { ...(ps["scroll-arrow-img"] || {}), imageUrl: url } } }
+              })
+            }
+          />
+          <label className="flex items-center gap-2 text-sm">
+            حجم الصورة بالدعوة (بكسل):
+            <input
+              type="number"
+              min={16}
+              max={160}
+              className="w-24 rounded-lg border border-[#e5d9c3] px-2 py-1 bg-white"
+              value={inv.textStyles?.["scroll-arrow-img"]?.size ?? 44}
+              onChange={(e) =>
+                setInv((prev) => {
+                  const ps: any = prev.textStyles || {}
+                  return { ...prev, textStyles: { ...ps, "scroll-arrow-img": { ...(ps["scroll-arrow-img"] || {}), size: Number(e.target.value) || 44 } } }
+                })
+              }
+            />
+          </label>
+        </div>
+
         <label
           className={`sm:col-span-2 flex items-start gap-3 rounded-lg px-4 py-3 cursor-pointer border ${
             inv.textStyles?.["start-screen-removed"]?.hidden

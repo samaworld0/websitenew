@@ -6,6 +6,7 @@ import { TextRevealGateContext } from "./LiveEditor"
 import { RoseIcon } from "./icons"
 import GlassTemplateView, { GlassOpeningOverlay } from "./GlassTemplate"
 import { SaveTheDateSection, isAddCalendarOn } from "./AddToCalendar"
+import { ScrollArrow } from "./ScrollArrow"
 import { WishesSection, postWish, isWishesOn } from "./WishesSection"
 import { nativeOpenStyle, effectiveOpenStyle, isMusicOff } from "./openStyle"
 import { PetalsOverlay, petalsConfig, setOpenPhase, useOpenPhase } from "./PetalsOverlay"
@@ -1047,12 +1048,7 @@ function WisalTemplateView({
                 <p className="text-sm tracking-widest text-[#E8DCC4] mb-1 custom-font-tajawal">
                   <EditableText id="scroll-hint">مرر للأسفل</EditableText>
                 </p>
-                <span
-                  className="text-xl text-[var(--gold)]"
-                  style={{ animation: "bounceDown 2s ease-in-out infinite" }}
-                >
-                  <EditableText id="scroll-arrow">↓</EditableText>
-                </span>
+                <ScrollArrow inv={inv} />
               </div>
             </DoorTextReveal>
           </EditableBackground>
@@ -1545,7 +1541,7 @@ function WisalTemplateView({
           { id: "bg-hero-section", label: "القسم الأول (الغلاف) — الحجم والخلفية" },
           { id: "bg-verse-section", label: "خلفية قسم الآية وبطاقة الدعوة" },
           { id: "bg-countdown-section", label: "خلفية قسم العداد التنازلي (باقي على فرحنا)" },
-          ...(isAddCalendarOn(inv) ? [{ id: "bg-savedate-section", label: "خلفية قسم احفظ الموعد" }, { id: "bg-savedate-card", label: "بطاقة احفظ الموعد" }, { id: "bg-savedate-head", label: "ترويسة البطاقة (الشهر)" }, { id: "bg-savedate-flowers", label: "🌸 ورود قسم احفظ الموعد (ألوان وحجم)" }] : []),
+          ...(isAddCalendarOn(inv) ? [{ id: "bg-savedate-section", label: "خلفية قسم احفظ الموعد" }, { id: "bg-savedate-card", label: "بطاقة احفظ الموعد" }, { id: "bg-savedate-head", label: "ترويسة البطاقة (الشهر)" }, { id: "bg-savedate-ring", label: "🔗 الأذنين فوق البطاقة (اللون)" }, { id: "bg-savedate-flowers", label: "🌸 ورود قسم احفظ الموعد (ألوان وحجم)" }] : []),
           { id: "bg-venue-section", label: "خلفية قسم برنامج الحفل" },
           { id: "bg-location-section", label: "خلفية قسم مكان الحفل" },
           { id: "schedule-bullet-icon", label: "لون نقاط برنامج الحفل" },
@@ -2143,12 +2139,7 @@ function WisalTemplateTwoView({
                 <p className="text-sm tracking-widest text-[#E8DCC4] mb-1 custom-font-tajawal">
                   <EditableText id="scroll-hint">مرر للأسفل</EditableText>
                 </p>
-                <span
-                  className="text-xl text-[var(--gold)]"
-                  style={{ animation: "bounceDown 2s ease-in-out infinite" }}
-                >
-                  <EditableText id="scroll-arrow">↓</EditableText>
-                </span>
+                <ScrollArrow inv={inv} />
               </div>
             </DoorTextReveal>
           </EditableBackground>
@@ -2678,7 +2669,7 @@ function WisalTemplateTwoView({
           { id: "bg-hero-section", label: "القسم الأول (الغلاف) — الحجم والخلفية" },
           { id: "bg-verse-section", label: "خلفية قسم الآية وبطاقة الدعوة" },
           { id: "bg-countdown-section", label: "خلفية قسم العداد التنازلي (باقي على فرحنا)" },
-          ...(isAddCalendarOn(inv) ? [{ id: "bg-savedate-section", label: "خلفية قسم احفظ الموعد" }, { id: "bg-savedate-card", label: "بطاقة احفظ الموعد" }, { id: "bg-savedate-head", label: "ترويسة البطاقة (الشهر)" }, { id: "bg-savedate-flowers", label: "🌸 ورود قسم احفظ الموعد (ألوان وحجم)" }] : []),
+          ...(isAddCalendarOn(inv) ? [{ id: "bg-savedate-section", label: "خلفية قسم احفظ الموعد" }, { id: "bg-savedate-card", label: "بطاقة احفظ الموعد" }, { id: "bg-savedate-head", label: "ترويسة البطاقة (الشهر)" }, { id: "bg-savedate-ring", label: "🔗 الأذنين فوق البطاقة (اللون)" }, { id: "bg-savedate-flowers", label: "🌸 ورود قسم احفظ الموعد (ألوان وحجم)" }] : []),
           { id: "bg-venue-section", label: "خلفية قسم برنامج الحفل" },
           { id: "bg-location-section", label: "خلفية قسم مكان الحفل" },
           { id: "schedule-bullet-icon", label: "لون نقاط برنامج الحفل" },
@@ -3279,12 +3270,7 @@ function WisalTemplateThreeView({
                 <p className="text-sm tracking-widest text-[#E8DCC4] mb-1 custom-font-tajawal">
                   <EditableText id="scroll-hint">مرر للأسفل</EditableText>
                 </p>
-                <span
-                  className="text-xl text-[var(--gold)]"
-                  style={{ animation: "bounceDown 2s ease-in-out infinite" }}
-                >
-                  <EditableText id="scroll-arrow">↓</EditableText>
-                </span>
+                <ScrollArrow inv={inv} />
               </div>
             </DoorTextReveal>
           </EditableBackground>
@@ -3814,7 +3800,7 @@ function WisalTemplateThreeView({
           { id: "bg-hero-section", label: "القسم الأول (الغلاف) — الحجم والخلفية" },
           { id: "bg-verse-section", label: "خلفية قسم الآية وبطاقة الدعوة" },
           { id: "bg-countdown-section", label: "خلفية قسم العداد التنازلي (باقي على فرحنا)" },
-          ...(isAddCalendarOn(inv) ? [{ id: "bg-savedate-section", label: "خلفية قسم احفظ الموعد" }, { id: "bg-savedate-card", label: "بطاقة احفظ الموعد" }, { id: "bg-savedate-head", label: "ترويسة البطاقة (الشهر)" }, { id: "bg-savedate-flowers", label: "🌸 ورود قسم احفظ الموعد (ألوان وحجم)" }] : []),
+          ...(isAddCalendarOn(inv) ? [{ id: "bg-savedate-section", label: "خلفية قسم احفظ الموعد" }, { id: "bg-savedate-card", label: "بطاقة احفظ الموعد" }, { id: "bg-savedate-head", label: "ترويسة البطاقة (الشهر)" }, { id: "bg-savedate-ring", label: "🔗 الأذنين فوق البطاقة (اللون)" }, { id: "bg-savedate-flowers", label: "🌸 ورود قسم احفظ الموعد (ألوان وحجم)" }] : []),
           { id: "bg-venue-section", label: "خلفية قسم برنامج الحفل" },
           { id: "bg-location-section", label: "خلفية قسم مكان الحفل" },
           { id: "schedule-bullet-icon", label: "لون نقاط برنامج الحفل" },
