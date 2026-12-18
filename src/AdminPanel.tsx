@@ -1970,43 +1970,6 @@ function InvitationForm({
           <span className="text-[#8a7561]">يغيّر طريقة الفتح فقط وباقي القالب يبقى نفسه، ويشتغل مع أي قالب. صور وفيديوهات الباب تحطينها بحقول الباب أدناه. طريقة الفتح تظهر بالرابط الحقيقي والمعاينة، مو بالتصميم المباشر.</span>
         </label>
 
-        {effectiveOpenStyle(inv) === "envelope" && (
-          <div className="sm:col-span-2 rounded-lg border border-[#e5d9c3] bg-[#fdf8ee] p-4 flex flex-col gap-3">
-            <div className="font-bold text-sm">✉️ إعدادات الظرف</div>
-            <p className="text-xs text-[#8a7561]">
-              داخل الظرف يظهر ويشتغل <b>فيديو المقدمة (introVideo)</b> الموجود بالدعوة، ويفضّل يكون عمودي 9:16. الظرف نفسه (دانتيل + ختم) ثابت.
-            </p>
-            <MediaUploadField
-              label="خلفية خلف الظرف (اختياري)"
-              hint="صورة عمودية 9:16 (مثلاً 810×1440). فاضي = خلفية داكنة سادة."
-              accept="image/*"
-              kind="image"
-              value={inv.textStyles?.["envelope-fx"]?.imageUrl || ""}
-              folder="envelope"
-              onChange={(url) =>
-                setInv((prev) => {
-                  const ps: any = prev.textStyles || {}
-                  return { ...prev, textStyles: { ...ps, "envelope-fx": { ...(ps["envelope-fx"] || {}), imageUrl: url } } }
-                })
-              }
-            />
-            <label className="flex items-center gap-2 text-sm cursor-pointer">
-              <input
-                type="checkbox"
-                className="h-4 w-4 accent-[#D4AF37]"
-                checked={!!inv.textStyles?.["envelope-fx"]?.hidden}
-                onChange={(e) =>
-                  setInv((prev) => {
-                    const ps: any = prev.textStyles || {}
-                    return { ...prev, textStyles: { ...ps, "envelope-fx": { ...(ps["envelope-fx"] || {}), hidden: e.target.checked } } }
-                  })
-                }
-              />
-              إخفاء اسم العروسين والتاريخ اللي يطلعون فوق الفيديو
-            </label>
-          </div>
-        )}
-
         <label
           className={`sm:col-span-2 flex items-start gap-3 rounded-lg px-4 py-3 cursor-pointer border ${
             inv.textStyles?.["start-screen-removed"]?.hidden
