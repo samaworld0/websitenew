@@ -1537,6 +1537,53 @@ export function EditPanel() {
                 </div>
               )
             })()
+          ) : baseSelId === "scroll-arrow" ? (
+            (() => {
+              const f: any = styles["scroll-arrow"] || {}
+              const im: any = styles["scroll-arrow-img"] || {}
+              const hasImg = typeof im.imageUrl === "string" && im.imageUrl.trim() !== ""
+              const upd = (patch: Record<string, any>) => updateStyle("scroll-arrow", patch as any)
+              const slider = (t: string, k: string, min: number, max: number, def: number, step = 1) => (
+                <div style={{ marginTop: 8 }}>
+                  <label style={label}>{t}: {f[k] ?? def}</label>
+                  <input type="range" min={min} max={max} step={step} value={f[k] ?? def} onChange={(e) => upd({ [k]: Number(e.target.value) })} style={{ width: "100%" }} />
+                </div>
+              )
+              return (
+                <div style={row}>
+                  <label style={{ ...label, fontSize: 13, opacity: 1 }}>⬇️ سهم «مرر للأسفل»</label>
+                  {slider("مدى النزول (بكسل)", "travel", 0, 80, 16)}
+                  {slider("سرعة الحركة (ثواني للدورة، أقل = أسرع)", "speed", 0.6, 4, 1.8, 0.1)}
+                  {slider("الموضع أفقياً (يمين+ / يسار−)", "x", -150, 150, 0)}
+                  {slider("الموضع عمودياً (أسفل+ / أعلى−)", "y", -100, 100, 0)}
+                  {hasImg ? (
+                    <div style={{ marginTop: 8 }}>
+                      <label style={label}>حجم الصورة: {im.size ?? 44}px</label>
+                      <input type="range" min={16} max={160} value={im.size ?? 44} onChange={(e) => updateStyle("scroll-arrow-img", { size: Number(e.target.value) } as any)} style={{ width: "100%" }} />
+                    </div>
+                  ) : (
+                    <>
+                      {slider("حجم السهم", "size", 14, 80, 30)}
+                      <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8 }}>
+                        <span style={{ fontSize: 12, minWidth: 80 }}>اللون</span>
+                        <input
+                          type="color"
+                          value={f.color || "#D4AF37"}
+                          onChange={(e) => upd({ color: e.target.value })}
+                          style={{ width: 40, height: 30, padding: 0, border: "1px solid #3A2A1E", borderRadius: 8, background: "none", cursor: "pointer" }}
+                        />
+                        <button style={btn} onClick={() => upd({ color: undefined })}>افتراضي</button>
+                      </div>
+                    </>
+                  )}
+                  <div style={{ display: "flex", gap: 6, marginTop: 10, flexWrap: "wrap" }}>
+                    <button style={btn} onClick={() => upd({ travel: undefined, speed: undefined, x: undefined, y: undefined })}>رجوع للافتراضي</button>
+                    <button style={btn} onClick={() => upd({ hidden: !f.hidden })}>{f.hidden ? "👁 إظهار السهم" : "🚫 إخفاء السهم"}</button>
+                  </div>
+                  {!hasImg && <div style={{ fontSize: 10, color: "#8C7A6B", marginTop: 6 }}>لصورة مخصصة: ارفعيها من تعديل البيانات (سهم مرر للأسفل).</div>}
+                </div>
+              )
+            })()
           ) : baseSelId === "bg-hero-glow" ? (
             <div style={row}>
               <label style={label}>نسبة التوهج ({st.size ?? 20}%)</label>

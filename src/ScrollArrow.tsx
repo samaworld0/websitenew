@@ -12,6 +12,8 @@ export function ScrollArrow({ inv }: { inv: Pick<Invitation, "textStyles"> }) {
   const size = Number(img.size) > 0 ? Number(img.size) : 44
   const chev = Number(st.size) > 0 ? Number(st.size) : 30
   const selected = editable && selectedId === "scroll-arrow"
+  const travel = Number.isFinite(Number(st.travel)) && st.travel !== undefined && st.travel !== "" ? Number(st.travel) : 16 // مدى النزول بالبكسل
+  const speed = Number(st.speed) > 0 ? Number(st.speed) : 1.8 // مدة الحركة الكاملة بالثواني
   return (
     <span
       data-editable-id={editable ? "scroll-arrow" : undefined}
@@ -19,14 +21,18 @@ export function ScrollArrow({ inv }: { inv: Pick<Invitation, "textStyles"> }) {
       style={{
         display: "inline-flex",
         color: st.color || "var(--gold)",
-        animation: "scrollArrowBob 1.8s ease-in-out infinite",
+        position: "relative",
+        left: Number(st.x) || 0,
+        top: Number(st.y) || 0,
+        ["--bob" as any]: `${travel}px`,
+        animation: `scrollArrowBob ${speed}s ease-in-out infinite`,
         cursor: editable ? "pointer" : undefined,
         outline: selected ? "1.5px dashed #B8862F" : "none",
         outlineOffset: 4,
         ...(editable && st.hidden ? { opacity: 0.3 } : null),
       }}
     >
-      <style>{`@keyframes scrollArrowBob{0%,100%{transform:translateY(-4px)}50%{transform:translateY(12px)}}`}</style>
+      <style>{`@keyframes scrollArrowBob{0%,100%{transform:translateY(0)}50%{transform:translateY(var(--bob,16px))}}`}</style>
       {url ? (
         <img src={url} alt="" draggable={false} style={{ width: size, height: "auto", display: "block", pointerEvents: "none" }} />
       ) : (
