@@ -110,11 +110,11 @@ export function ImagePick({ value, onPick, onClear, label }: { value: string; on
 
 type Row = { id: number; time: string; label: string }
 
-export type TrialData = { heroImg: string; groom: string; bride: string; bgImg: string; msg: string; font: string; date: string; time: string; rows: { id: number; time: string; label: string }[]; theme: string; bg: string }
+export type TrialData = { heroImg: string; groom: string; bride: string; letters?: boolean; bgImg: string; msg: string; font: string; date: string; time: string; rows: { id: number; time: string; label: string }[]; theme: string; bg: string }
 
 // معاينة الدعوة المبسطة (تُستعمل بصفحة التجربة وبصفحة عرض التصميم المرسل ?trial=ID)
 export function TrialPreview({ d, scroller, secs }: { d: TrialData; scroller?: React.RefObject<HTMLDivElement | null>; secs?: React.MutableRefObject<Record<string, HTMLDivElement | null>> }) {
-  const { heroImg, groom, bride, bgImg, msg, font, date, time, rows, theme, bg } = d
+  const { heroImg, groom, bride, bgImg, msg, font, date, time, rows, theme, bg, letters } = d
   const when = date ? new Date(`${date}T${time || "19:00"}`) : null
   const valid = when && !isNaN(when.getTime())
   const dateText = valid ? when!.toLocaleDateString("ar", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : ""
@@ -134,7 +134,7 @@ export function TrialPreview({ d, scroller, secs }: { d: TrialData; scroller?: R
         <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(0,0,0,0) 35%, rgba(0,0,0,.6))" }} />
         <div className="relative" style={{ color: "#fff", textShadow: "0 2px 12px rgba(0,0,0,.5)" }}>
           <div style={{ fontSize: 14, opacity: 0.9, letterSpacing: 1 }}>دعوة زفاف</div>
-          <div style={{ fontSize: 34, fontWeight: 700, lineHeight: 1.35, marginTop: 8 }}>{names || "اسم العريس & اسم العروس"}</div>
+          <div style={{ fontSize: letters ? 64 : 34, fontWeight: 700, lineHeight: 1.35, marginTop: 8, letterSpacing: letters ? 6 : 0 }}>{names || (letters ? "ع & س" : "اسم العريس & اسم العروس")}</div>
           <div style={{ width: 56, height: 3, background: theme, margin: "14px auto 0", borderRadius: 2 }} />
         </div>
       </div>
@@ -179,6 +179,41 @@ export function TrialPreview({ d, scroller, secs }: { d: TrialData; scroller?: R
   )
 }
 
+const oneChar = (v: string) => Array.from(v.replace(/\s/g, "")).slice(0, 1).join("")
+
+// خيار أسماء / حروف: بوضع "حروف" كل طرف يكتب حرف واحد فقط (حرفين بالمجموع، لكل حرف خانته)
+export function NamesFields(p: {
+  letters: boolean
+  setLetters: (b: boolean) => void
+  groomN: string; brideN: string; setGroomN: (s: string) => void; setBrideN: (s: string) => void
+  groomL: string; brideL: string; setGroomL: (s: string) => void; setBrideL: (s: string) => void
+}) {
+  const seg = (on: boolean) => ({ borderColor: on ? TEAL : "#e8dccd", background: on ? "#e6f7f4" : "#fffdfa", color: INK })
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" onClick={() => p.setLetters(false)} className="rounded-xl border-2 py-2 text-sm font-bold" style={seg(!p.letters)}>أسماء</button>
+        <button type="button" onClick={() => p.setLetters(true)} className="rounded-xl border-2 py-2 text-sm font-bold" style={seg(p.letters)}>حروف</button>
+      </div>
+      {p.letters ? (
+        <>
+          <div className="flex items-center justify-center gap-3" dir="rtl">
+            <input className={inputCls} style={{ textAlign: "center", fontSize: 28, fontWeight: 700, padding: "10px 0" }} value={p.groomL} onChange={(e) => p.setGroomL(oneChar(e.target.value))} placeholder="حرف العريس" />
+            <span className="text-xl font-bold text-[#8a7561]">&amp;</span>
+            <input className={inputCls} style={{ textAlign: "center", fontSize: 28, fontWeight: 700, padding: "10px 0" }} value={p.brideL} onChange={(e) => p.setBrideL(oneChar(e.target.value))} placeholder="حرف العروس" />
+          </div>
+          <p className="text-xs text-[#8a7561]">حرف واحد لكل خانة (مثلاً: ع & س).</p>
+        </>
+      ) : (
+        <>
+          <input className={inputCls} value={p.groomN} maxLength={25} onChange={(e) => p.setGroomN(e.target.value)} placeholder="اسم العريس" />
+          <input className={inputCls} value={p.brideN} maxLength={25} onChange={(e) => p.setBrideN(e.target.value)} placeholder="اسم العروس" />
+        </>
+      )}
+    </>
+  )
+}
+
 function ensureFonts() {
   const id = "try-fonts"
   if (document.getElementById(id)) return
@@ -191,8 +226,13 @@ function ensureFonts() {
 
 export default function TryPage() {
   const [heroImg, setHeroImg] = useState("")
-  const [groom, setGroom] = useState("")
-  const [bride, setBride] = useState("")
+  const [letters, setLetters] = useState(false)
+  const [groomN, setGroomN] = useState("")
+  const [brideN, setBrideN] = useState("")
+  const [groomL, setGroomL] = useState("")
+  const [brideL, setBrideL] = useState("")
+  const groom = letters ? groomL : groomN
+  const bride = letters ? brideL : brideN
   const [bgImg, setBgImg] = useState("")
   const [msg, setMsg] = useState("بقلوبٍ مفعمةٍ بالفرح، نتشرف بدعوتكم لحضور حفل زفافنا")
   const [font, setFont] = useState(FONTS[0].family)
@@ -214,7 +254,7 @@ export default function TryPage() {
     if (sending) return
     setSending(true)
     try {
-      const id = await saveTrialDesign({ heroImg, groom, bride, bgImg, msg, font, date, time, rows, theme, bg })
+      const id = await saveTrialDesign({ letters, heroImg, groom, bride, bgImg, msg, font, date, time, rows, theme, bg })
       const link = `${window.location.origin}${window.location.pathname}?trial=${id}`
       const text = encodeURIComponent(`مرحباً سما 🌸\nهذا تصميم دعوتي:\n${link}`)
       window.location.href = `https://wa.me/${wa}?text=${text}`
@@ -270,7 +310,7 @@ export default function TryPage() {
     program: rows.some((r) => r.label.trim()),
     theme: true,
   }
-  const preview = <TrialPreview d={{ heroImg, groom, bride, bgImg, msg, font, date, time, rows, theme, bg }} scroller={scroller} secs={secs} />
+  const preview = <TrialPreview d={{ letters, heroImg, groom, bride, bgImg, msg, font, date, time, rows, theme, bg }} scroller={scroller} secs={secs} />
 
   const form = (
     <div className="flex flex-col gap-3">
@@ -279,9 +319,8 @@ export default function TryPage() {
         <p className="text-xs text-[#8a7561]">يفضّل صورة طولية (9:16).</p>
       </Card>
 
-      <Card k="names" open={open} done={filled.names} onToggle={toggle} title="أسماء العرسان" sub={names || "اسم العريس · اسم العروس"}>
-        <input className={inputCls} value={groom} maxLength={25} onChange={(e) => setGroom(e.target.value)} placeholder="اسم العريس" />
-        <input className={inputCls} value={bride} maxLength={25} onChange={(e) => setBride(e.target.value)} placeholder="اسم العروس" />
+      <Card k="names" open={open} done={filled.names} onToggle={toggle} title="أسماء العرسان" sub={names || (letters ? "حرف العريس · حرف العروس" : "اسم العريس · اسم العروس")}>
+        <NamesFields letters={letters} setLetters={setLetters} groomN={groomN} brideN={brideN} setGroomN={setGroomN} setBrideN={setBrideN} groomL={groomL} brideL={brideL} setGroomL={setGroomL} setBrideL={setBrideL} />
       </Card>
 
       <Card k="msg" open={open} done={filled.msg} onToggle={toggle} title="خلفية القسم الثاني والكلام" sub={msg.slice(0, 40)}>

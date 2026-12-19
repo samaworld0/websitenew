@@ -3,7 +3,7 @@ import type { Invitation } from "./types"
 import { saveInvitationMerged, uploadMedia } from "./backend"
 import { DEFAULT_SCHEDULE } from "./InvitationView"
 import { ensureGoogleFonts } from "./googleFonts"
-import { Card, Swatches, ImagePick, FONTS, THEME_PRESETS, BG_PRESETS, TEAL, INK, inputCls } from "./TryPage"
+import { Card, Swatches, NamesFields, ImagePick, FONTS, THEME_PRESETS, BG_PRESETS, TEAL, INK, inputCls } from "./TryPage"
 
 // "تعديل" مبسط للدعوات المعلّمة ✏️: بطاقات قليلة (صورة القسم الأول، الأسماء، خلفية القسم الثاني والكلام والخط،
 // الموعد، برنامج الحفل، ألوان الثيم) تنحفظ تلقائياً على الدعوة الفعلية وتنعرض بمعاينة حقيقية.
@@ -14,8 +14,13 @@ const BG_IDS = ["bg-verse-section", "bg-countdown-section", "bg-venue-section", 
 export default function SimpleEditPanel({ inv, onClose, onSaved }: { inv: Invitation; onClose: () => void; onSaved: () => void }) {
   const ts: any = inv.textStyles || {}
   const [heroImg, setHeroImg] = useState<string>(ts["bg-hero-section"]?.imageUrl || inv.heroBg || "")
-  const [groom, setGroom] = useState(inv.groom || "")
-  const [bride, setBride] = useState(inv.bride || "")
+  const [letters, setLetters] = useState<boolean>(!!ts["names-letters"]?.hidden)
+  const [groomN, setGroomN] = useState(ts["names-letters"]?.hidden ? "" : inv.groom || "")
+  const [brideN, setBrideN] = useState(ts["names-letters"]?.hidden ? "" : inv.bride || "")
+  const [groomL, setGroomL] = useState(ts["names-letters"]?.hidden ? inv.groom || "" : "")
+  const [brideL, setBrideL] = useState(ts["names-letters"]?.hidden ? inv.bride || "" : "")
+  const groom = letters ? groomL : groomN
+  const bride = letters ? brideL : brideN
   const [bgImg, setBgImg] = useState<string>(ts["bg-verse-section"]?.imageUrl || "")
   const [msg, setMsg] = useState(inv.verse || "")
   const [font, setFont] = useState<string>(ts.verse?.font || "")
@@ -47,6 +52,7 @@ export default function SimpleEditPanel({ inv, onClose, onSaved }: { inv: Invita
     const prev: any = base.current.textStyles || {}
     const st: any = { ...prev }
     const put = (k: string, patch: any) => { st[k] = { ...(st[k] || {}), ...patch } }
+    put("names-letters", { hidden: letters })
     // القسم الأول
     if (st["bg-hero-section"]?.imageUrl) put("bg-hero-section", { imageUrl: heroImg || undefined })
     // القسم الثاني
@@ -82,7 +88,7 @@ export default function SimpleEditPanel({ inv, onClose, onSaved }: { inv: Invita
     }, 1300)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [heroImg, groom, bride, bgImg, msg, font, date, time, rows, theme, bg])
+  }, [heroImg, groom, bride, letters, bgImg, msg, font, date, time, rows, theme, bg])
 
   const toggle = (k: string) => setOpen(open === k ? "" : k)
   const valid = !!date
@@ -113,9 +119,8 @@ export default function SimpleEditPanel({ inv, onClose, onSaved }: { inv: Invita
             <p className="text-xs text-[#8a7561]">يفضّل صورة طولية (9:16).</p>
           </Card>
 
-          <Card k="names" title="أسماء العرسان" sub={names || "اسم العريس · اسم العروس"} open={open} done={filled.names} onToggle={toggle}>
-            <input className={inputCls} value={groom} maxLength={25} onChange={(e) => setGroom(e.target.value)} placeholder="اسم العريس" />
-            <input className={inputCls} value={bride} maxLength={25} onChange={(e) => setBride(e.target.value)} placeholder="اسم العروس" />
+          <Card k="names" title="أسماء العرسان" sub={names || (letters ? "حرف العريس · حرف العروس" : "اسم العريس · اسم العروس")} open={open} done={filled.names} onToggle={toggle}>
+            <NamesFields letters={letters} setLetters={setLetters} groomN={groomN} brideN={brideN} setGroomN={setGroomN} setBrideN={setBrideN} groomL={groomL} brideL={brideL} setGroomL={setGroomL} setBrideL={setBrideL} />
           </Card>
 
           <Card k="msg" title="خلفية القسم الثاني والكلام" sub={msg.slice(0, 40)} open={open} done={filled.msg} onToggle={toggle}>
