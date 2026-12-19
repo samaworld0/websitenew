@@ -3345,6 +3345,7 @@ export default function AdminPanel({
     "invitations" | "private" | "favorites" | "inprogress" | "done" | "expired" | "edit" | "accounts" | "settings"
   >("invitations")
   const [editing, setEditing] = useState<Invitation | null>(null)
+  const [simpleEditId, setSimpleEditId] = useState<number | null>(null)
   const [editingIsNew, setEditingIsNew] = useState(false)
   const [creating, setCreating] = useState(false)
   const [deletingId, setDeletingId] = useState<number | null>(null)
@@ -3412,7 +3413,6 @@ export default function AdminPanel({
   const editableInvitations = groupByMonth(
     invitations.filter((i) => hasFlag(i, "admin-editable") && !hasFlag(i, "admin-done")),
   ).flatMap((g) => g.items)
-  const [simpleEditId, setSimpleEditId] = useState<number | null>(null)
   const simpleEditInv = invitations.find((i) => i.id === simpleEditId) || null
 
   const expiredInvitations = groupByMonth(invitations.filter(isExpired)).flatMap((g) => g.items)
