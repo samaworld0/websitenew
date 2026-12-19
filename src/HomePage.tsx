@@ -203,6 +203,9 @@ function TopHero({
             <span aria-hidden>🎨</span>
             {siteSettings.topHeroButtonText}
           </EditableButton>
+          <div className="mt-3">
+            <a href="?try=1" className="text-sm font-bold text-warm-700 underline underline-offset-4">✨ جرّبي تصميم دعوتك بنفسك</a>
+          </div>
         </Reveal>
 
         <Reveal duration={800} delay={400} className="mt-16">
