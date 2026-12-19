@@ -6,7 +6,6 @@ import { TextRevealGateContext } from "./LiveEditor"
 import { RoseIcon } from "./icons"
 import GlassTemplateView, { GlassOpeningOverlay } from "./GlassTemplate"
 import { SaveTheDateSection, isAddCalendarOn } from "./AddToCalendar"
-import { BowOpeningOverlay } from "./BowOpeningOverlay"
 import { ScrollArrow } from "./ScrollArrow"
 import { WishesSection, postWish, isWishesOn } from "./WishesSection"
 import { nativeOpenStyle, effectiveOpenStyle, isMusicOff } from "./openStyle"
@@ -3980,7 +3979,6 @@ export default function InvitationFullView({
     <div ref={rootRef} className="fixed inset-0 z-50 flex flex-col w-full h-full bg-[#0D0706]">
       {petals.on && <PetalsOverlay key={petals.src} src={petals.src} color={petals.color} speed={petals.speed} fade={petals.fade} delay={petals.delay} opacity={petals.opacity} follow={petalsFollow} visible={petalsVisible} />}
       {overlayOpen && openStyle === "glass" && <GlassOpeningOverlay inv={inv} />}
-      {overlayOpen && openStyle === "bow" && <BowOpeningOverlay inv={inv} />}
       {overlayOpen && (openStyle === "door1" || openStyle === "door2" || openStyle === "door3") && (
         <DoorOpeningOverlay inv={inv} n={openStyle === "door1" ? 1 : openStyle === "door2" ? 2 : 3} customFonts={customFonts} />
       )}

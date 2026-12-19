@@ -1970,60 +1970,6 @@ function InvitationForm({
           <span className="text-[#8a7561]">يغيّر طريقة الفتح فقط وباقي القالب يبقى نفسه، ويشتغل مع أي قالب. صور وفيديوهات الباب تحطينها بحقول الباب أدناه. طريقة الفتح تظهر بالرابط الحقيقي والمعاينة، مو بالتصميم المباشر.</span>
         </label>
 
-        {effectiveOpenStyle(inv) === "bow" && (
-          <div className="sm:col-span-2 rounded-lg border border-[#e5d9c3] bg-[#fdf8ee] p-4 flex flex-col gap-3">
-            <div className="font-bold text-sm">🎀 إعدادات الفيونكا</div>
-            <p className="text-xs text-[#8a7561]">الضيف يسحب الشاشة بإصبعه: تنفك الفيونكا حسب السحب وبعدها الشاشة تتلاشى وتكشف الدعوة.</p>
-            <label className="flex items-center gap-2 text-sm">
-              لون الفيونكا (0 = العنابي الأصلي):
-              <input
-                type="range"
-                min={0}
-                max={360}
-                value={Number(inv.textStyles?.["bow-fx"]?.hue) || 0}
-                onChange={(e) =>
-                  setInv((prev) => {
-                    const ps: any = prev.textStyles || {}
-                    return { ...prev, textStyles: { ...ps, "bow-fx": { ...(ps["bow-fx"] || {}), hue: Number(e.target.value) } } }
-                  })
-                }
-                className="flex-1"
-              />
-              <span className="w-10 text-xs">{Number(inv.textStyles?.["bow-fx"]?.hue) || 0}°</span>
-            </label>
-            <label className="flex items-center gap-2 text-sm">
-              نص التلميح:
-              <input
-                type="text"
-                maxLength={40}
-                placeholder="اسحبي الشاشة لفتح الدعوة"
-                className="flex-1 rounded-lg border border-[#e5d9c3] px-3 py-1.5 bg-white"
-                value={inv.textStyles?.["bow-fx"]?.text || ""}
-                onChange={(e) =>
-                  setInv((prev) => {
-                    const ps: any = prev.textStyles || {}
-                    return { ...prev, textStyles: { ...ps, "bow-fx": { ...(ps["bow-fx"] || {}), text: e.target.value } } }
-                  })
-                }
-              />
-            </label>
-            <MediaUploadField
-              label="خلفية خلف الشرايط (اختياري)"
-              hint="صورة عمودية 9:16 (مثلاً 1080×1920). فاضي = تستخدم صورة خلفية الدعوة الرئيسية."
-              accept="image/*"
-              kind="image"
-              value={inv.textStyles?.["bow-fx"]?.imageUrl || ""}
-              folder="bow"
-              onChange={(url) =>
-                setInv((prev) => {
-                  const ps: any = prev.textStyles || {}
-                  return { ...prev, textStyles: { ...ps, "bow-fx": { ...(ps["bow-fx"] || {}), imageUrl: url } } }
-                })
-              }
-            />
-          </div>
-        )}
-
         <div className="sm:col-span-2 rounded-lg border border-[#e5d9c3] p-4 flex flex-col gap-3">
           <div className="font-bold text-sm">⬇️ سهم «مرر للأسفل» (القسم الأول)</div>
           <MediaUploadField
