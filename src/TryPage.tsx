@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react"
+import { saveTrialDesign, loadTrialDesign, loadSiteSettings } from "./backend"
+import { defaultSiteSettings } from "./data"
 
 // صفحة "جرّب التصميم" التجريبية للزبون (?try=1): تعديل مباشر مبسط جداً.
 // كل شي يبقى بمتصفح الزبون (بدون حفظ ولا رفع للسيرفر): الصورة تتصغّر وتنعرض محلياً.
@@ -33,14 +35,14 @@ function fileToDataUrl(file: File): Promise<string> {
     const url = URL.createObjectURL(file)
     const img = new Image()
     img.onload = () => {
-      const max = 1080
+      const max = 900
       const k = Math.min(1, max / Math.max(img.width, img.height))
       const c = document.createElement("canvas")
       c.width = Math.round(img.width * k)
       c.height = Math.round(img.height * k)
       c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height)
       URL.revokeObjectURL(url)
-      resolve(c.toDataURL("image/jpeg", 0.85))
+      resolve(c.toDataURL("image/jpeg", 0.72))
     }
     img.onerror = () => {
       URL.revokeObjectURL(url)
@@ -108,6 +110,85 @@ export function ImagePick({ value, onPick, onClear, label }: { value: string; on
 
 type Row = { id: number; time: string; label: string }
 
+export type TrialData = { heroImg: string; groom: string; bride: string; bgImg: string; msg: string; font: string; date: string; time: string; rows: { id: number; time: string; label: string }[]; theme: string; bg: string }
+
+// معاينة الدعوة المبسطة (تُستعمل بصفحة التجربة وبصفحة عرض التصميم المرسل ?trial=ID)
+export function TrialPreview({ d, scroller, secs }: { d: TrialData; scroller?: React.RefObject<HTMLDivElement | null>; secs?: React.MutableRefObject<Record<string, HTMLDivElement | null>> }) {
+  const { heroImg, groom, bride, bgImg, msg, font, date, time, rows, theme, bg } = d
+  const when = date ? new Date(`${date}T${time || "19:00"}`) : null
+  const valid = when && !isNaN(when.getTime())
+  const dateText = valid ? when!.toLocaleDateString("ar", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : ""
+  const timeText = valid ? when!.toLocaleTimeString("ar", { hour: "numeric", minute: "2-digit" }) : ""
+  const daysLeft = valid ? Math.ceil((when!.getTime() - Date.now()) / 86400000) : null
+  const fg = textOn(bg)
+  const names = [groom.trim(), bride.trim()].filter(Boolean).join(" & ")
+  const reg = (k: string) => (el: HTMLDivElement | null) => { if (secs) secs.current[k] = el }
+  return (
+    <div
+      ref={scroller as any}
+      className="relative overflow-y-auto overflow-x-hidden"
+      style={{ width: "100%", height: "100%", background: bg, color: fg, fontFamily: `'${font}', 'Noto Naskh Arabic', serif`, direction: "rtl" }}
+    >
+      {/* القسم الأول */}
+      <div ref={reg("hero")} className="relative flex flex-col items-center justify-end text-center px-6 pb-16" style={{ minHeight: "100%", background: heroImg ? `url("${heroImg}") center/cover` : `linear-gradient(160deg, ${theme}, ${bg})` }}>
+        <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(0,0,0,0) 35%, rgba(0,0,0,.6))" }} />
+        <div className="relative" style={{ color: "#fff", textShadow: "0 2px 12px rgba(0,0,0,.5)" }}>
+          <div style={{ fontSize: 14, opacity: 0.9, letterSpacing: 1 }}>دعوة زفاف</div>
+          <div style={{ fontSize: 34, fontWeight: 700, lineHeight: 1.35, marginTop: 8 }}>{names || "اسم العريس & اسم العروس"}</div>
+          <div style={{ width: 56, height: 3, background: theme, margin: "14px auto 0", borderRadius: 2 }} />
+        </div>
+      </div>
+
+      {/* القسم الثاني: خلفية + كلام */}
+      <div ref={reg("msg")} className="relative flex items-center justify-center text-center px-8 py-20" style={{ minHeight: "70%", background: bgImg ? `url("${bgImg}") center/cover` : bg }}>
+        {bgImg && <div className="absolute inset-0" style={{ background: "rgba(0,0,0,.35)" }} />}
+        <p className="relative" style={{ fontSize: 22, lineHeight: 2, whiteSpace: "pre-wrap", color: bgImg ? "#fff" : fg, textShadow: bgImg ? "0 2px 10px rgba(0,0,0,.5)" : "none" }}>{msg}</p>
+      </div>
+
+      {/* الموعد */}
+      <div ref={reg("date")} className="text-center px-6 py-14" style={{ background: bg }}>
+        <div style={{ color: theme, fontWeight: 700, fontSize: 20 }}>موعد الحفل</div>
+        {valid ? (
+          <>
+            <div style={{ fontSize: 21, marginTop: 14, lineHeight: 1.8 }}>{dateText}</div>
+            <div style={{ fontSize: 18, opacity: 0.85 }}>الساعة {timeText}</div>
+            <div className="inline-block mt-5 px-5 py-2 rounded-full" style={{ background: theme, color: textOn(theme), fontWeight: 700, fontSize: 15 }}>
+              {daysLeft! > 0 ? `باقي ${daysLeft} يوم` : daysLeft === 0 ? "اليوم هو الموعد 🎉" : "انتهى الموعد"}
+            </div>
+          </>
+        ) : (
+          <div style={{ marginTop: 14, opacity: 0.55, fontSize: 15 }}>حددي موعد العرس من البطاقة</div>
+        )}
+      </div>
+
+      {/* برنامج الحفل */}
+      <div ref={reg("program")} className="px-8 pt-6 pb-20" style={{ background: bg }}>
+        <div className="text-center" style={{ color: theme, fontWeight: 700, fontSize: 20, marginBottom: 22 }}>برنامج الحفل</div>
+        <div className="relative pr-6">
+          <div className="absolute top-2 bottom-2 right-[7px]" style={{ width: 2, background: theme, opacity: 0.5 }} />
+          {rows.filter((r) => r.label.trim() || r.time.trim()).map((r) => (
+            <div key={r.id} className="relative mb-6">
+              <span className="absolute -right-6 top-2 w-4 h-4 rounded-full" style={{ background: theme, border: `3px solid ${bg}` }} />
+              <div style={{ fontSize: 19, fontWeight: 700 }}>{r.label}</div>
+              <div style={{ fontSize: 15, color: theme, fontWeight: 700 }}>{r.time}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function ensureFonts() {
+  const id = "try-fonts"
+  if (document.getElementById(id)) return
+  const l = document.createElement("link")
+  l.id = id
+  l.rel = "stylesheet"
+  l.href = FONTS_HREF
+  document.head.appendChild(l)
+}
+
 export default function TryPage() {
   const [heroImg, setHeroImg] = useState("")
   const [groom, setGroom] = useState("")
@@ -126,18 +207,28 @@ export default function TryPage() {
   const [bg, setBg] = useState("#FEFCF8")
   const [open, setOpen] = useState<string>("hero")
   const [tab, setTab] = useState<"edit" | "view">("edit")
+  const [wa, setWa] = useState(defaultSiteSettings.whatsappNumberSaudi)
+  const [sending, setSending] = useState(false)
+  useEffect(() => { loadSiteSettings().then((x) => x?.whatsappNumberSaudi && setWa(x.whatsappNumberSaudi)).catch(() => {}) }, [])
+  const sendToSama = async () => {
+    if (sending) return
+    setSending(true)
+    try {
+      const id = await saveTrialDesign({ heroImg, groom, bride, bgImg, msg, font, date, time, rows, theme, bg })
+      const link = `${window.location.origin}${window.location.pathname}?trial=${id}`
+      const text = encodeURIComponent(`مرحباً سما 🌸\nهذا تصميم دعوتي:\n${link}`)
+      window.location.href = `https://wa.me/${wa}?text=${text}`
+    } catch {
+      alert("تعذّر إرسال التصميم، تأكدي من الاتصال وجرّبي مرة ثانية (الصور الكبيرة قد تسبب المشكلة)")
+    }
+    setSending(false)
+  }
 
   const scroller = useRef<HTMLDivElement>(null)
   const secs = useRef<Record<string, HTMLDivElement | null>>({})
 
   useEffect(() => {
-    const id = "try-fonts"
-    if (document.getElementById(id)) return
-    const l = document.createElement("link")
-    l.id = id
-    l.rel = "stylesheet"
-    l.href = FONTS_HREF
-    document.head.appendChild(l)
+    ensureFonts()
     document.title = "جرّب تصميم دعوتك"
   }, [])
 
@@ -179,61 +270,7 @@ export default function TryPage() {
     program: rows.some((r) => r.label.trim()),
     theme: true,
   }
-  // ---------- المعاينة ----------
-  const preview = (
-    <div
-      ref={scroller}
-      className="relative overflow-y-auto overflow-x-hidden"
-      style={{ width: "100%", height: "100%", background: bg, color: fg, fontFamily: `'${font}', 'Noto Naskh Arabic', serif`, direction: "rtl" }}
-    >
-      {/* القسم الأول */}
-      <div ref={(el) => { secs.current.hero = el }} className="relative flex flex-col items-center justify-end text-center px-6 pb-16" style={{ minHeight: "100%", background: heroImg ? `url("${heroImg}") center/cover` : `linear-gradient(160deg, ${theme}, ${bg})` }}>
-        <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(0,0,0,0) 35%, rgba(0,0,0,.6))" }} />
-        <div className="relative" style={{ color: "#fff", textShadow: "0 2px 12px rgba(0,0,0,.5)" }}>
-          <div style={{ fontSize: 14, opacity: 0.9, letterSpacing: 1 }}>دعوة زفاف</div>
-          <div style={{ fontSize: 34, fontWeight: 700, lineHeight: 1.35, marginTop: 8 }}>{names || "اسم العريس & اسم العروس"}</div>
-          <div style={{ width: 56, height: 3, background: theme, margin: "14px auto 0", borderRadius: 2 }} />
-        </div>
-      </div>
-
-      {/* القسم الثاني: خلفية + كلام */}
-      <div ref={(el) => { secs.current.msg = el }} className="relative flex items-center justify-center text-center px-8 py-20" style={{ minHeight: "70%", background: bgImg ? `url("${bgImg}") center/cover` : bg }}>
-        {bgImg && <div className="absolute inset-0" style={{ background: "rgba(0,0,0,.35)" }} />}
-        <p className="relative" style={{ fontSize: 22, lineHeight: 2, whiteSpace: "pre-wrap", color: bgImg ? "#fff" : fg, textShadow: bgImg ? "0 2px 10px rgba(0,0,0,.5)" : "none" }}>{msg}</p>
-      </div>
-
-      {/* الموعد */}
-      <div ref={(el) => { secs.current.date = el }} className="text-center px-6 py-14" style={{ background: bg }}>
-        <div style={{ color: theme, fontWeight: 700, fontSize: 20 }}>موعد الحفل</div>
-        {valid ? (
-          <>
-            <div style={{ fontSize: 21, marginTop: 14, lineHeight: 1.8 }}>{dateText}</div>
-            <div style={{ fontSize: 18, opacity: 0.85 }}>الساعة {timeText}</div>
-            <div className="inline-block mt-5 px-5 py-2 rounded-full" style={{ background: theme, color: textOn(theme), fontWeight: 700, fontSize: 15 }}>
-              {daysLeft! > 0 ? `باقي ${daysLeft} يوم` : daysLeft === 0 ? "اليوم هو الموعد 🎉" : "انتهى الموعد"}
-            </div>
-          </>
-        ) : (
-          <div style={{ marginTop: 14, opacity: 0.55, fontSize: 15 }}>حددي موعد العرس من البطاقة</div>
-        )}
-      </div>
-
-      {/* برنامج الحفل */}
-      <div ref={(el) => { secs.current.program = el }} className="px-8 pt-6 pb-20" style={{ background: bg }}>
-        <div className="text-center" style={{ color: theme, fontWeight: 700, fontSize: 20, marginBottom: 22 }}>برنامج الحفل</div>
-        <div className="relative pr-6">
-          <div className="absolute top-2 bottom-2 right-[7px]" style={{ width: 2, background: theme, opacity: 0.5 }} />
-          {rows.filter((r) => r.label.trim() || r.time.trim()).map((r) => (
-            <div key={r.id} className="relative mb-6">
-              <span className="absolute -right-6 top-2 w-4 h-4 rounded-full" style={{ background: theme, border: `3px solid ${bg}` }} />
-              <div style={{ fontSize: 19, fontWeight: 700 }}>{r.label}</div>
-              <div style={{ fontSize: 15, color: theme, fontWeight: 700 }}>{r.time}</div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  )
+  const preview = <TrialPreview d={{ heroImg, groom, bride, bgImg, msg, font, date, time, rows, theme, bg }} scroller={scroller} secs={secs} />
 
   const form = (
     <div className="flex flex-col gap-3">
@@ -303,7 +340,7 @@ export default function TryPage() {
         <div className="flex items-center justify-between mb-4">
           <div>
             <h1 className="text-xl font-bold" style={{ color: INK }}>جرّبي تصميم دعوتك</h1>
-            <p className="text-xs text-[#8a7561]">عدّلي وشوفي النتيجة مباشرة — تجربة فقط، ما يتحفظ شي</p>
+            <p className="text-xs text-[#8a7561]">عدّلي وشوفي النتيجة مباشرة — التعديل هنا تجربة، ويتحفظ فقط لما ترسلينه لسما</p>
           </div>
           <a href={window.location.pathname} className="text-xs font-bold text-[#8a6a1f] underline">الرئيسية</a>
         </div>
@@ -318,13 +355,37 @@ export default function TryPage() {
         </div>
 
         <div className="flex flex-col lg:flex-row-reverse gap-6 lg:items-start">
-          <div className={`flex-1 ${tab === "edit" ? "" : "hidden lg:block"}`}>{form}</div>
+          <div className={`flex-1 ${tab === "edit" ? "" : "hidden lg:block"}`}>
+            {form}
+            <button type="button" onClick={sendToSama} disabled={sending} className="mt-4 w-full rounded-2xl py-3.5 text-base font-bold text-white shadow-md disabled:opacity-60" style={{ background: "#25D366" }}>
+              {sending ? "جارٍ الإرسال..." : "💬 أرسل إلى سما في الواتساب"}
+            </button>
+            <p className="mt-2 text-center text-xs text-[#8a7561]">يوصل لسما رابط دعوتك كاملة، ويتحذف التصميم تلقائياً بعد 3 أيام.</p>
+          </div>
           <div className={`${tab === "view" ? "flex" : "hidden"} lg:flex justify-center lg:sticky lg:top-5`}>
             <div className="rounded-[34px] p-2 bg-white shadow-xl border border-[#f0e6dc]">
               <div className="rounded-[28px] overflow-hidden" style={{ width: "min(88vw, 340px)", height: "min(76vh, 640px)" }}>{preview}</div>
             </div>
           </div>
         </div>
+      </div>
+    </div>
+  )
+}
+
+// عرض تصميم أرسله زبون (?trial=ID) — للقراءة فقط
+export function TrialView({ id }: { id: string }) {
+  const [d, setD] = useState<TrialData | null | undefined>(undefined)
+  useEffect(() => {
+    ensureFonts()
+    loadTrialDesign(id).then(setD).catch(() => setD(null))
+  }, [id])
+  if (d === undefined) return <div dir="rtl" className="min-h-screen flex items-center justify-center text-sm text-[#8a7561]">...جارٍ التحميل</div>
+  if (!d) return <div dir="rtl" className="min-h-screen flex items-center justify-center text-center p-6 text-[#8a7561]">انتهت صلاحية هذا التصميم أو الرابط غير صحيح</div>
+  return (
+    <div style={{ minHeight: "100dvh", background: "#14110f", display: "flex", justifyContent: "center" }}>
+      <div style={{ width: "100%", maxWidth: 430, height: "100dvh" }}>
+        <TrialPreview d={d} />
       </div>
     </div>
   )

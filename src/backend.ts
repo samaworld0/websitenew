@@ -661,3 +661,16 @@ export async function syncRsvpsToSheet(params: {
     return { success: false, error: err?.name === "AbortError" ? "انتهت المهلة والسكربت ما رد" : err?.message ?? "خطأ غير متوقع" }
   }
 }
+
+// تصميم تجريبي يرسله الزبون لسما (صفحة ?try=1): يتخزن 3 أيام بس ثم يتحذف تلقائياً (جدول trial_designs)
+export async function saveTrialDesign(data: unknown): Promise<string> {
+  const { data: id, error } = await supabase.rpc("save_trial_design", { p_data: data })
+  if (error || !id) throw new Error(error?.message || "save failed")
+  return id as string
+}
+
+export async function loadTrialDesign(id: string): Promise<any | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null
+  const { data } = await supabase.from("trial_designs").select("data").eq("id", id).maybeSingle()
+  return data?.data ?? null
+}

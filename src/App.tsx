@@ -8,7 +8,7 @@ import HomePage from "./HomePage"
 import InvitationFullView from "./InvitationView"
 import { ScanPage, DoorPage, GuestListPage } from "./rsvpQr"
 import { trackView } from "./views"
-import TryPage from "./TryPage"
+import TryPage, { TrialView } from "./TryPage"
 
 // App.tsx مسؤول فقط عن التوجيه (routing) بين:
 // 1) لوحة التحكم (?admin=1)
@@ -183,6 +183,7 @@ export default function App() {
   if (scanId) return <ScanPage id={scanId} />
   if (doorKey) return <DoorPage doorKey={doorKey} />
   if (p.get("try") === "1") return <TryPage />
+  if (p.get("trial")) return <TrialView id={p.get("trial")!} />
   const guestsKey = p.get("guests")
   if (guestsKey) return <GuestListPage viewKey={guestsKey} />
   const needFrame =
