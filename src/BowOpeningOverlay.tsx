@@ -126,10 +126,22 @@ export function BowOpeningOverlay({ inv }: { inv: Invitation }) {
       transform: `scale(${1 - u * 0.92}, ${1 - u * 0.75}) rotate(${-dir * u * 14}deg)`,
       opacity: 1 - late,
     })
-  const tail = (dir: -1 | 1) =>
-    part(dir === -1 ? "tailL" : "tailR", dir === 1
-      ? { transform: `scale(${1 - u * 0.35}, ${1 + u * 1.4})`, opacity: 1 }
-      : { transform: `scale(${1 - u * 0.3}, ${1 + u * 0.6}) rotate(${u * 5}deg)`, opacity: 1 - late })
+  // الطرف الطويل مقسوم لقطعتين: القطعة العلوية المستقيمة تتمدد مع السحب، والسفلية تنزل بنفس المقدار (بدون تشويه الشكل)
+  const SL = Math.max(0, 1 + u * 2.6) // معامل التمدد
+  const TOPY = "18.8%" // بداية القطعة العلوية
+  const SHIFT = (SL - 1) * 26.7 // % من الارتفاع
+  const thin = 1 - u * 0.3
+  const tailLong = (
+    <>
+      {part("tailRbot", { transform: `translateY(${SHIFT}%) scaleX(${thin})`, transformOrigin: "47.75% 0%" })}
+      {part("tailRtop", { transform: `scale(${thin}, ${SL})`, transformOrigin: `47.75% ${TOPY}` })}
+    </>
+  )
+  // الطرف القصير ينسحب فوق مع الأذرع باتجاه العقدة
+  const tailShort = part("tailL", {
+    transform: `scale(${1 - u * 0.85}, ${1 - u * 0.95}) rotate(${u * 8}deg)`,
+    opacity: 1 - late,
+  })
 
   return (
     <div
@@ -158,11 +170,11 @@ export function BowOpeningOverlay({ inv }: { inv: Invitation }) {
           filter: `${hue ? `hue-rotate(${hue}deg) ` : ""}drop-shadow(0 10px 14px rgba(0,0,0,.35))`,
         }}
       >
-        <div ref={tailL} style={{ position: "absolute", inset: 0, transformOrigin: ORG }}>{tail(-1)}</div>
-        <div ref={tailR} style={{ position: "absolute", inset: 0, transformOrigin: ORG }}>{tail(1)}</div>
+        <div ref={tailL} style={{ position: "absolute", inset: 0, transformOrigin: ORG }}>{tailShort}</div>
+        <div ref={tailR} style={{ position: "absolute", inset: 0, transformOrigin: ORG }}>{tailLong}</div>
         {wing(-1)}
         {wing(1)}
-        {part("knot", { transform: `scale(${1 + Math.sin(Math.min(1, u * 2) * Math.PI) * 0.12 - u * 0.4})`, opacity: 1 })}
+        {part("knot", { transform: `translateY(${u * 3}%) scale(${1 + Math.sin(Math.min(1, u * 2) * Math.PI) * 0.12 - u * 0.4})`, opacity: 1 })}
       </div>
       {/* التلميح */}
       <div
