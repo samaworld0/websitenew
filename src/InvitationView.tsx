@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef, useContext, type RefObject, type ReactNode } from "react"
-import { ensureGoogleFonts, usesGoogleFont } from "./googleFonts"
 import { Invitation, TextStyle, CustomFont } from "./types"
 import { submitRSVP, uploadMedia } from "./backend"
 import Reveal from "./Reveal"
