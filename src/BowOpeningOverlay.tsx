@@ -16,6 +16,10 @@ export function BowOpeningOverlay({ inv }: { inv: Invitation }) {
   const [phase, setPhase] = useState<"idle" | "drag" | "opening" | "closing" | "done">("idle")
   const startRef = useRef<{ x: number; y: number; t: number } | null>(null)
   const box = useRef<HTMLDivElement>(null)
+  const bowRef = useRef<HTMLDivElement>(null)
+  const tailL = useRef<SVGGElement>(null)
+  const tailR = useRef<SVGGElement>(null)
+  const drag = useRef({ dx: 0, dy: 0, active: false }) // موضع الإصبع بالنسبة لبداية السحب
 
   useEffect(() => {
     setOpenPhase("overlay", phase === "idle" || phase === "drag" || phase === "closing" ? "start" : phase === "opening" ? "video" : null)
@@ -33,6 +37,36 @@ export function BowOpeningOverlay({ inv }: { inv: Invitation }) {
     return () => clearTimeout(t)
   }, [phase])
 
+  // تفاعل الفيونكا: الأطراف تتأرجح بنابض عكس اتجاه الإصبع، والفيونكا كلها تميل وتتبع الإصبع شوي
+  useEffect(() => {
+    if (phase === "done" || phase === "opening") return
+    let raf = 0
+    const sp = { l: { a: 0, v: 0 }, r: { a: 0, v: 0 }, x: 0, y: 0, rot: 0 }
+    const t0 = performance.now()
+    const tick = (now: number) => {
+      const { dx, dy, active } = drag.current
+      const sway = Math.sin((now - t0) / 650) * (active ? 0.5 : 2.2)
+      const tgtL = Math.max(-40, Math.min(40, -dx * 0.22)) + sway
+      const tgtR = Math.max(-40, Math.min(40, -dx * 0.22)) - sway * 0.8
+      for (const [k, tg] of [["l", tgtL], ["r", tgtR]] as const) {
+        const o = sp[k]
+        o.v += (tg - o.a) * 0.09
+        o.v *= 0.9
+        o.a += o.v
+      }
+      tailL.current?.setAttribute("transform", `rotate(${sp.l.a.toFixed(2)} 200 165)`)
+      tailR.current?.setAttribute("transform", `rotate(${sp.r.a.toFixed(2)} 200 165)`)
+      const tx = active ? Math.max(-26, Math.min(26, dx * 0.18)) : 0
+      const ty = active ? Math.max(-26, Math.min(26, dy * 0.18)) : 0
+      const tr = active ? Math.max(-10, Math.min(10, dx * 0.04)) : 0
+      sp.x += (tx - sp.x) * 0.2; sp.y += (ty - sp.y) * 0.2; sp.rot += (tr - sp.rot) * 0.2
+      if (bowRef.current) bowRef.current.style.transform = `translate(-50%,-50%) translate(${sp.x.toFixed(1)}px, ${sp.y.toFixed(1)}px) rotate(${sp.rot.toFixed(2)}deg)`
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [phase])
+
   if (phase === "done") return null
 
   const dist = (e: React.PointerEvent) => {
@@ -46,10 +80,13 @@ export function BowOpeningOverlay({ inv }: { inv: Invitation }) {
     if (phase !== "idle") return
     ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
     startRef.current = { x: e.clientX, y: e.clientY, t: Date.now() }
+    drag.current = { dx: 0, dy: 0, active: true }
     setPhase("drag")
   }
   const move = (e: React.PointerEvent) => {
     if (phase !== "drag" || !startRef.current) return
+    drag.current.dx = e.clientX - startRef.current.x
+    drag.current.dy = e.clientY - startRef.current.y
     setP(dist(e))
   }
   const up = (e: React.PointerEvent) => {
@@ -57,6 +94,7 @@ export function BowOpeningOverlay({ inv }: { inv: Invitation }) {
     const d = dist(e)
     const fast = Date.now() - startRef.current.t < 350 && d > 0.2 // سحبة سريعة قصيرة تكفي
     startRef.current = null
+    drag.current = { dx: 0, dy: 0, active: false }
     if (d >= 0.4 || fast) {
       setP(1)
       setPhase("opening")
@@ -101,16 +139,18 @@ export function BowOpeningOverlay({ inv }: { inv: Invitation }) {
     </div>
   )
 
-  // الفيونكا: SVG مركزي. الأذرع تتباعد وتخف، العقدة تصغر، الأطراف تنزل
+  // الفيونكا: SVG مركزي (بدون أي قص بالحواف). الأذرع تتباعد وتخف، العقدة تصغر، الأطراف تنزل
   const loopStyle = (dir: -1 | 1): React.CSSProperties => ({
-    transformOrigin: "150px 100px",
-    transform: `translate(${dir * untie * 70}px, ${untie * 10}px) rotate(${dir * untie * 28}deg) scale(${1 + untie * 0.25})`,
-    opacity: 1 - untie * 0.95,
+    transformOrigin: "200px 150px",
+    transformBox: "view-box" as any,
+    transform: `translate(${dir * untie * 90}px, ${untie * 24}px) rotate(${dir * untie * 32}deg) scale(${1 + untie * 0.2}, ${1 - untie * 0.45})`,
+    opacity: 1 - untie * 0.97,
     transition: trans,
   })
   const tailStyle = (dir: -1 | 1): React.CSSProperties => ({
-    transformOrigin: "150px 112px",
-    transform: `translate(${dir * untie * 40}px, ${untie * 260}px) rotate(${dir * untie * 40}deg)`,
+    transformOrigin: "200px 165px",
+    transformBox: "view-box" as any,
+    transform: `translate(${dir * untie * 60}px, ${untie * 380}px) rotate(${dir * untie * 55}deg)`,
     opacity: 1 - untie * 0.9,
     transition: trans,
   })
@@ -127,44 +167,87 @@ export function BowOpeningOverlay({ inv }: { inv: Invitation }) {
     >
       <style>{`
         @keyframes bowHint{0%,100%{transform:translateX(0);opacity:.95}50%{transform:translateX(-14px);opacity:.6}}
-        @keyframes bowSway{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(1.5deg)}}
       `}</style>
       {half("left")}
       {half("right")}
-      {/* الفيونكا بالنص */}
+      {/* الفيونكا بالنص (واقعية: ساتان بلمعة وطيّات وظلال، وتتفاعل مع الإصبع) */}
       <div
+        ref={bowRef}
         className="absolute left-1/2 top-1/2"
-        style={{ width: 300, height: 240, marginLeft: -150, marginTop: -120, pointerEvents: "none", animation: phase === "idle" ? "bowSway 3s ease-in-out infinite" : "none", filter: "drop-shadow(0 10px 14px rgba(0,0,0,.35))" }}
+        style={{ width: "min(92vw, 440px)", aspectRatio: "400 / 320", transform: "translate(-50%,-50%)", pointerEvents: "none", overflow: "visible" }}
       >
-        <svg viewBox="0 0 300 240" width="300" height="240">
+        <svg viewBox="0 0 400 320" width="100%" height="100%" style={{ overflow: "visible" }}>
           <defs>
-            <linearGradient id="bowG" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#fff" stopOpacity=".55" />
-              <stop offset=".45" stopColor="#fff" stopOpacity="0" />
-              <stop offset="1" stopColor="#000" stopOpacity=".32" />
+            <linearGradient id="bwSheen" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stopColor="#000" stopOpacity=".42" />
+              <stop offset=".22" stopColor="#fff" stopOpacity=".55" />
+              <stop offset=".42" stopColor="#fff" stopOpacity="0" />
+              <stop offset=".7" stopColor="#fff" stopOpacity=".3" />
+              <stop offset="1" stopColor="#000" stopOpacity=".38" />
             </linearGradient>
+            <linearGradient id="bwSheenV" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#fff" stopOpacity=".5" />
+              <stop offset=".35" stopColor="#fff" stopOpacity="0" />
+              <stop offset="1" stopColor="#000" stopOpacity=".4" />
+            </linearGradient>
+            <radialGradient id="bwKnot" cx=".35" cy=".3" r=".9">
+              <stop offset="0" stopColor="#fff" stopOpacity=".6" />
+              <stop offset=".5" stopColor="#fff" stopOpacity="0" />
+              <stop offset="1" stopColor="#000" stopOpacity=".45" />
+            </radialGradient>
+            <filter id="bwShadow" x="-30%" y="-30%" width="160%" height="170%">
+              <feDropShadow dx="0" dy="9" stdDeviation="7" floodColor="#000" floodOpacity=".4" />
+            </filter>
+            <filter id="bwSoft"><feGaussianBlur stdDeviation="2.2" /></filter>
           </defs>
-          <g style={tailStyle(-1)}>
-            <path d="M146 112 L96 226 L126 214 L140 234 L160 124 Z" fill={color} />
-            <path d="M146 112 L96 226 L126 214 L140 234 L160 124 Z" fill="url(#bowG)" />
-          </g>
-          <g style={tailStyle(1)}>
-            <path d="M154 112 L204 226 L174 214 L160 234 L140 124 Z" fill={color} />
-            <path d="M154 112 L204 226 L174 214 L160 234 L140 124 Z" fill="url(#bowG)" />
-          </g>
-          <g style={loopStyle(-1)}>
-            <path d="M146 100 C100 20 18 40 24 100 C28 150 100 170 146 112 Z" fill={color} />
-            <path d="M146 100 C100 20 18 40 24 100 C28 150 100 170 146 112 Z" fill="url(#bowG)" />
-            <path d="M138 100 C104 52 56 58 54 100 C54 128 100 136 138 108 Z" fill="#000" fillOpacity=".18" />
-          </g>
-          <g style={loopStyle(1)}>
-            <path d="M154 100 C200 20 282 40 276 100 C272 150 200 170 154 112 Z" fill={color} />
-            <path d="M154 100 C200 20 282 40 276 100 C272 150 200 170 154 112 Z" fill="url(#bowG)" />
-            <path d="M162 100 C196 52 244 58 246 100 C246 128 200 136 162 108 Z" fill="#000" fillOpacity=".18" />
-          </g>
-          <g style={{ transformOrigin: "150px 106px", transform: `scale(${1 - untie})`, opacity: 1 - untie, transition: trans }}>
-            <rect x="128" y="86" width="44" height="40" rx="14" fill={color} />
-            <rect x="128" y="86" width="44" height="40" rx="14" fill="url(#bowG)" />
+          <g filter="url(#bwShadow)">
+            {/* الأطراف (خلف) */}
+            {([-1, 1] as const).map((dir) => (
+              <g key={"t" + dir} style={tailStyle(dir)}>
+                <g ref={dir === -1 ? tailL : tailR}>
+                  <g transform={dir === 1 ? "translate(400,0) scale(-1,1)" : undefined}>
+                    <path d="M186 162 C172 205 146 240 118 292 L144 281 L160 312 C182 258 208 220 216 164 Z" fill={color} />
+                    <path d="M186 162 C172 205 146 240 118 292 L144 281 L160 312 C182 258 208 220 216 164 Z" fill="url(#bwSheen)" />
+                    <path d="M186 162 C172 205 146 240 118 292 L144 281 L160 312 C182 258 208 220 216 164 Z" fill="url(#bwSheenV)" opacity=".55" />
+                    <path d="M196 170 C184 214 160 250 138 292" stroke="#fff" strokeOpacity=".35" strokeWidth="2.5" fill="none" filter="url(#bwSoft)" />
+                    <path d="M205 172 C196 214 176 246 154 298" stroke="#000" strokeOpacity=".18" strokeWidth="2" fill="none" />
+                  </g>
+                </g>
+              </g>
+            ))}
+            {/* الأذرع */}
+            {([-1, 1] as const).map((dir) => (
+              <g key={"l" + dir} style={loopStyle(dir)}>
+                <g transform={dir === 1 ? "translate(400,0) scale(-1,1)" : undefined}>
+                  <path
+                    fillRule="evenodd"
+                    d="M190 146 C168 70 70 30 30 88 C-4 140 56 222 192 168 Z M176 146 C158 96 92 72 64 104 C44 130 92 184 176 158 Z"
+                    fill={color}
+                  />
+                  <path
+                    fillRule="evenodd"
+                    d="M190 146 C168 70 70 30 30 88 C-4 140 56 222 192 168 Z M176 146 C158 96 92 72 64 104 C44 130 92 184 176 158 Z"
+                    fill="url(#bwSheen)"
+                  />
+                  {/* الوجه الداخلي للشريط (أغمق) */}
+                  <path d="M176 146 C158 96 92 72 64 104 C44 130 92 184 176 158" fill="none" stroke="#000" strokeOpacity=".28" strokeWidth="6" strokeLinejoin="round" />
+                  {/* لمعة الساتان */}
+                  <path d="M170 130 C146 80 84 52 46 96" fill="none" stroke="#fff" strokeOpacity=".55" strokeWidth="5" strokeLinecap="round" filter="url(#bwSoft)" />
+                  <path d="M60 150 C96 190 140 184 176 168" fill="none" stroke="#fff" strokeOpacity=".22" strokeWidth="4" strokeLinecap="round" filter="url(#bwSoft)" />
+                  {/* طيّات قرب العقدة */}
+                  <path d="M182 140 C160 120 140 108 118 104" stroke="#000" strokeOpacity=".22" strokeWidth="1.6" fill="none" />
+                  <path d="M184 150 C160 144 138 140 112 150" stroke="#000" strokeOpacity=".2" strokeWidth="1.6" fill="none" />
+                  <path d="M182 160 C160 168 140 176 118 176" stroke="#000" strokeOpacity=".22" strokeWidth="1.6" fill="none" />
+                </g>
+              </g>
+            ))}
+            {/* العقدة */}
+            <g style={{ transformOrigin: "200px 152px", transformBox: "view-box" as any, transform: `scale(${1 - untie})`, opacity: 1 - untie, transition: trans }}>
+              <path d="M174 126 C186 120 214 120 226 126 C232 142 232 162 226 178 C214 184 186 184 174 178 C168 162 168 142 174 126 Z" fill={color} />
+              <path d="M174 126 C186 120 214 120 226 126 C232 142 232 162 226 178 C214 184 186 184 174 178 C168 162 168 142 174 126 Z" fill="url(#bwKnot)" />
+              <path d="M186 124 C182 146 182 160 186 180 M200 122 C198 146 198 162 200 182 M214 124 C218 146 218 160 214 180" stroke="#000" strokeOpacity=".2" strokeWidth="1.5" fill="none" />
+              <path d="M180 132 C192 128 208 128 220 132" stroke="#fff" strokeOpacity=".5" strokeWidth="3" strokeLinecap="round" fill="none" filter="url(#bwSoft)" />
+            </g>
           </g>
         </svg>
       </div>
