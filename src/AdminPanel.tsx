@@ -18,6 +18,7 @@ import {
 import DesignPanel from "./DesignPanel"
 import MediaCleanup from "./MediaCleanup"
 import AccountsPanel from "./AccountsPanel"
+import SimpleEditPanel from "./SimpleEditPanel"
 import VideoCompressor from "./VideoCompressor"
 import ImageConverter from "./ImageConverter"
 import CustomElementsCleaner from "./CustomElementsCleaner"
@@ -2904,7 +2905,7 @@ function InvitationRow({
   onCopyAsPrivate: (inv: Invitation, nextId: number) => void
   onDesignEdit: (inv: Invitation) => void
   onToggleFavorite?: (inv: Invitation) => void
-  onToggleFlag?: (inv: Invitation, key: "admin-inprogress" | "admin-done") => void
+  onToggleFlag?: (inv: Invitation, key: "admin-inprogress" | "admin-done" | "admin-editable") => void
 }) {
   const [moreOpen, setMoreOpen] = useState(false)
   const [showAtt, setShowAtt] = useState(false)
@@ -3012,6 +3013,19 @@ function InvitationRow({
                   }`}
                 >
                   ✓
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onToggleFlag(inv, "admin-editable")}
+                  title={inv.textStyles?.["admin-editable"]?.hidden ? "إزالة علامة قابل للتعديل" : "قابل للتعديل (تعديل مبسط)"}
+                  aria-label="قابل للتعديل"
+                  className={`w-9 h-9 rounded-full flex items-center justify-center text-lg shadow cursor-pointer ${
+                    inv.textStyles?.["admin-editable"]?.hidden
+                      ? "bg-[#1fb6a6] text-white"
+                      : "bg-white/85 grayscale opacity-80 hover:opacity-100"
+                  }`}
+                >
+                  ✏️
                 </button>
               </>
             )}
@@ -3328,7 +3342,7 @@ export default function AdminPanel({
   const [checkingSession, setCheckingSession] = useState(true)
   const [authed, setAuthed] = useState(false)
   const [activeTab, setActiveTab] = useState<
-    "invitations" | "private" | "favorites" | "inprogress" | "done" | "expired" | "accounts" | "settings"
+    "invitations" | "private" | "favorites" | "inprogress" | "done" | "expired" | "edit" | "accounts" | "settings"
   >("invitations")
   const [editing, setEditing] = useState<Invitation | null>(null)
   const [editingIsNew, setEditingIsNew] = useState(false)
@@ -3380,7 +3394,7 @@ export default function AdminPanel({
     return !isNaN(t) && Date.now() > t + 6 * 36e5
   }
   const movedOut = (inv: Invitation) =>
-    isFavorite(inv) || !!inv.textStyles?.["admin-done"]?.hidden || isExpired(inv)
+    isFavorite(inv) || !!inv.textStyles?.["admin-done"]?.hidden || !!inv.textStyles?.["admin-editable"]?.hidden || isExpired(inv)
   const publicInvitations = invitations.filter((inv) => !inv.isPrivate && !movedOut(inv))
   const privateInvitations = invitations.filter((inv) => inv.isPrivate && !movedOut(inv))
   const favoriteInvitations = groupByMonth(invitations.filter((i) => isFavorite(i) && !isExpired(i))).flatMap(
@@ -3394,6 +3408,12 @@ export default function AdminPanel({
   const doneInvitations = groupByMonth(
     invitations.filter((i) => hasFlag(i, "admin-done")),
   ).flatMap((g) => g.items)
+
+  const editableInvitations = groupByMonth(
+    invitations.filter((i) => hasFlag(i, "admin-editable") && !hasFlag(i, "admin-done")),
+  ).flatMap((g) => g.items)
+  const [simpleEditId, setSimpleEditId] = useState<number | null>(null)
+  const simpleEditInv = invitations.find((i) => i.id === simpleEditId) || null
 
   const expiredInvitations = groupByMonth(invitations.filter(isExpired)).flatMap((g) => g.items)
 
@@ -3431,7 +3451,7 @@ export default function AdminPanel({
 
   const handleToggleFlag = async (
     inv: Invitation,
-    key: "admin-inprogress" | "admin-done",
+    key: "admin-inprogress" | "admin-done" | "admin-editable",
   ) => {
     setDeleteError("")
     const prevStyles = inv.textStyles || {}
@@ -3627,6 +3647,20 @@ export default function AdminPanel({
           <button
             onClick={() => {
               closeForm()
+              setSimpleEditId(null)
+              setActiveTab("edit")
+            }}
+            className={`px-4 py-1.5 rounded-full text-xs font-bold transition ${
+              activeTab === "edit"
+                ? "bg-[#D4AF37] text-[#2C1810]"
+                : "text-[#8a7561]"
+            }`}
+          >
+            ✏️ تعديل{editableInvitations.length > 0 ? ` (${editableInvitations.length})` : ""}
+          </button>
+          <button
+            onClick={() => {
+              closeForm()
               setActiveTab("accounts")
             }}
             className={`px-4 py-1.5 rounded-full text-xs font-bold transition ${
@@ -3660,6 +3694,53 @@ export default function AdminPanel({
       </div>
 
       <div className="max-w-5xl mx-auto px-5 py-8 space-y-6">
+        {activeTab === "edit" && !editing && !creating && (
+          simpleEditInv ? (
+            <SimpleEditPanel key={simpleEditInv.id} inv={simpleEditInv} onClose={() => setSimpleEditId(null)} onSaved={onRefresh} />
+          ) : (
+            <>
+              <div>
+                <h2 className="text-base font-bold">✏️ تعديل</h2>
+                <p className="text-sm text-[#8a7561] mt-1">
+                  الدعوات اللي علّمتيها بعلامة ✏️ تظهر هنا، وتقدرين تعدّلينها بشكل مبسط (صورة، أسماء، كلام، موعد، برنامج، ألوان).
+                </p>
+              </div>
+              {editableInvitations.length === 0 ? (
+                <p className="text-sm text-[#8a7561] text-center py-10">
+                  ما أكو دعوات قابلة للتعديل. اضغطي على علامة ✏️ بأي دعوة حتى تظهر هنا.
+                </p>
+              ) : (
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                  {editableInvitations.map((inv) => (
+                    <div key={inv.id} className="flex flex-col gap-2">
+                      <InvitationRow
+                        inv={inv}
+                        nextId={nextId}
+                        deletingId={deletingId}
+                        setDeletingId={setDeletingId}
+                        onDelete={handleDelete}
+                        onEdit={startEdit}
+                        onCopyAsPrivate={startCopyAsPrivate}
+                        onDesignEdit={setDesignEditingInv}
+                        onToggleFavorite={handleToggleFavorite}
+                        onToggleFlag={handleToggleFlag}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setSimpleEditId(inv.id)}
+                        className="rounded-xl py-2.5 text-sm font-bold text-white"
+                        style={{ background: "#1fb6a6" }}
+                      >
+                        ✏️ فتح التعديل المبسط
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
+          )
+        )}
+
         {activeTab === "accounts" && !editing && !creating && <AccountsPanel />}
 
         {activeTab === "settings" && (

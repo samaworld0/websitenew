@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react"
 // كل شي يبقى بمتصفح الزبون (بدون حفظ ولا رفع للسيرفر): الصورة تتصغّر وتنعرض محلياً.
 // الحقول: صورة القسم الأول، أسماء العرسان، خلفية القسم الثاني + كلام + خط، موعد العرس، برنامج الحفل، لون الثيم والخلفية.
 
-const FONTS: { label: string; family: string }[] = [
+export const FONTS: { label: string; family: string }[] = [
   { label: "أميري", family: "Amiri" },
   { label: "عارف رقعة", family: "Aref Ruqaa" },
   { label: "المسيري", family: "El Messiri" },
@@ -14,18 +14,18 @@ const FONTS: { label: string; family: string }[] = [
   { label: "نسخ", family: "Noto Naskh Arabic" },
   { label: "ليمونادا", family: "Lemonada" },
 ]
-const FONTS_HREF =
+export const FONTS_HREF =
   "https://fonts.googleapis.com/css2?" +
   ["Amiri:wght@400;700", "Aref+Ruqaa:wght@400;700", "El+Messiri:wght@400;700", "Cairo:wght@400;700", "Tajawal:wght@400;700", "Reem+Kufi:wght@400;700", "Noto+Naskh+Arabic:wght@400;700", "Lemonada:wght@400;700"]
     .map((f) => "family=" + f)
     .join("&") +
   "&display=swap"
 
-const THEME_PRESETS = ["#D4AF37", "#C2185B", "#7A3546", "#2F7A4F", "#2A6F97", "#7E57C2", "#C75B12", "#1A1A1A"]
-const BG_PRESETS = ["#FEFCF8", "#F5E9E4", "#EBDCC3", "#FADADD", "#DDEFE0", "#DCEBF7", "#E6DDF5", "#1B1B1F"]
+export const THEME_PRESETS = ["#D4AF37", "#C2185B", "#7A3546", "#2F7A4F", "#2A6F97", "#7E57C2", "#C75B12", "#1A1A1A"]
+export const BG_PRESETS = ["#FEFCF8", "#F5E9E4", "#EBDCC3", "#FADADD", "#DDEFE0", "#DCEBF7", "#E6DDF5", "#1B1B1F"]
 
-const TEAL = "#1fb6a6"
-const INK = "#2C1810"
+export const TEAL = "#1fb6a6"
+export const INK = "#2C1810"
 
 // يقرأ الصورة ويصغّرها (أقصى 1080px) ويرجّع رابط data محلي
 function fileToDataUrl(file: File): Promise<string> {
@@ -58,9 +58,9 @@ function textOn(hex: string) {
   return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? "#2C1810" : "#FFFFFF"
 }
 
-const inputCls = "w-full rounded-xl border border-[#e8dccd] bg-[#fffdfa] px-3 py-2.5 text-sm outline-none focus:border-[#1fb6a6]"
+export const inputCls = "w-full rounded-xl border border-[#e8dccd] bg-[#fffdfa] px-3 py-2.5 text-sm outline-none focus:border-[#1fb6a6]"
 
-function Card({ k, title, sub, open, done, onToggle, children }: { k: string; title: string; sub: string; open: string; done: boolean; onToggle: (k: string) => void; children: React.ReactNode }) {
+export function Card({ k, title, sub, open, done, onToggle, children }: { k: string; title: string; sub: string; open: string; done: boolean; onToggle: (k: string) => void; children: React.ReactNode }) {
   return (
     <div className="rounded-2xl bg-white border border-[#f0e6dc] shadow-sm overflow-hidden">
       <button type="button" onClick={() => onToggle(k)} className="w-full flex items-center gap-3 px-4 py-3.5 text-right">
@@ -78,7 +78,7 @@ function Card({ k, title, sub, open, done, onToggle, children }: { k: string; ti
   )
 }
 
-function Swatches({ list, value, onChange }: { list: string[]; value: string; onChange: (c: string) => void }) {
+export function Swatches({ list, value, onChange }: { list: string[]; value: string; onChange: (c: string) => void }) {
   return (
     <div className="flex items-center flex-wrap gap-2">
       {list.map((c) => (
@@ -89,7 +89,7 @@ function Swatches({ list, value, onChange }: { list: string[]; value: string; on
   )
 }
 
-function ImagePick({ value, onPick, onClear, label }: { value: string; onPick: (f: File | undefined) => void; onClear: () => void; label: string }) {
+export function ImagePick({ value, onPick, onClear, label }: { value: string; onPick: (f: File | undefined) => void; onClear: () => void; label: string }) {
   return (
     <div className="flex items-center gap-3">
       <label className="flex-1 cursor-pointer rounded-xl border-2 border-dashed border-[#e0cfb8] bg-[#fffaf3] py-3 text-center text-sm font-bold text-[#8a6a1f]">
