@@ -1973,20 +1973,23 @@ function InvitationForm({
         {effectiveOpenStyle(inv) === "bow" && (
           <div className="sm:col-span-2 rounded-lg border border-[#e5d9c3] bg-[#fdf8ee] p-4 flex flex-col gap-3">
             <div className="font-bold text-sm">🎀 إعدادات الفيونكا</div>
-            <p className="text-xs text-[#8a7561]">الضيف يسحب الشاشة بإصبعه: تنفك الفيونكا وبعدها الشاشة تنشق نصين وتكشف الدعوة.</p>
+            <p className="text-xs text-[#8a7561]">الضيف يسحب الشاشة بإصبعه: تنفك الفيونكا حسب السحب وبعدها الشاشة تتلاشى وتكشف الدعوة.</p>
             <label className="flex items-center gap-2 text-sm">
-              لون الشريط والفيونكا:
+              لون الفيونكا (0 = العنابي الأصلي):
               <input
-                type="color"
-                value={inv.textStyles?.["bow-fx"]?.color || "#D7A86E"}
+                type="range"
+                min={0}
+                max={360}
+                value={Number(inv.textStyles?.["bow-fx"]?.hue) || 0}
                 onChange={(e) =>
                   setInv((prev) => {
                     const ps: any = prev.textStyles || {}
-                    return { ...prev, textStyles: { ...ps, "bow-fx": { ...(ps["bow-fx"] || {}), color: e.target.value } } }
+                    return { ...prev, textStyles: { ...ps, "bow-fx": { ...(ps["bow-fx"] || {}), hue: Number(e.target.value) } } }
                   })
                 }
-                className="h-8 w-12 rounded border border-[#e5d9c3] bg-white p-0"
+                className="flex-1"
               />
+              <span className="w-10 text-xs">{Number(inv.textStyles?.["bow-fx"]?.hue) || 0}°</span>
             </label>
             <label className="flex items-center gap-2 text-sm">
               نص التلميح:
