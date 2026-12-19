@@ -118,15 +118,17 @@ export function BowOpeningOverlay({ inv }: { inv: Invitation }) {
       style={{ position: "absolute", inset: 0, width: "100%", height: "100%", transformOrigin: ORG, transition: trans, willChange: "transform, opacity", ...extra }}
     />
   )
+  // الحركة: كل الأجزاء تنسحب للداخل باتجاه العقدة (مثل شدّ الفيونكا) وبعدها تختفي
+  const late = Math.max(0, (u - 0.75) / 0.25)
   const wing = (dir: -1 | 1) =>
     part(dir === -1 ? "wingL" : "wingR", {
-      transform: `translate(${dir * u * 34}%, ${-u * 4}%) rotate(${dir * u * 38}deg) scale(${1 + u * 0.1})`,
-      opacity: 1 - u * u,
+      transform: `scale(${1 - u * 0.96}, ${1 - u * 0.85}) rotate(${-dir * u * 10}deg)`,
+      opacity: 1 - late,
     })
   const tail = (dir: -1 | 1) =>
     part(dir === -1 ? "tailL" : "tailR", {
-      transform: `translate(${dir * u * 22}%, ${u * 26}%) rotate(${dir * u * 40}deg)`,
-      opacity: 1 - Math.pow(u, 1.5),
+      transform: `scale(${1 - u * 0.7}, ${1 - u * 0.97}) rotate(${-dir * u * 6}deg)`,
+      opacity: 1 - late,
     })
 
   return (
@@ -160,7 +162,7 @@ export function BowOpeningOverlay({ inv }: { inv: Invitation }) {
         <div ref={tailR} style={{ position: "absolute", inset: 0, transformOrigin: ORG }}>{tail(1)}</div>
         {wing(-1)}
         {wing(1)}
-        {part("knot", { transform: `scale(${1 - u * 0.6})`, opacity: 1 - u })}
+        {part("knot", { transform: `scale(${1 + Math.sin(Math.min(1, u * 2) * Math.PI) * 0.12 - late * 0.6})`, opacity: 1 - late })}
       </div>
       {/* التلميح */}
       <div
