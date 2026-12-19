@@ -445,8 +445,8 @@ function FontsManagerField({
   const [error, setError] = useState("")
   const [bucketMissing, setBucketMissing] = useState(false)
 
-  const addFont = (url: string) => {
-    const name = nameDraft.trim()
+  const addFont = (url: string, nameOverride?: string) => {
+    const name = (nameOverride ?? nameDraft).trim()
     if (!name || !url.trim()) return
     if (value.some((f) => f.name === name)) {
       setError("فيه خط باسم مطابق مسجل مسبقاً — اختر اسم ثاني")
@@ -460,8 +460,10 @@ function FontsManagerField({
 
   const handleFile = async (file: File | undefined) => {
     if (!file) return
-    if (!nameDraft.trim()) {
-      setError("اكتب اسم الخط أول قبل ما ترفع الملف")
+    // لو ما كتبتي اسم، نستخدم اسم الملف (بدون اللاحقة) كاسم للخط
+    const fontName = nameDraft.trim() || file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim()
+    if (!fontName) {
+      setError("اكتبي اسم الخط")
       return
     }
     setUploading(true)
@@ -474,7 +476,7 @@ function FontsManagerField({
       else setError(result.error || "تعذّر رفع ملف الخط، حاول مرة ثانية")
       return
     }
-    addFont(result.url)
+    addFont(result.url, fontName)
   }
 
   const removeFont = (name: string) => {
@@ -513,7 +515,7 @@ function FontsManagerField({
       <div className="flex flex-col gap-2 bg-[#f5efe2] rounded-lg p-3">
         <input
           className={inputClass}
-          placeholder="اسم الخط (مثلاً: خط الدعوة الجديد)"
+          placeholder="اسم الخط (اختياري — لو تركتيه فاضي ياخذ اسم الملف)"
           value={nameDraft}
           onChange={(e) => setNameDraft(e.target.value)}
         />
@@ -521,9 +523,9 @@ function FontsManagerField({
           <label
             htmlFor="font-file-upload"
             className={`flex-1 flex items-center justify-center gap-2 border-2 border-dashed rounded-lg py-2.5 text-sm cursor-pointer transition ${
-              nameDraft.trim()
-                ? "border-[#e5d9c3] text-[#8a7561] hover:border-[#D4AF37] hover:text-[#2C1810]"
-                : "border-[#e5d9c3] text-[#c9bda6] cursor-not-allowed"
+              uploading
+                ? "border-[#e5d9c3] text-[#c9bda6] cursor-wait"
+                : "border-[#e5d9c3] text-[#8a7561] hover:border-[#D4AF37] hover:text-[#2C1810]"
             }`}
           >
             {uploading ? (
@@ -543,8 +545,11 @@ function FontsManagerField({
             type="file"
             accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2"
             className="hidden"
-            disabled={uploading || !nameDraft.trim()}
-            onChange={(e) => handleFile(e.target.files?.[0])}
+            disabled={uploading}
+            onChange={(e) => {
+              handleFile(e.target.files?.[0])
+              e.target.value = ""
+            }}
           />
         </div>
         <div className="flex items-center gap-2">
