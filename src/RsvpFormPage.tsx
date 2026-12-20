@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import type { Invitation } from "./types"
-import { loadInvitations, saveInvitationMerged, submitRSVP, uploadMedia, supabase } from "./backend"
+import { loadInvitations, saveInvitationMerged, submitRSVP, uploadMedia, supabase, createSheetForInvitation, syncFormResponsesToSheet } from "./backend"
 import { isQrEnabled, registerRsvpQr, RsvpQrCard, siteBase } from "./rsvpQr"
 import { isWishesOn, postWish } from "./WishesSection"
 
@@ -570,7 +570,7 @@ export function RsvpFormEditor({
               </label>
               <p className="text-[11px] text-[#8a7561] leading-relaxed">
                 {standalone
-                  ? "الردود تنحفظ وتشوفينها من زر «الردود» في قائمة النماذج."
+                  ? "الردود تنحفظ وتشوفينها من زر «الردود»، وتنرسل للشيت لو أنشأتي له شيت."
                   : isQrEnabled(inv)
                     ? "الباركود شغّال لهذي الدعوة، يطلع للضيف بعد التأكيد."
                     : "الباركود مو شغّال لهذي الدعوة (تقدرين تشغلينه من تعديل البيانات)."}
@@ -667,16 +667,18 @@ export const standaloneFormLink = (id: string) => `${siteBase()}/?form=${id}`
 export function RsvpStandalonePage({ formId }: { formId: string }) {
   const [state, setState] = useState<"load" | "none" | "ok">("load")
   const [cfg, setCfg] = useState<RsvpFormCfg>(RSVP_FORM_DEFAULTS)
+  const [sheetId, setSheetId] = useState("")
   useEffect(() => {
     supabase
       .from("rsvp_forms")
-      .select("config")
+      .select("config,sheet_id")
       .eq("id", formId)
       .maybeSingle()
       .then(({ data, error }) => {
         if (error || !data) return setState("none")
         const c = normalizeRsvpCfg(data.config)
         setCfg(c)
+        setSheetId((data as any).sheet_id || "")
         document.title = c.title || "تأكيد الحضور"
         setState("ok")
       })
@@ -697,14 +699,16 @@ export function RsvpStandalonePage({ formId }: { formId: string }) {
             p_companions: v.companions,
             p_message: v.note,
           })
-          return error ? "تعذّر إرسال الرد، حاول مرة ثانية." : null
+          if (error) return "تعذّر إرسال الرد، حاول مرة ثانية."
+          if (sheetId) void submitRSVP({ sheetId, name: v.name, attendance: v.attendance, companions: v.companions, message: v.note })
+          return null
         }}
       />
     </div>
   )
 }
 
-type FormRow = { id: string; name: string; config: any; created_at: string }
+type FormRow = { id: string; name: string; config: any; created_at: string; sheet_id?: string | null; sheet_url?: string | null }
 type RespRow = { id: string; name: string; attendance: string; companions: number; message: string; created_at: string }
 
 function ResponsesModal({ form, onClose }: { form: FormRow; onClose: () => void }) {
@@ -792,7 +796,7 @@ export function RsvpStandaloneSection() {
   const [copied, setCopied] = useState("")
   const [err, setErr] = useState("")
   const load = async () => {
-    const f = await supabase.from("rsvp_forms").select("id,name,config,created_at").order("created_at", { ascending: false })
+    const f = await supabase.from("rsvp_forms").select("id,name,config,created_at,sheet_id,sheet_url").order("created_at", { ascending: false })
     if (f.error) {
       setErr("تعذّر تحميل النماذج")
       setForms([])
@@ -810,7 +814,7 @@ export function RsvpStandaloneSection() {
   const create = async () => {
     const name = window.prompt("اسم النموذج (لك أنتِ فقط، مثال: عرس فلان):")
     if (name === null) return
-    const { data, error } = await supabase.from("rsvp_forms").insert({ name: name.trim() || "نموذج جديد", config: RSVP_FORM_DEFAULTS }).select("id,name,config,created_at").single()
+    const { data, error } = await supabase.from("rsvp_forms").insert({ name: name.trim() || "نموذج جديد", config: RSVP_FORM_DEFAULTS }).select("id,name,config,created_at,sheet_id,sheet_url").single()
     if (error || !data) {
       setErr("تعذّر إنشاء النموذج")
       return
@@ -818,6 +822,36 @@ export function RsvpStandaloneSection() {
     setErr("")
     await load()
     setEdit(data as FormRow)
+  }
+  const [busySheet, setBusySheet] = useState("")
+  const makeSheet = async (f: FormRow) => {
+    setBusySheet(f.id)
+    setErr("")
+    const r = await createSheetForInvitation({ title: f.name || "نموذج حضور" })
+    if (!r.success || !r.sheetId) {
+      setBusySheet("")
+      setErr(r.error || "تعذّر إنشاء الشيت، حاولي مرة ثانية")
+      return
+    }
+    const url = r.sheetUrl || `https://docs.google.com/spreadsheets/d/${r.sheetId}/edit`
+    const { error } = await supabase.from("rsvp_forms").update({ sheet_id: r.sheetId, sheet_url: url }).eq("id", f.id)
+    if (error) {
+      setBusySheet("")
+      setErr("انعمل الشيت بس تعذّر ربطه بالنموذج: " + url)
+      return
+    }
+    // نرسل الردود الموجودة أصلاً للشيت الجديد
+    await syncFormResponsesToSheet({ formId: f.id, sheetId: r.sheetId })
+    setBusySheet("")
+    load()
+  }
+  const syncSheet = async (f: FormRow) => {
+    if (!f.sheet_id) return
+    setBusySheet(f.id)
+    setErr("")
+    const r = await syncFormResponsesToSheet({ formId: f.id, sheetId: f.sheet_id })
+    setBusySheet("")
+    setErr(r.success ? `✅ تمت المزامنة: أُضيف ${r.added ?? 0} من ${r.total ?? 0} رد` : r.error || "تعذّرت المزامنة")
   }
   const rename = async (f: FormRow) => {
     const name = window.prompt("الاسم الجديد:", f.name)
@@ -851,7 +885,7 @@ export function RsvpStandaloneSection() {
           ➕ نموذج جديد
         </button>
       </div>
-      {err && <p className="text-xs text-red-600">{err}</p>}
+      {err && <p className={`text-xs ${err.startsWith("✅") ? "text-[#1a7f4b]" : "text-red-600"}`}>{err}</p>}
       <div className="space-y-2">
         {forms === null && <p className="text-sm text-[#8a7561]">...جارٍ التحميل</p>}
         {forms?.length === 0 && !err && <p className="text-sm text-[#8a7561] text-center py-6">ما عندك نماذج مستقلة بعد — اضغطي «نموذج جديد»</p>}
@@ -870,6 +904,20 @@ export function RsvpStandaloneSection() {
             <button onClick={() => setResp(f)} className="px-3 py-1.5 rounded-full text-xs font-bold border border-[#D4AF37]/50 bg-[#fdf6e3] text-[#8a6a1f]">
               📋 الردود
             </button>
+            {f.sheet_id ? (
+              <>
+                <a href={f.sheet_url || `https://docs.google.com/spreadsheets/d/${f.sheet_id}/edit`} target="_blank" rel="noopener noreferrer" className="px-3 py-1.5 rounded-full text-xs font-bold border border-[#1a7f4b]/40 bg-[#eafaf1] text-[#1a7f4b]">
+                  📊 الشيت
+                </a>
+                <button onClick={() => syncSheet(f)} disabled={busySheet === f.id} className="px-3 py-1.5 rounded-full text-xs font-bold border border-[#e4d8bd] bg-white disabled:opacity-50" title="يرسل الردود المحفوظة للشيت (بدون تكرار)">
+                  {busySheet === f.id ? "..." : "🔄 مزامنة"}
+                </button>
+              </>
+            ) : (
+              <button onClick={() => makeSheet(f)} disabled={busySheet === f.id} className="px-3 py-1.5 rounded-full text-xs font-bold border border-[#1a7f4b]/40 bg-white text-[#1a7f4b] disabled:opacity-50">
+                {busySheet === f.id ? "جارٍ الإنشاء..." : "📊 إنشاء شيت"}
+              </button>
+            )}
             <a href={standaloneFormLink(f.id)} target="_blank" rel="noopener noreferrer" className="px-3 py-1.5 rounded-full text-xs font-bold border border-[#e4d8bd] bg-white">
               فتح
             </a>
