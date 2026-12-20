@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import type { Invitation } from "./types"
-import { loadInvitations, saveInvitationMerged, submitRSVP, uploadMedia } from "./backend"
+import { loadInvitations, saveInvitationMerged, submitRSVP, uploadMedia, supabase } from "./backend"
 import { isQrEnabled, registerRsvpQr, RsvpQrCard, siteBase } from "./rsvpQr"
 import { isWishesOn, postWish } from "./WishesSection"
 
@@ -67,7 +67,6 @@ const hex = (v: unknown, d: string) => (typeof v === "string" && /^#[0-9a-f]{6}$
 const str = (v: unknown, d: string) => (typeof v === "string" ? v : d)
 
 export function rsvpFormConfig(inv: Pick<Invitation, "textStyles">): RsvpFormCfg {
-  const D = RSVP_FORM_DEFAULTS
   let o: any = {}
   try {
     const t = (inv.textStyles?.["rsvp-form"] as any)?.text
@@ -75,6 +74,12 @@ export function rsvpFormConfig(inv: Pick<Invitation, "textStyles">): RsvpFormCfg
   } catch {
     o = {}
   }
+  return normalizeRsvpCfg(o)
+}
+
+export function normalizeRsvpCfg(o: any): RsvpFormCfg {
+  const D = RSVP_FORM_DEFAULTS
+  if (!o || typeof o !== "object") o = {}
   const r = Number(o.radius)
   return {
     pageBg: hex(o.pageBg, D.pageBg),
@@ -121,10 +126,13 @@ export function RsvpFormView({
   inv,
   cfg,
   preview,
+  submitFn,
 }: {
   inv: Invitation
   cfg: RsvpFormCfg
   preview?: boolean
+  // نموذج مستقل (بدون دعوة): يرجّع نص الخطأ أو null لو نجح
+  submitFn?: (v: { name: string; attendance: string; companions: number; note: string }) => Promise<string | null>
 }) {
   useGoogleFont(cfg.font)
   const [name, setName] = useState("")
@@ -155,6 +163,12 @@ export function RsvpFormView({
     setBusy(true)
     try {
       const companions = attendance === "نعم" && !noCompanions ? comp : 0
+      if (submitFn) {
+        const er = await submitFn({ name, attendance, companions, note })
+        if (er) setErr(er)
+        else setDone(true)
+        return
+      }
       if (qrOn && attendance === "نعم") {
         const r = await registerRsvpQr(inv, name, attendance, companions, note)
         if (r.full) {
@@ -377,17 +391,23 @@ export function RsvpFormEditor({
   inv,
   onClose,
   onSaved,
+  link: linkProp,
+  saveFn,
+  standalone,
 }: {
   inv: Invitation
   onClose: () => void
   onSaved: () => void
+  link?: string
+  saveFn?: (cfg: RsvpFormCfg) => Promise<boolean>
+  standalone?: boolean
 }) {
   const [cfg, setCfg] = useState<RsvpFormCfg>(() => rsvpFormConfig(inv))
   const [tab, setTab] = useState<"edit" | "view">("edit")
   const [saving, setSaving] = useState(false)
   const [msg, setMsg] = useState("")
   const [up, setUp] = useState("")
-  const link = rsvpFormLink(inv)
+  const link = linkProp || rsvpFormLink(inv)
   const set = <K extends keyof RsvpFormCfg>(k: K, v: RsvpFormCfg[K]) => setCfg((c) => ({ ...c, [k]: v }))
 
   const pick = async (k: "pageBgImage" | "topImage", f: File | undefined) => {
@@ -403,12 +423,16 @@ export function RsvpFormEditor({
     setSaving(true)
     setMsg("")
     const prev = inv.textStyles || {}
-    const r = await saveInvitationMerged(inv, {
-      ...inv,
-      textStyles: { ...prev, "rsvp-form": { ...(prev["rsvp-form"] || {}), text: JSON.stringify(cfg) } },
-    })
+    const ok = saveFn
+      ? await saveFn(cfg)
+      : (
+          await saveInvitationMerged(inv, {
+            ...inv,
+            textStyles: { ...prev, "rsvp-form": { ...(prev["rsvp-form"] || {}), text: JSON.stringify(cfg) } },
+          })
+        ).success
     setSaving(false)
-    if (!r.success) {
+    if (!ok) {
       setMsg("تعذّر الحفظ، حاول مرة ثانية")
       return
     }
@@ -545,9 +569,11 @@ export function RsvpFormEditor({
                 إظهار خانة الرسالة/الملاحظة
               </label>
               <p className="text-[11px] text-[#8a7561] leading-relaxed">
-                {isQrEnabled(inv)
-                  ? "الباركود شغّال لهذي الدعوة، يطلع للضيف بعد التأكيد."
-                  : "الباركود مو شغّال لهذي الدعوة (تقدرين تشغلينه من تعديل البيانات)."}
+                {standalone
+                  ? "الردود تنحفظ وتشوفينها من زر «الردود» في قائمة النماذج."
+                  : isQrEnabled(inv)
+                    ? "الباركود شغّال لهذي الدعوة، يطلع للضيف بعد التأكيد."
+                    : "الباركود مو شغّال لهذي الدعوة (تقدرين تشغلينه من تعديل البيانات)."}
               </p>
             </div>
 
@@ -592,8 +618,9 @@ export function RsvpFormsPanel({ invitations, onRefresh }: { invitations: Invita
   }
   return (
     <>
-      <div>
-        <h2 className="text-base font-bold">🧾 نموذج الحضور</h2>
+      <RsvpStandaloneSection />
+      <div className="pt-6 border-t border-[#efe6d3]">
+        <h2 className="text-base font-bold">🧾 نماذج الدعوات</h2>
         <p className="text-xs text-[#8a7561] mt-1">اختاري الدعوة، صمّمي نموذج تأكيد الحضور الخاص فيها، وخذي رابطه لتحطينه في كانفا.</p>
       </div>
       <input
@@ -626,6 +653,250 @@ export function RsvpFormsPanel({ invitations, onRefresh }: { invitations: Invita
         {list.length === 0 && <p className="text-sm text-[#8a7561] text-center py-8">لا توجد نتائج</p>}
       </div>
       {cur && <RsvpFormEditor key={cur.id} inv={cur} onClose={() => setOpenId(null)} onSaved={onRefresh} />}
+    </>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// نماذج مستقلة (غير مرتبطة بأي دعوة): جدول rsvp_forms + rsvp_form_responses
+// الرابط: ?form=ID
+// ---------------------------------------------------------------------------
+const FAKE_INV = { id: -1, title: "", groom: "", bride: "", textStyles: {} } as unknown as Invitation
+export const standaloneFormLink = (id: string) => `${siteBase()}/?form=${id}`
+
+export function RsvpStandalonePage({ formId }: { formId: string }) {
+  const [state, setState] = useState<"load" | "none" | "ok">("load")
+  const [cfg, setCfg] = useState<RsvpFormCfg>(RSVP_FORM_DEFAULTS)
+  useEffect(() => {
+    supabase
+      .from("rsvp_forms")
+      .select("config")
+      .eq("id", formId)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (error || !data) return setState("none")
+        const c = normalizeRsvpCfg(data.config)
+        setCfg(c)
+        document.title = c.title || "تأكيد الحضور"
+        setState("ok")
+      })
+  }, [formId])
+  const center = { minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#fefcf8", color: "#8a7561" } as const
+  if (state === "load") return <div style={center} dir="rtl">...جارٍ التحميل</div>
+  if (state === "none") return <div style={center} dir="rtl">تعذّر العثور على النموذج</div>
+  return (
+    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
+      <RsvpFormView
+        inv={FAKE_INV}
+        cfg={cfg}
+        submitFn={async (v) => {
+          const { error } = await supabase.rpc("submit_form_response", {
+            p_form_id: formId,
+            p_name: v.name,
+            p_attendance: v.attendance,
+            p_companions: v.companions,
+            p_message: v.note,
+          })
+          return error ? "تعذّر إرسال الرد، حاول مرة ثانية." : null
+        }}
+      />
+    </div>
+  )
+}
+
+type FormRow = { id: string; name: string; config: any; created_at: string }
+type RespRow = { id: string; name: string; attendance: string; companions: number; message: string; created_at: string }
+
+function ResponsesModal({ form, onClose }: { form: FormRow; onClose: () => void }) {
+  const [rows, setRows] = useState<RespRow[] | null>(null)
+  const load = () =>
+    supabase
+      .from("rsvp_form_responses")
+      .select("id,name,attendance,companions,message,created_at")
+      .eq("form_id", form.id)
+      .order("created_at", { ascending: false })
+      .then(({ data }) => setRows((data as RespRow[]) || []))
+  useEffect(() => {
+    load()
+  }, [])
+  const yes = (rows || []).filter((r) => r.attendance === "نعم")
+  const people = yes.reduce((a, r) => a + 1 + (r.companions || 0), 0)
+  const del = async (id: string) => {
+    if (!window.confirm("حذف هذا الرد؟")) return
+    await supabase.from("rsvp_form_responses").delete().eq("id", id)
+    load()
+  }
+  const csv = () => {
+    const q = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`
+    const lines = [["الاسم", "الحضور", "المرافقين", "الرسالة", "الوقت"].map(q).join(",")].concat(
+      (rows || []).map((r) => [r.name, r.attendance, r.companions, r.message, new Date(r.created_at).toLocaleString("ar")].map(q).join(",")),
+    )
+    const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8" })
+    const a = document.createElement("a")
+    a.href = URL.createObjectURL(blob)
+    a.download = `${form.name || "rsvp"}.csv`
+    a.click()
+  }
+  return (
+    <div className="fixed inset-0 z-[300] bg-black/50 flex items-stretch justify-center" dir="rtl">
+      <div className="bg-[#fbf8f1] w-full max-w-3xl m-0 md:m-4 md:rounded-3xl flex flex-col overflow-hidden">
+        <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-[#efe6d3] bg-white">
+          <h2 className="font-bold text-[#4A2B32]">📋 ردود: {form.name || "بدون اسم"}</h2>
+          <button onClick={onClose} className="px-3 py-1.5 rounded-full text-xs font-bold border border-[#e4d8bd]">
+            إغلاق ✕
+          </button>
+        </div>
+        <div className="p-4 overflow-y-auto space-y-3">
+          {rows === null ? (
+            <p className="text-sm text-[#8a7561]">...جارٍ التحميل</p>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#6b5a48]">
+                <span className="px-3 py-1.5 rounded-full bg-white border border-[#efe6d3]">الردود: {rows.length}</span>
+                <span className="px-3 py-1.5 rounded-full bg-white border border-[#efe6d3]">سيحضرون: {yes.length}</span>
+                <span className="px-3 py-1.5 rounded-full bg-white border border-[#efe6d3]">مع المرافقين: {people} شخص</span>
+                <span className="px-3 py-1.5 rounded-full bg-white border border-[#efe6d3]">اعتذروا: {rows.length - yes.length}</span>
+                <button onClick={csv} disabled={rows.length === 0} className="mr-auto px-3 py-1.5 rounded-full bg-[#4A2B32] text-white disabled:opacity-40">
+                  ⬇️ تنزيل Excel (CSV)
+                </button>
+              </div>
+              {rows.length === 0 && <p className="text-sm text-[#8a7561] text-center py-8">ما وصل أي رد للحين</p>}
+              {rows.map((r) => (
+                <div key={r.id} className="bg-white rounded-2xl border border-[#efe6d3] px-4 py-3 flex items-start gap-3">
+                  <div className="flex-1">
+                    <p className="text-sm font-bold text-[#2C1810]">
+                      {r.name} <span className={r.attendance === "نعم" ? "text-[#1a7f4b]" : "text-red-600"}>· {r.attendance === "نعم" ? "حضور" : "اعتذار"}</span>
+                      {r.attendance === "نعم" && r.companions > 0 ? <span className="text-[#8a7561]"> · مع {r.companions} مرافق</span> : null}
+                    </p>
+                    {r.message && <p className="text-xs text-[#6b5a48] mt-1">{r.message}</p>}
+                    <p className="text-[11px] text-[#a99880] mt-1">{new Date(r.created_at).toLocaleString("ar")}</p>
+                  </div>
+                  <button onClick={() => del(r.id)} className="text-xs text-red-500">
+                    🗑
+                  </button>
+                </div>
+              ))}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function RsvpStandaloneSection() {
+  const [forms, setForms] = useState<FormRow[] | null>(null)
+  const [counts, setCounts] = useState<Record<string, number>>({})
+  const [edit, setEdit] = useState<FormRow | null>(null)
+  const [resp, setResp] = useState<FormRow | null>(null)
+  const [copied, setCopied] = useState("")
+  const [err, setErr] = useState("")
+  const load = async () => {
+    const f = await supabase.from("rsvp_forms").select("id,name,config,created_at").order("created_at", { ascending: false })
+    if (f.error) {
+      setErr("تعذّر تحميل النماذج")
+      setForms([])
+      return
+    }
+    setForms((f.data as FormRow[]) || [])
+    const r = await supabase.from("rsvp_form_responses").select("form_id")
+    const c: Record<string, number> = {}
+    for (const x of (r.data as { form_id: string }[]) || []) c[x.form_id] = (c[x.form_id] || 0) + 1
+    setCounts(c)
+  }
+  useEffect(() => {
+    load()
+  }, [])
+  const create = async () => {
+    const name = window.prompt("اسم النموذج (لك أنتِ فقط، مثال: عرس فلان):")
+    if (name === null) return
+    const { data, error } = await supabase.from("rsvp_forms").insert({ name: name.trim() || "نموذج جديد", config: RSVP_FORM_DEFAULTS }).select("id,name,config,created_at").single()
+    if (error || !data) {
+      setErr("تعذّر إنشاء النموذج")
+      return
+    }
+    setErr("")
+    await load()
+    setEdit(data as FormRow)
+  }
+  const rename = async (f: FormRow) => {
+    const name = window.prompt("الاسم الجديد:", f.name)
+    if (name === null) return
+    await supabase.from("rsvp_forms").update({ name: name.trim() || f.name }).eq("id", f.id)
+    load()
+  }
+  const del = async (f: FormRow) => {
+    if (!window.confirm(`حذف النموذج «${f.name}» وكل ردوده نهائياً؟ الرابط راح يوقف.`)) return
+    await supabase.from("rsvp_forms").delete().eq("id", f.id)
+    load()
+  }
+  const copy = async (f: FormRow) => {
+    const l = standaloneFormLink(f.id)
+    try {
+      await navigator.clipboard.writeText(l)
+      setCopied(f.id)
+      setTimeout(() => setCopied(""), 1800)
+    } catch {
+      window.prompt("انسخي الرابط:", l)
+    }
+  }
+  return (
+    <>
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div>
+          <h2 className="text-base font-bold">🧾 نماذج حضور مستقلة</h2>
+          <p className="text-xs text-[#8a7561] mt-1">نموذج جديد ما له علاقة بأي دعوة: تصمّمينه، تاخذين رابطه، وتشوفين ردوده هنا.</p>
+        </div>
+        <button onClick={create} className="px-5 py-2.5 rounded-full text-sm font-bold bg-[#D4AF37] text-[#2C1810]">
+          ➕ نموذج جديد
+        </button>
+      </div>
+      {err && <p className="text-xs text-red-600">{err}</p>}
+      <div className="space-y-2">
+        {forms === null && <p className="text-sm text-[#8a7561]">...جارٍ التحميل</p>}
+        {forms?.length === 0 && !err && <p className="text-sm text-[#8a7561] text-center py-6">ما عندك نماذج مستقلة بعد — اضغطي «نموذج جديد»</p>}
+        {forms?.map((f) => (
+          <div key={f.id} className="flex flex-wrap items-center gap-2 bg-white rounded-2xl border border-[#efe6d3] px-4 py-3">
+            <div className="flex-1 min-w-[160px]">
+              <p className="text-sm font-bold text-[#2C1810]">{f.name || "بدون اسم"}</p>
+              <p className="text-[11px] text-[#8a7561]">الردود: {counts[f.id] || 0}</p>
+            </div>
+            <button onClick={() => setEdit(f)} className="px-3 py-1.5 rounded-full text-xs font-bold bg-[#4A2B32] text-white">
+              🎨 تصميم
+            </button>
+            <button onClick={() => copy(f)} className="px-3 py-1.5 rounded-full text-xs font-bold border border-[#25D366]/40 bg-[#eafaf1] text-[#1a7f4b]">
+              {copied === f.id ? "✅ تم النسخ" : "نسخ الرابط"}
+            </button>
+            <button onClick={() => setResp(f)} className="px-3 py-1.5 rounded-full text-xs font-bold border border-[#D4AF37]/50 bg-[#fdf6e3] text-[#8a6a1f]">
+              📋 الردود
+            </button>
+            <a href={standaloneFormLink(f.id)} target="_blank" rel="noopener noreferrer" className="px-3 py-1.5 rounded-full text-xs font-bold border border-[#e4d8bd] bg-white">
+              فتح
+            </a>
+            <button onClick={() => rename(f)} className="px-3 py-1.5 rounded-full text-xs font-bold border border-[#e4d8bd] bg-white">
+              ✏️ الاسم
+            </button>
+            <button onClick={() => del(f)} className="px-3 py-1.5 rounded-full text-xs font-bold border border-red-200 text-red-600">
+              🗑
+            </button>
+          </div>
+        ))}
+      </div>
+      {edit && (
+        <RsvpFormEditor
+          key={edit.id}
+          inv={{ ...FAKE_INV, textStyles: { "rsvp-form": { text: JSON.stringify(edit.config) } } } as Invitation}
+          link={standaloneFormLink(edit.id)}
+          standalone
+          onClose={() => setEdit(null)}
+          onSaved={load}
+          saveFn={async (cfg) => {
+            const { error } = await supabase.from("rsvp_forms").update({ config: cfg }).eq("id", edit.id)
+            return !error
+          }}
+        />
+      )}
+      {resp && <ResponsesModal form={resp} onClose={() => setResp(null)} />}
     </>
   )
 }
