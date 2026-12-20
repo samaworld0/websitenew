@@ -3141,7 +3141,16 @@ function InvitationRow({
               const t = new Date(inv.eventDateTime || "").getTime()
               if (isNaN(t)) return "⏳ باقي للمناسبة: لا يوجد موعد"
               const ms = t - Date.now()
-              if (ms <= 0) return "⏳ انتهت المناسبة"
+              if (ms <= 0) {
+                // الدعوة تنتقل لتبويب «انتهى» بعد 6 ساعات من موعد المناسبة (فترة سماح)
+                const left = 6 * 36e5 + ms
+                if (left > 0) {
+                  const lh = Math.floor(left / 36e5)
+                  const lm = Math.floor((left % 36e5) / 60000)
+                  return `🎉 المناسبة بدأت — تنتقل لتبويب «انتهى» بعد ${lh} ساعة و ${lm} دقيقة`
+                }
+                return "⏳ انتهت المناسبة"
+              }
               const mins = Math.floor(ms / 60000)
               const d = Math.floor(mins / 1440)
               const h = Math.floor((mins % 1440) / 60)
