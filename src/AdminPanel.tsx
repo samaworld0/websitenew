@@ -3449,7 +3449,6 @@ export default function AdminPanel({
   // تبويبي "الدعوات" و"الدعوات الخاصة" (ترجع لما تشيلين العلامة).
   // دعوة "انتهت": مرّ موعد مناسبتها (+6 ساعات) وما هي مكتملة يدوياً → تنتقل تلقائياً لتبويب "انتهى"
   const isExpired = (inv: Invitation) => {
-    if (inv.textStyles?.["admin-done"]?.hidden) return false
     const t = inv.eventDateTime ? new Date(inv.eventDateTime).getTime() : NaN
     return !isNaN(t) && Date.now() > t + 6 * 36e5
   }
@@ -3466,7 +3465,7 @@ export default function AdminPanel({
     invitations.filter((i) => hasFlag(i, "admin-inprogress") && !isExpired(i)),
   ).flatMap((g) => g.items)
   const doneInvitations = groupByMonth(
-    invitations.filter((i) => hasFlag(i, "admin-done")),
+    invitations.filter((i) => hasFlag(i, "admin-done") && !isExpired(i)),
   ).flatMap((g) => g.items)
 
   const expiredInvitations = groupByMonth(invitations.filter(isExpired)).flatMap((g) => g.items)
