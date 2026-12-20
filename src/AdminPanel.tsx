@@ -3134,7 +3134,15 @@ function InvitationRow({
                   const lm = Math.floor((left % 36e5) / 60000)
                   return `🎉 المناسبة بدأت — تنتقل لتبويب «انتهى» بعد ${lh} ساعة و ${lm} دقيقة`
                 }
-                return "⏳ انتهت المناسبة"
+                const ago = Math.floor(-ms / 60000)
+                const ad = Math.floor(ago / 1440)
+                const ah = Math.floor((ago % 1440) / 60)
+                const parts = ad >= 30
+                  ? `${Math.floor(ad / 30)} شهر${ad % 30 ? ` و ${ad % 30} يوم` : ""}`
+                  : ad > 0
+                    ? `${ad} يوم${ah ? ` و ${ah} ساعة` : ""}`
+                    : `${ah} ساعة`
+                return `⏳ انتهت المناسبة — انتهت منذ ${parts}`
               }
               const mins = Math.floor(ms / 60000)
               const d = Math.floor(mins / 1440)
