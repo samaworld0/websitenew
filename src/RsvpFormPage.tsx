@@ -569,3 +569,63 @@ export function RsvpFormEditor({
     </div>
   )
 }
+
+// تبويب «نموذج الحضور» في الأدمن: قائمة كل الدعوات، لكل وحدة تصميم نموذجها وأخذ رابطه
+export function RsvpFormsPanel({ invitations, onRefresh }: { invitations: Invitation[]; onRefresh: () => void }) {
+  const [q, setQ] = useState("")
+  const [openId, setOpenId] = useState<number | null>(null)
+  const [copied, setCopied] = useState<number | null>(null)
+  const label = (i: Invitation) => [i.groom, i.bride].filter(Boolean).join(" & ") || i.title || `دعوة ${i.id}`
+  const list = invitations
+    .filter((i) => !q.trim() || `${label(i)} ${i.title || ""} ${i.id}`.toLowerCase().includes(q.trim().toLowerCase()))
+    .sort((a, b) => b.id - a.id)
+  const cur = invitations.find((i) => i.id === openId) || null
+  const copy = async (i: Invitation) => {
+    const l = rsvpFormLink(i)
+    try {
+      await navigator.clipboard.writeText(l)
+      setCopied(i.id)
+      setTimeout(() => setCopied(null), 1800)
+    } catch {
+      window.prompt("انسخي الرابط:", l)
+    }
+  }
+  return (
+    <>
+      <div>
+        <h2 className="text-base font-bold">🧾 نموذج الحضور</h2>
+        <p className="text-xs text-[#8a7561] mt-1">اختاري الدعوة، صمّمي نموذج تأكيد الحضور الخاص فيها، وخذي رابطه لتحطينه في كانفا.</p>
+      </div>
+      <input
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="ابحثي بالاسم أو الرقم"
+        className="w-full px-4 py-2.5 rounded-xl border border-[#e4d8bd] bg-white text-sm"
+      />
+      <div className="space-y-2">
+        {list.map((i) => {
+          const designed = !!(i.textStyles?.["rsvp-form"] as any)?.text
+          return (
+            <div key={i.id} className="flex flex-wrap items-center gap-2 bg-white rounded-2xl border border-[#efe6d3] px-4 py-3">
+              <div className="flex-1 min-w-[160px]">
+                <p className="text-sm font-bold text-[#2C1810]">{label(i)}</p>
+                <p className="text-[11px] text-[#8a7561]">#{i.id} · {designed ? "✅ له تصميم محفوظ" : "تصميم افتراضي"}</p>
+              </div>
+              <button onClick={() => setOpenId(i.id)} className="px-3 py-1.5 rounded-full text-xs font-bold bg-[#4A2B32] text-white">
+                🎨 تصميم النموذج
+              </button>
+              <button onClick={() => copy(i)} className="px-3 py-1.5 rounded-full text-xs font-bold border border-[#25D366]/40 bg-[#eafaf1] text-[#1a7f4b]">
+                {copied === i.id ? "✅ تم النسخ" : "نسخ الرابط"}
+              </button>
+              <a href={rsvpFormLink(i)} target="_blank" rel="noopener noreferrer" className="px-3 py-1.5 rounded-full text-xs font-bold border border-[#e4d8bd] bg-white">
+                فتح
+              </a>
+            </div>
+          )
+        })}
+        {list.length === 0 && <p className="text-sm text-[#8a7561] text-center py-8">لا توجد نتائج</p>}
+      </div>
+      {cur && <RsvpFormEditor key={cur.id} inv={cur} onClose={() => setOpenId(null)} onSaved={onRefresh} />}
+    </>
+  )
+}

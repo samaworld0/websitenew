@@ -24,7 +24,7 @@ import CustomElementsCleaner from "./CustomElementsCleaner"
 import InvitationSizes from "./InvitationSizes"
 import { useViewStat, useSizeStat, useAdminNote, fetchViews, fetchSizes, type ViewStat, type SizeStat } from "./views"
 import { isQrEnabled, createDoorLink, getOrCreateDoorLink, revokeDoorLink, createGuestViewLink, revokeGuestViewLink, AttendancePanel } from "./rsvpQr"
-import { RsvpFormEditor } from "./RsvpFormPage"
+import { RsvpFormsPanel } from "./RsvpFormPage"
 import HomePageDesignPanel from "./HomePageDesignPanel"
 import { DEFAULT_SCHEDULE } from "./InvitationView"
 
@@ -2909,7 +2909,6 @@ function InvitationRow({
   onDesignEdit,
   onToggleFavorite,
   onToggleFlag,
-  onRefresh,
 }: {
   inv: Invitation
   nextId: number
@@ -2921,11 +2920,9 @@ function InvitationRow({
   onDesignEdit: (inv: Invitation) => void
   onToggleFavorite?: (inv: Invitation) => void
   onToggleFlag?: (inv: Invitation, key: "admin-inprogress" | "admin-done") => void
-  onRefresh?: () => void
 }) {
   const [moreOpen, setMoreOpen] = useState(false)
   const [showAtt, setShowAtt] = useState(false)
-  const [showForm, setShowForm] = useState(false)
   const viewStat = useViewStat(inv.id)
   const adminNote = useAdminNote(inv.id)
   const sizeStat = useSizeStat(inv.id)
@@ -3182,14 +3179,6 @@ function InvitationRow({
           </button>
           <button
             type="button"
-            onClick={() => setShowForm(true)}
-            className="px-3 py-1.5 rounded-full text-xs font-bold border border-[#4A2B32]/30 bg-[#f7eef0] text-[#4A2B32]"
-            title="تصميم نموذج تأكيد حضور مستقل وأخذ رابطه لكانفا"
-          >
-            🧾 نموذج الحضور
-          </button>
-          <button
-            type="button"
             onClick={copyDelivery}
             className="px-3 py-1.5 rounded-full text-xs font-bold border border-[#D4AF37]/50 bg-[#fdf6e3] text-[#8a6a1f]"
             title="ينسخ رسالة فيها الأسماء وروابط الدعوة والشيت وجدول العميل والاستقبال"
@@ -3321,7 +3310,6 @@ function InvitationRow({
         )}
       </div>
       {showAtt && <AttendancePanel inv={inv} onClose={() => setShowAtt(false)} />}
-      {showForm && <RsvpFormEditor inv={inv} onClose={() => setShowForm(false)} onSaved={() => onRefresh?.()} />}
     </div>
   )
 }
@@ -3408,8 +3396,9 @@ export default function AdminPanel({
   const [checkingSession, setCheckingSession] = useState(true)
   const [authed, setAuthed] = useState(false)
   const [activeTab, setActiveTab] = useState<
-    "invitations" | "private" | "favorites" | "inprogress" | "done" | "expired" | "accounts" | "settings"
+    "invitations" | "private" | "favorites" | "inprogress" | "done" | "expired" | "forms" | "accounts" | "settings"
   >("invitations")
+  const inGroup = ["invitations", "favorites", "inprogress", "done", "expired"].includes(activeTab)
   const [editing, setEditing] = useState<Invitation | null>(null)
   const [doneSort, setDoneSort] = useState<"event" | "size" | "views" | "newest">("event")
   const [viewMap, setViewMap] = useState<Map<number, ViewStat>>(new Map())
@@ -3646,12 +3635,10 @@ export default function AdminPanel({
           <button
             onClick={() => {
               closeForm()
-              setActiveTab("invitations")
+              if (!inGroup) setActiveTab("invitations")
             }}
             className={`px-4 py-1.5 rounded-full text-xs font-bold transition ${
-              activeTab === "invitations"
-                ? "bg-[#D4AF37] text-[#2C1810]"
-                : "text-[#8a7561]"
+              inGroup ? "bg-[#D4AF37] text-[#2C1810]" : "text-[#8a7561]"
             }`}
           >
             الدعوات
@@ -3672,54 +3659,15 @@ export default function AdminPanel({
           <button
             onClick={() => {
               closeForm()
-              setActiveTab("favorites")
+              setActiveTab("forms")
             }}
             className={`px-4 py-1.5 rounded-full text-xs font-bold transition ${
-              activeTab === "favorites"
+              activeTab === "forms"
                 ? "bg-[#D4AF37] text-[#2C1810]"
                 : "text-[#8a7561]"
             }`}
           >
-            ⭐ المفضلة{favoriteInvitations.length > 0 ? ` (${favoriteInvitations.length})` : ""}
-          </button>
-          <button
-            onClick={() => {
-              closeForm()
-              setActiveTab("inprogress")
-            }}
-            className={`px-4 py-1.5 rounded-full text-xs font-bold transition ${
-              activeTab === "inprogress"
-                ? "bg-[#D4AF37] text-[#2C1810]"
-                : "text-[#8a7561]"
-            }`}
-          >
-            🕐 قيد الإنشاء{inProgressInvitations.length > 0 ? ` (${inProgressInvitations.length})` : ""}
-          </button>
-          <button
-            onClick={() => {
-              closeForm()
-              setActiveTab("done")
-            }}
-            className={`px-4 py-1.5 rounded-full text-xs font-bold transition ${
-              activeTab === "done"
-                ? "bg-[#D4AF37] text-[#2C1810]"
-                : "text-[#8a7561]"
-            }`}
-          >
-            ✅ مكتمل{doneInvitations.length > 0 ? ` (${doneInvitations.length})` : ""}
-          </button>
-          <button
-            onClick={() => {
-              closeForm()
-              setActiveTab("expired")
-            }}
-            className={`px-4 py-1.5 rounded-full text-xs font-bold transition ${
-              activeTab === "expired"
-                ? "bg-[#D4AF37] text-[#2C1810]"
-                : "text-[#8a7561]"
-            }`}
-          >
-            ⌛ انتهى{expiredInvitations.length > 0 ? ` (${expiredInvitations.length})` : ""}
+            🧾 نموذج الحضور
           </button>
           <button
             onClick={() => {
@@ -3756,8 +3704,39 @@ export default function AdminPanel({
         </button>
       </div>
 
+      {inGroup && (
+        <div className="max-w-5xl mx-auto px-5 pt-3">
+          <div className="flex flex-wrap items-center gap-1">
+            {([
+              ["invitations", "📋 الكل", ""],
+              ["favorites", "⭐ المفضلة", favoriteInvitations.length > 0 ? ` (${favoriteInvitations.length})` : ""],
+              ["inprogress", "🕐 قيد الإنشاء", inProgressInvitations.length > 0 ? ` (${inProgressInvitations.length})` : ""],
+              ["done", "✅ مكتمل", doneInvitations.length > 0 ? ` (${doneInvitations.length})` : ""],
+              ["expired", "⌛ انتهى", expiredInvitations.length > 0 ? ` (${expiredInvitations.length})` : ""],
+            ] as const).map(([k, label, n]) => (
+              <button
+                key={k}
+                onClick={() => {
+                  closeForm()
+                  setActiveTab(k)
+                }}
+                className={`px-3 py-1.5 rounded-full text-xs font-bold border transition ${
+                  activeTab === k
+                    ? "bg-[#4A2B32] text-white border-[#4A2B32]"
+                    : "bg-white text-[#8a7561] border-[#e4d8bd]"
+                }`}
+              >
+                {label}
+                {n}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="max-w-5xl mx-auto px-5 py-8 space-y-6">
         {activeTab === "accounts" && !editing && !creating && <AccountsPanel />}
+        {activeTab === "forms" && !editing && !creating && <RsvpFormsPanel invitations={invitations} onRefresh={onRefresh} />}
 
         {activeTab === "settings" && (
           <>
@@ -3835,7 +3814,6 @@ export default function AdminPanel({
                     onDesignEdit={setDesignEditingInv}
                   onToggleFavorite={handleToggleFavorite}
  onToggleFlag={handleToggleFlag}
-                    onRefresh={onRefresh}
                   />
                   ))}</div>
                 </div>
@@ -3879,7 +3857,6 @@ export default function AdminPanel({
                     onDesignEdit={setDesignEditingInv}
                     onToggleFavorite={handleToggleFavorite}
  onToggleFlag={handleToggleFlag}
-                    onRefresh={onRefresh}
                   />
                 ))}
               </div>
@@ -3920,7 +3897,6 @@ export default function AdminPanel({
                     onDesignEdit={setDesignEditingInv}
                     onToggleFavorite={handleToggleFavorite}
  onToggleFlag={handleToggleFlag}
-                    onRefresh={onRefresh}
                   />
                 ))}
               </div>
@@ -3982,7 +3958,6 @@ export default function AdminPanel({
                     onDesignEdit={setDesignEditingInv}
                     onToggleFavorite={handleToggleFavorite}
  onToggleFlag={handleToggleFlag}
-                    onRefresh={onRefresh}
                   />
                 ))}
               </div>
@@ -4024,7 +3999,6 @@ export default function AdminPanel({
                     onDesignEdit={setDesignEditingInv}
                     onToggleFavorite={handleToggleFavorite}
  onToggleFlag={handleToggleFlag}
-                    onRefresh={onRefresh}
                   />
                 ))}
               </div>
@@ -4080,7 +4054,6 @@ export default function AdminPanel({
                         onDesignEdit={setDesignEditingInv}
                         onToggleFavorite={handleToggleFavorite}
  onToggleFlag={handleToggleFlag}
-                    onRefresh={onRefresh}
                       />
                     ))}
                   </div>
