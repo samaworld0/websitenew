@@ -3464,9 +3464,14 @@ export default function AdminPanel({
   const inProgressInvitations = groupByMonth(
     invitations.filter((i) => hasFlag(i, "admin-inprogress") && !isExpired(i)),
   ).flatMap((g) => g.items)
-  const doneInvitations = groupByMonth(
-    invitations.filter((i) => hasFlag(i, "admin-done") && !isExpired(i)),
-  ).flatMap((g) => g.items)
+  // المكتمل: مرتّب حسب موعد المناسبة (الأقرب أولاً)، والدعوات بدون موعد بالآخر
+  const eventTime = (i: Invitation) => {
+    const t = i.eventDateTime ? new Date(i.eventDateTime).getTime() : NaN
+    return isNaN(t) ? Infinity : t
+  }
+  const doneInvitations = invitations
+    .filter((i) => hasFlag(i, "admin-done") && !isExpired(i))
+    .sort((a, b) => (eventTime(a) === eventTime(b) ? b.id - a.id : eventTime(a) - eventTime(b)))
 
   const expiredInvitations = groupByMonth(invitations.filter(isExpired)).flatMap((g) => g.items)
 
