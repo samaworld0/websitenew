@@ -3137,10 +3137,17 @@ function InvitationRow({
             ) : null}
           </p>
           <p className="text-xs text-[#B8862F] font-bold">
-            🕒 أُنشئت:{" "}
-            {created !== null
-              ? CREATED_FMT.format(new Date(created))
-              : "تاريخ غير معروف"}
+            {(() => {
+              const t = new Date(inv.eventDateTime || "").getTime()
+              if (isNaN(t)) return "⏳ باقي للمناسبة: لا يوجد موعد"
+              const ms = t - Date.now()
+              if (ms <= 0) return "⏳ انتهت المناسبة"
+              const mins = Math.floor(ms / 60000)
+              const d = Math.floor(mins / 1440)
+              const h = Math.floor((mins % 1440) / 60)
+              const m = mins % 60
+              return `⏳ باقي للمناسبة: ${d > 0 ? `${d} يوم و ` : ""}${h} ساعة${d === 0 ? ` و ${m} دقيقة` : ""}`
+            })()}
           </p>
         </div>
 
