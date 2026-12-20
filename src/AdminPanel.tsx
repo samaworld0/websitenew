@@ -23,7 +23,7 @@ import ImageConverter from "./ImageConverter"
 import CustomElementsCleaner from "./CustomElementsCleaner"
 import InvitationSizes from "./InvitationSizes"
 import { useViewStat, useSizeStat, useAdminNote } from "./views"
-import { isQrEnabled, createDoorLink, getOrCreateDoorLink, revokeDoorLink, createGuestViewLink, revokeGuestViewLink, AttendancePanel } from "./rsvpQr"
+import { isQrEnabled, createDoorLink, revokeDoorLink, createGuestViewLink, revokeGuestViewLink, AttendancePanel } from "./rsvpQr"
 import HomePageDesignPanel from "./HomePageDesignPanel"
 import { DEFAULT_SCHEDULE } from "./InvitationView"
 
@@ -2966,27 +2966,6 @@ function InvitationRow({
     }
   }
 
-  // تسليم الطلب: ينسخ رسالة جاهزة بكل روابط الدعوة (الاستقبال وجدول العميل يطلعون فقط لو الباركود مفعّل)
-  const copyDelivery = async () => {
-    const base = window.location.hostname.endsWith(".vercel.app") ? "https://www.samainvite.com" : window.location.origin
-    const names = [inv.groom, inv.bride].filter(Boolean).join(" & ") || inv.title || `#${inv.id}`
-    const lines = [`العريس والعروس: ${names}`, "", `رابط الدعوة: ${base}/?preview=${inv.id}&v=${Date.now().toString(36)}`]
-    const sheet = resolveSheetLink(inv)
-    if (sheet) lines.push("", `رابط الشيت: ${sheet}`)
-    const problems: string[] = []
-    if (qrOn) {
-      try { lines.push("", `رابط جدول العميل: ${await createGuestViewLink(inv)}`) } catch (e: any) { problems.push("جدول العميل: " + e.message) }
-      try { lines.push("", `رابط الاستقبال: ${await getOrCreateDoorLink(inv)}`) } catch (e: any) { problems.push("الاستقبال: " + e.message) }
-    }
-    const text = lines.join("\n")
-    try {
-      await navigator.clipboard.writeText(text)
-      alert("تم نسخ رسالة تسليم الطلب ✓" + (problems.length ? "\n\n⚠️ تعذّر: " + problems.join(" | ") : "") + "\n\n" + text)
-    } catch {
-      window.prompt("انسخي رسالة التسليم:", text)
-    }
-  }
-
   const linkBtn =
     "px-3 py-1.5 rounded-full text-xs font-bold border border-[#e5d9c3] bg-white hover:bg-[#fbf7ee] transition-colors"
 
@@ -3166,14 +3145,6 @@ function InvitationRow({
             title="ينسخ رابط الدعوة برقم جديد حتى تظهر معاينة واتساب بأحدث صورة"
           >
             نسخ الرابط
-          </button>
-          <button
-            type="button"
-            onClick={copyDelivery}
-            className="px-3 py-1.5 rounded-full text-xs font-bold border border-[#D4AF37]/50 bg-[#fdf6e3] text-[#8a6a1f]"
-            title="ينسخ رسالة فيها الأسماء وروابط الدعوة والشيت وجدول العميل والاستقبال"
-          >
-            📦 تسليم الطلب
           </button>
           <button
             type="button"

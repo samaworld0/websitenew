@@ -596,18 +596,6 @@ export async function createDoorLink(inv: Invitation): Promise<string> {
   return `${siteBase()}/?door=${key}`
 }
 
-// يرجّع رابط الاستقبال الحالي لو موجود وغير منتهي (بدون ما يوقف القديم)، وإلا ينشئ واحد جديد
-export async function getOrCreateDoorLink(inv: Invitation): Promise<string> {
-  const { data } = await supabase
-    .from("door_keys")
-    .select("key,expires_at")
-    .eq("invitation_id", inv.id)
-    .maybeSingle()
-  const row: any = data
-  if (row?.key && (!row.expires_at || new Date(row.expires_at).getTime() > Date.now())) return `${siteBase()}/?door=${row.key}`
-  return createDoorLink(inv)
-}
-
 export async function revokeDoorLink(inv: Invitation) {
   await supabase.from("door_keys").delete().eq("invitation_id", inv.id)
 }
