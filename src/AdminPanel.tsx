@@ -22,7 +22,7 @@ import VideoCompressor from "./VideoCompressor"
 import ImageConverter from "./ImageConverter"
 import CustomElementsCleaner from "./CustomElementsCleaner"
 import InvitationSizes from "./InvitationSizes"
-import { useViewStat, useSizeStat, useAdminNote } from "./views"
+import { useViewStat, useSizeStat, useAdminNote, fetchViews, fetchSizes, type ViewStat, type SizeStat } from "./views"
 import { isQrEnabled, createDoorLink, getOrCreateDoorLink, revokeDoorLink, createGuestViewLink, revokeGuestViewLink, AttendancePanel } from "./rsvpQr"
 import HomePageDesignPanel from "./HomePageDesignPanel"
 import { DEFAULT_SCHEDULE } from "./InvitationView"
@@ -3405,6 +3405,14 @@ export default function AdminPanel({
     "invitations" | "private" | "favorites" | "inprogress" | "done" | "expired" | "accounts" | "settings"
   >("invitations")
   const [editing, setEditing] = useState<Invitation | null>(null)
+  const [doneSort, setDoneSort] = useState<"event" | "size" | "views" | "newest">("event")
+  const [viewMap, setViewMap] = useState<Map<number, ViewStat>>(new Map())
+  const [sizeMap, setSizeMap] = useState<Map<number, SizeStat>>(new Map())
+  useEffect(() => {
+    if (activeTab !== "done") return
+    fetchViews().then(setViewMap).catch(() => {})
+    fetchSizes().then(setSizeMap).catch(() => {})
+  }, [activeTab])
   const [editingIsNew, setEditingIsNew] = useState(false)
   const [creating, setCreating] = useState(false)
   const [deletingId, setDeletingId] = useState<number | null>(null)
@@ -3471,7 +3479,12 @@ export default function AdminPanel({
   }
   const doneInvitations = invitations
     .filter((i) => hasFlag(i, "admin-done") && !isExpired(i))
-    .sort((a, b) => (eventTime(a) === eventTime(b) ? b.id - a.id : eventTime(a) - eventTime(b)))
+    .sort((a, b) => {
+      if (doneSort === "newest") return (createdTime(b) ?? 0) - (createdTime(a) ?? 0) || b.id - a.id
+      if (doneSort === "size") return (sizeMap.get(b.id)?.total || 0) - (sizeMap.get(a.id)?.total || 0) || b.id - a.id
+      if (doneSort === "views") return (viewMap.get(b.id)?.total || 0) - (viewMap.get(a.id)?.total || 0) || b.id - a.id
+      return eventTime(a) === eventTime(b) ? b.id - a.id : eventTime(a) - eventTime(b)
+    })
 
   const expiredInvitations = groupByMonth(invitations.filter(isExpired)).flatMap((g) => g.items)
 
@@ -3919,6 +3932,27 @@ export default function AdminPanel({
                 {deleteError}
               </div>
             )}
+
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs font-bold text-[#8a7561]">العرض حسب:</span>
+              {([
+                ["event", "⏳ موعد الانتهاء"],
+                ["size", "📦 الحجم"],
+                ["views", "👁 الزيارات"],
+                ["newest", "🆕 الأحدث"],
+              ] as const).map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setDoneSort(k)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-colors ${
+                    doneSort === k ? "bg-[#D4AF37] border-[#D4AF37] text-[#2C1810]" : "bg-white border-[#e5d9c3] text-[#8a7561]"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
 
             {doneInvitations.length === 0 ? (
               <p className="text-sm text-[#8a7561] text-center py-10">
