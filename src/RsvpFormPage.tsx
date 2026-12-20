@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import type { Invitation } from "./types"
 import { loadInvitations, saveInvitationMerged, submitRSVP, uploadMedia, supabase, createSheetForInvitation, syncFormResponsesToSheet } from "./backend"
-import { isQrEnabled, registerRsvpQr, RsvpQrCard, siteBase, getOrCreateDoorLink, createDoorLink, createGuestViewLink, revokeDoorLink, revokeGuestViewLink, AttendancePanel } from "./rsvpQr"
+import { isQrEnabled, registerRsvpQr, RsvpQrCard, siteBase, createGuestViewLink, revokeGuestViewLink, AttendancePanel } from "./rsvpQr"
 import { isWishesOn, postWish } from "./WishesSection"
 
 // نموذج تأكيد حضور مستقل لكل دعوة (رابط ?rsvp=ID) — تصميمه يتحكم فيه الأدمن
@@ -1036,34 +1036,20 @@ export function RsvpStandaloneSection() {
                   </button>
                   <button
                     className="px-3 py-1.5 rounded-full text-xs font-bold border border-[#e4d8bd] bg-white"
-                    onClick={() => showLink("رابط الاستقبال (للموظفين فقط)", () => getOrCreateDoorLink(shadows[f.id]))}
-                  >
-                    🔗 رابط الاستقبال
-                  </button>
-                  <button
-                    className="px-3 py-1.5 rounded-full text-xs font-bold border border-[#e4d8bd] bg-white"
                     onClick={() => showLink("رابط جدول العميل (عرض وتعطيل باركود وتعديل المرافقين)", () => createGuestViewLink(shadows[f.id]))}
                   >
                     📋 رابط الجدول للعميل
                   </button>
                   <button
-                    className="px-3 py-1.5 rounded-full text-xs font-bold border border-[#e4d8bd] bg-white"
-                    onClick={() => showLink("رابط استقبال جديد (القديم توقف)", () => createDoorLink(shadows[f.id]))}
-                    title="ينشئ رابط استقبال جديد ويوقف القديم"
-                  >
-                    ♻️ رابط استقبال جديد
-                  </button>
-                  <button
                     className="px-3 py-1.5 rounded-full text-xs font-bold border border-[#e4d8bd] bg-white text-[#6b5a48]"
                     onClick={async () => {
-                      if (window.confirm("إيقاف رابط الاستقبال ورابط العميل؟")) {
-                        await revokeDoorLink(shadows[f.id])
+                      if (window.confirm("إيقاف رابط الجدول للعميل؟ (يتوقف نهائياً، وتقدرين تسوين رابط جديد)")) {
                         await revokeGuestViewLink(shadows[f.id])
                         window.alert("تم الإيقاف")
                       }
                     }}
                   >
-                    ⛔ إيقاف الروابط
+                    ⛔ إيقاف رابط العميل
                   </button>
                 </>
               )}
