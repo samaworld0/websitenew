@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import type { Invitation } from "./types"
 import { loadInvitations, saveInvitationMerged, submitRSVP, uploadMedia, supabase, createSheetForInvitation, syncFormResponsesToSheet } from "./backend"
-import { isQrEnabled, registerRsvpQr, RsvpQrCard, siteBase } from "./rsvpQr"
+import { isQrEnabled, registerRsvpQr, RsvpQrCard, siteBase, getOrCreateDoorLink, createDoorLink, createGuestViewLink, revokeDoorLink, revokeGuestViewLink, AttendancePanel } from "./rsvpQr"
 import { isWishesOn, postWish } from "./WishesSection"
 
 // نموذج تأكيد حضور مستقل لكل دعوة (رابط ?rsvp=ID) — تصميمه يتحكم فيه الأدمن
@@ -132,7 +132,7 @@ export function RsvpFormView({
   cfg: RsvpFormCfg
   preview?: boolean
   // نموذج مستقل (بدون دعوة): يرجّع نص الخطأ أو null لو نجح
-  submitFn?: (v: { name: string; attendance: string; companions: number; note: string }) => Promise<string | null>
+  submitFn?: (v: { name: string; attendance: string; companions: number; note: string }) => Promise<{ err?: string; qrId?: string; name?: string } | null>
 }) {
   useGoogleFont(cfg.font)
   const [name, setName] = useState("")
@@ -164,9 +164,14 @@ export function RsvpFormView({
     try {
       const companions = attendance === "نعم" && !noCompanions ? comp : 0
       if (submitFn) {
-        const er = await submitFn({ name, attendance, companions, note })
-        if (er) setErr(er)
-        else setDone(true)
+        const res = await submitFn({ name, attendance, companions, note })
+        if (res?.err) {
+          setErr(res.err)
+          return
+        }
+        if (res?.name) setName(res.name)
+        if (res?.qrId) setQrId(res.qrId)
+        setDone(true)
         return
       }
       if (qrOn && attendance === "نعم") {
@@ -570,7 +575,7 @@ export function RsvpFormEditor({
               </label>
               <p className="text-[11px] text-[#8a7561] leading-relaxed">
                 {standalone
-                  ? "الردود تنحفظ وتشوفينها من زر «الردود»، وتنرسل للشيت لو أنشأتي له شيت."
+                  ? "الردود تنحفظ وتشوفينها من زر «الردود»، وتنرسل للشيت لو أنشأتي له شيت، والباركود تفعّلينه من قائمة النماذج."
                   : isQrEnabled(inv)
                     ? "الباركود شغّال لهذي الدعوة، يطلع للضيف بعد التأكيد."
                     : "الباركود مو شغّال لهذي الدعوة (تقدرين تشغلينه من تعديل البيانات)."}
@@ -668,17 +673,24 @@ export function RsvpStandalonePage({ formId }: { formId: string }) {
   const [state, setState] = useState<"load" | "none" | "ok">("load")
   const [cfg, setCfg] = useState<RsvpFormCfg>(RSVP_FORM_DEFAULTS)
   const [sheetId, setSheetId] = useState("")
+  const [shadow, setShadow] = useState<Invitation | null>(null)
   useEffect(() => {
     supabase
       .from("rsvp_forms")
-      .select("config,sheet_id")
+      .select("config,sheet_id,shadow_id")
       .eq("id", formId)
       .maybeSingle()
-      .then(({ data, error }) => {
+      .then(async ({ data, error }) => {
         if (error || !data) return setState("none")
         const c = normalizeRsvpCfg(data.config)
         setCfg(c)
         setSheetId((data as any).sheet_id || "")
+        // باركود الحضور: صف دعوة داخلي (ظل) يشغّل نفس نظام الباركود
+        const sid = (data as any).shadow_id
+        if (sid) {
+          const sh = await supabase.from("invitations").select("*").eq("id", sid).maybeSingle()
+          if (sh.data && isQrEnabled(sh.data as Invitation)) setShadow(sh.data as Invitation)
+        }
         document.title = c.title || "تأكيد الحضور"
         setState("ok")
       })
@@ -689,9 +701,19 @@ export function RsvpStandalonePage({ formId }: { formId: string }) {
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       <RsvpFormView
-        inv={FAKE_INV}
+        inv={shadow || FAKE_INV}
         cfg={cfg}
         submitFn={async (v) => {
+          let qrId = ""
+          if (shadow && v.attendance === "نعم") {
+            const r = await registerRsvpQr(shadow, v.name, v.attendance, v.companions, v.note)
+            if (r.full) return { err: "عذراً، اكتمل العدد المحدد ولا يمكن تأكيد الحضور." }
+            if (r.dup) return { err: "سبق وسجّلت حضورك من هذا الجهاز، ولا يمكن إنشاء باركود ثاني." }
+            // سجّل قبل من نفس الجهاز: نرجّع له باركوده بدون تسجيل مكرر
+            if (r.existing && r.id) return { qrId: r.id, name: r.name }
+            if (!r.id) return { err: "تعذّر تسجيل الحضور، حاول مرة ثانية." }
+            qrId = r.id
+          }
           const { error } = await supabase.rpc("submit_form_response", {
             p_form_id: formId,
             p_name: v.name,
@@ -699,16 +721,16 @@ export function RsvpStandalonePage({ formId }: { formId: string }) {
             p_companions: v.companions,
             p_message: v.note,
           })
-          if (error) return "تعذّر إرسال الرد، حاول مرة ثانية."
+          if (error && !qrId) return { err: "تعذّر إرسال الرد، حاول مرة ثانية." }
           if (sheetId) void submitRSVP({ sheetId, name: v.name, attendance: v.attendance, companions: v.companions, message: v.note })
-          return null
+          return { qrId }
         }}
       />
     </div>
   )
 }
 
-type FormRow = { id: string; name: string; config: any; created_at: string; sheet_id?: string | null; sheet_url?: string | null }
+type FormRow = { id: string; name: string; config: any; created_at: string; sheet_id?: string | null; sheet_url?: string | null; shadow_id?: number | null }
 type RespRow = { id: string; name: string; attendance: string; companions: number; message: string; created_at: string }
 
 function ResponsesModal({ form, onClose }: { form: FormRow; onClose: () => void }) {
@@ -796,13 +818,23 @@ export function RsvpStandaloneSection() {
   const [copied, setCopied] = useState("")
   const [err, setErr] = useState("")
   const load = async () => {
-    const f = await supabase.from("rsvp_forms").select("id,name,config,created_at,sheet_id,sheet_url").order("created_at", { ascending: false })
+    const f = await supabase.from("rsvp_forms").select("id,name,config,created_at,sheet_id,sheet_url,shadow_id").order("created_at", { ascending: false })
     if (f.error) {
       setErr("تعذّر تحميل النماذج")
       setForms([])
       return
     }
     setForms((f.data as FormRow[]) || [])
+    const ids = ((f.data as FormRow[]) || []).map((x) => x.shadow_id).filter(Boolean) as number[]
+    const sm: Record<string, Invitation> = {}
+    if (ids.length) {
+      const sh = await supabase.from("invitations").select("*").in("id", ids)
+      for (const row of (sh.data as Invitation[]) || []) {
+        const owner = ((f.data as FormRow[]) || []).find((x) => x.shadow_id === row.id)
+        if (owner) sm[owner.id] = row
+      }
+    }
+    setShadows(sm)
     const r = await supabase.from("rsvp_form_responses").select("form_id")
     const c: Record<string, number> = {}
     for (const x of (r.data as { form_id: string }[]) || []) c[x.form_id] = (c[x.form_id] || 0) + 1
@@ -814,7 +846,7 @@ export function RsvpStandaloneSection() {
   const create = async () => {
     const name = window.prompt("اسم النموذج (لك أنتِ فقط، مثال: عرس فلان):")
     if (name === null) return
-    const { data, error } = await supabase.from("rsvp_forms").insert({ name: name.trim() || "نموذج جديد", config: RSVP_FORM_DEFAULTS }).select("id,name,config,created_at,sheet_id,sheet_url").single()
+    const { data, error } = await supabase.from("rsvp_forms").insert({ name: name.trim() || "نموذج جديد", config: RSVP_FORM_DEFAULTS }).select("id,name,config,created_at,sheet_id,sheet_url,shadow_id").single()
     if (error || !data) {
       setErr("تعذّر إنشاء النموذج")
       return
@@ -824,6 +856,8 @@ export function RsvpStandaloneSection() {
     setEdit(data as FormRow)
   }
   const [busySheet, setBusySheet] = useState("")
+  const [shadows, setShadows] = useState<Record<string, Invitation>>({})
+  const [attFor, setAttFor] = useState<Invitation | null>(null)
   const makeSheet = async (f: FormRow) => {
     setBusySheet(f.id)
     setErr("")
@@ -856,13 +890,61 @@ export function RsvpStandaloneSection() {
   const rename = async (f: FormRow) => {
     const name = window.prompt("الاسم الجديد:", f.name)
     if (name === null) return
-    await supabase.from("rsvp_forms").update({ name: name.trim() || f.name }).eq("id", f.id)
+    const nn = name.trim() || f.name
+    await supabase.from("rsvp_forms").update({ name: nn }).eq("id", f.id)
+    if (f.shadow_id) await supabase.from("invitations").update({ title: nn }).eq("id", f.shadow_id)
     load()
   }
   const del = async (f: FormRow) => {
-    if (!window.confirm(`حذف النموذج «${f.name}» وكل ردوده نهائياً؟ الرابط راح يوقف.`)) return
+    if (!window.confirm(`حذف النموذج «${f.name}» وكل ردوده${f.shadow_id ? " وباركوداته" : ""} نهائياً؟ الرابط راح يوقف.`)) return
     await supabase.from("rsvp_forms").delete().eq("id", f.id)
+    if (f.shadow_id) await supabase.from("invitations").delete().eq("id", f.shadow_id)
     load()
+  }
+  // باركود الحضور لنموذج مستقل: يستخدم نفس نظام الدعوات عن طريق صف دعوة داخلي مخفي (ما يظهر بقوائم الدعوات)
+  const qrOf = (f: FormRow) => !!shadows[f.id]?.textStyles?.["qr-checkin"]?.hidden
+  const toggleQr = async (f: FormRow) => {
+    setErr("")
+    const sh = shadows[f.id]
+    if (!sh) {
+      const nid = await supabase.rpc("next_form_shadow_id")
+      if (nid.error || !nid.data) return setErr("تعذّر تفعيل الباركود")
+      const ins = await supabase.from("invitations").insert({
+        id: nid.data,
+        title: f.name,
+        textStyles: { "rsvp-form-shadow": { hidden: true }, "qr-checkin": { hidden: true } },
+      })
+      if (ins.error) return setErr("تعذّر تفعيل الباركود: " + ins.error.message)
+      const up = await supabase.from("rsvp_forms").update({ shadow_id: nid.data }).eq("id", f.id)
+      if (up.error) return setErr("تعذّر ربط الباركود بالنموذج")
+    } else {
+      const st: any = sh.textStyles || {}
+      const on = !!st["qr-checkin"]?.hidden
+      const up = await supabase.from("invitations").update({ textStyles: { ...st, "qr-checkin": { ...(st["qr-checkin"] || {}), hidden: !on } } }).eq("id", sh.id)
+      if (up.error) return setErr("تعذّر تغيير حالة الباركود")
+    }
+    load()
+  }
+  const setQrMax = async (f: FormRow, raw: string) => {
+    const sh = shadows[f.id]
+    if (!sh) return
+    const st: any = sh.textStyles || {}
+    const v = raw === "" ? undefined : Math.max(1, Math.min(3000, Number(raw)))
+    await supabase.from("invitations").update({ textStyles: { ...st, "qr-checkin": { ...(st["qr-checkin"] || {}), max: v } } }).eq("id", sh.id)
+    load()
+  }
+  const showLink = async (title: string, make: () => Promise<string>) => {
+    try {
+      const link = await make()
+      try {
+        await navigator.clipboard.writeText(link)
+        window.alert(`${title}\nتم النسخ ✓\n\n${link}`)
+      } catch {
+        window.prompt(title, link)
+      }
+    } catch (e: any) {
+      window.alert("تعذّر إنشاء الرابط: " + e.message)
+    }
   }
   const copy = async (f: FormRow) => {
     const l = standaloneFormLink(f.id)
@@ -927,13 +1009,72 @@ export function RsvpStandaloneSection() {
             <button onClick={() => del(f)} className="px-3 py-1.5 rounded-full text-xs font-bold border border-red-200 text-red-600">
               🗑
             </button>
+            <div className="w-full flex flex-wrap items-center gap-2 pt-2 mt-1 border-t border-[#efe6d3]">
+              <button
+                onClick={() => toggleQr(f)}
+                className={`px-3 py-1.5 rounded-full text-xs font-bold border ${qrOf(f) ? "bg-[#4A2B32] text-white border-[#4A2B32]" : "bg-white text-[#6b5a48] border-[#e4d8bd]"}`}
+                title="لما الضيف يأكد حضوره يطلع له باركود يبرزه عند الاستقبال"
+              >
+                {qrOf(f) ? "🔲 الباركود: شغّال" : "🔲 تفعيل الباركود"}
+              </button>
+              {qrOf(f) && shadows[f.id] && (
+                <>
+                  <label className="flex items-center gap-1 text-[11px] text-[#6b5a48]">
+                    أقصى عدد
+                    <input
+                      type="number"
+                      min={1}
+                      max={3000}
+                      placeholder="بدون حد"
+                      defaultValue={(shadows[f.id].textStyles?.["qr-checkin"] as any)?.max ?? ""}
+                      onBlur={(e) => setQrMax(f, e.target.value)}
+                      className="w-20 rounded-lg border border-[#e5d9c3] px-2 py-1 text-xs"
+                    />
+                  </label>
+                  <button className="px-3 py-1.5 rounded-full text-xs font-bold border border-[#e4d8bd] bg-white" onClick={() => setAttFor(shadows[f.id])}>
+                    👥 الحضور
+                  </button>
+                  <button
+                    className="px-3 py-1.5 rounded-full text-xs font-bold border border-[#e4d8bd] bg-white"
+                    onClick={() => showLink("رابط الاستقبال (للموظفين فقط)", () => getOrCreateDoorLink(shadows[f.id]))}
+                  >
+                    🔗 رابط الاستقبال
+                  </button>
+                  <button
+                    className="px-3 py-1.5 rounded-full text-xs font-bold border border-[#e4d8bd] bg-white"
+                    onClick={() => showLink("رابط جدول العميل (عرض وتعطيل باركود وتعديل المرافقين)", () => createGuestViewLink(shadows[f.id]))}
+                  >
+                    📋 رابط الجدول للعميل
+                  </button>
+                  <button
+                    className="px-3 py-1.5 rounded-full text-xs font-bold border border-[#e4d8bd] bg-white"
+                    onClick={() => showLink("رابط استقبال جديد (القديم توقف)", () => createDoorLink(shadows[f.id]))}
+                    title="ينشئ رابط استقبال جديد ويوقف القديم"
+                  >
+                    ♻️ رابط استقبال جديد
+                  </button>
+                  <button
+                    className="px-3 py-1.5 rounded-full text-xs font-bold border border-[#e4d8bd] bg-white text-[#6b5a48]"
+                    onClick={async () => {
+                      if (window.confirm("إيقاف رابط الاستقبال ورابط العميل؟")) {
+                        await revokeDoorLink(shadows[f.id])
+                        await revokeGuestViewLink(shadows[f.id])
+                        window.alert("تم الإيقاف")
+                      }
+                    }}
+                  >
+                    ⛔ إيقاف الروابط
+                  </button>
+                </>
+              )}
+            </div>
           </div>
         ))}
       </div>
       {edit && (
         <RsvpFormEditor
           key={edit.id}
-          inv={{ ...FAKE_INV, textStyles: { "rsvp-form": { text: JSON.stringify(edit.config) } } } as Invitation}
+          inv={{ ...FAKE_INV, textStyles: { "rsvp-form": { text: JSON.stringify(edit.config) }, ...(qrOf(edit) ? { "qr-checkin": { hidden: true } } : {}) } } as Invitation}
           link={standaloneFormLink(edit.id)}
           standalone
           onClose={() => setEdit(null)}
@@ -945,6 +1086,7 @@ export function RsvpStandaloneSection() {
         />
       )}
       {resp && <ResponsesModal form={resp} onClose={() => setResp(null)} />}
+      {attFor && <AttendancePanel inv={attFor} onClose={() => setAttFor(null)} />}
     </>
   )
 }

@@ -160,7 +160,8 @@ export async function loadInvitations(): Promise<Invitation[] | null> {
       // دعوات وهمية بالقاعدة.
       if (!data) throw new Error("no data")
 
-      return data.map(mergeWithLocalFields)
+      // صفوف "ظل" داخلية لنماذج الحضور المستقلة اللي فيها باركود (RsvpFormPage): ما تظهر كدعوات
+      return data.filter((r: any) => !r.textStyles?.["rsvp-form-shadow"]).map(mergeWithLocalFields)
     } catch (err) {
       console.error("Supabase loadInvitations error:", err)
       await new Promise((r) => setTimeout(r, 700 * (attempt + 1)))
