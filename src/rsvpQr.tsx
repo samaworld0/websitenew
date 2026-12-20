@@ -743,6 +743,19 @@ export function GuestListPage({ viewKey }: { viewKey: string }) {
     }
     setData((d) => (d && d.guests ? { ...d, guests: d.guests.map((x) => (x.id === g.id ? { ...x, disabled: off } : x)) } : d))
   }
+  // تعديل عدد المرافقين (0–20) من جدول العميل
+  const setCompanions = async (g: ViewRow, n: number) => {
+    if (!g.id || busyId || n < 0 || n > 20) return
+    const prev = g.companions
+    setBusyId(g.id)
+    setData((d) => (d && d.guests ? { ...d, guests: d.guests.map((x) => (x.id === g.id ? { ...x, companions: n } : x)) } : d))
+    const { data: r, error } = await supabase.rpc("guest_set_companions", { p_key: viewKey, p_id: g.id, p_n: n })
+    setBusyId(null)
+    if (error || !r || (r as any).status !== "ok") {
+      setData((d) => (d && d.guests ? { ...d, guests: d.guests.map((x) => (x.id === g.id ? { ...x, companions: prev } : x)) } : d))
+      alert("تعذّر تعديل عدد المرافقين، حدّثي الصفحة وجرّبي مرة ثانية")
+    }
+  }
   useEffect(() => {
     const load = () =>
       supabase.rpc("guest_list_view", { p_key: viewKey }).then(({ data, error }) => {
@@ -830,6 +843,14 @@ export function GuestListPage({ viewKey }: { viewKey: string }) {
                   {g.name}
                   {g.companions > 0 && <span className="text-sm font-normal text-[#8a7561]"> (+{g.companions})</span>}
                 </div>
+                {yes(g) && g.id && (
+                  <div className="mt-2 inline-flex items-center gap-2 rounded-full bg-[#faf5ee] px-2 py-1 text-xs text-[#4a3a30]">
+                    <span className="font-bold">المرافقين</span>
+                    <button type="button" aria-label="نقص" disabled={busyId === g.id || g.companions <= 0} onClick={() => setCompanions(g, g.companions - 1)} className="w-7 h-7 rounded-full bg-white shadow text-base font-bold disabled:opacity-40">−</button>
+                    <span className="w-5 text-center text-sm font-bold">{g.companions}</span>
+                    <button type="button" aria-label="زيادة" disabled={busyId === g.id || g.companions >= 20} onClick={() => setCompanions(g, g.companions + 1)} className="w-7 h-7 rounded-full bg-white shadow text-base font-bold disabled:opacity-40">+</button>
+                  </div>
+                )}
               </div>
               <div className="shrink-0 flex flex-col items-end gap-1.5">
                 <span
