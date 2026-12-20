@@ -24,6 +24,7 @@ import CustomElementsCleaner from "./CustomElementsCleaner"
 import InvitationSizes from "./InvitationSizes"
 import { useViewStat, useSizeStat, useAdminNote, fetchViews, fetchSizes, type ViewStat, type SizeStat } from "./views"
 import { isQrEnabled, createDoorLink, getOrCreateDoorLink, revokeDoorLink, createGuestViewLink, revokeGuestViewLink, AttendancePanel } from "./rsvpQr"
+import { RsvpFormEditor } from "./RsvpFormPage"
 import HomePageDesignPanel from "./HomePageDesignPanel"
 import { DEFAULT_SCHEDULE } from "./InvitationView"
 
@@ -2908,6 +2909,7 @@ function InvitationRow({
   onDesignEdit,
   onToggleFavorite,
   onToggleFlag,
+  onRefresh,
 }: {
   inv: Invitation
   nextId: number
@@ -2919,9 +2921,11 @@ function InvitationRow({
   onDesignEdit: (inv: Invitation) => void
   onToggleFavorite?: (inv: Invitation) => void
   onToggleFlag?: (inv: Invitation, key: "admin-inprogress" | "admin-done") => void
+  onRefresh?: () => void
 }) {
   const [moreOpen, setMoreOpen] = useState(false)
   const [showAtt, setShowAtt] = useState(false)
+  const [showForm, setShowForm] = useState(false)
   const viewStat = useViewStat(inv.id)
   const adminNote = useAdminNote(inv.id)
   const sizeStat = useSizeStat(inv.id)
@@ -3178,6 +3182,14 @@ function InvitationRow({
           </button>
           <button
             type="button"
+            onClick={() => setShowForm(true)}
+            className="px-3 py-1.5 rounded-full text-xs font-bold border border-[#4A2B32]/30 bg-[#f7eef0] text-[#4A2B32]"
+            title="تصميم نموذج تأكيد حضور مستقل وأخذ رابطه لكانفا"
+          >
+            🧾 نموذج الحضور
+          </button>
+          <button
+            type="button"
             onClick={copyDelivery}
             className="px-3 py-1.5 rounded-full text-xs font-bold border border-[#D4AF37]/50 bg-[#fdf6e3] text-[#8a6a1f]"
             title="ينسخ رسالة فيها الأسماء وروابط الدعوة والشيت وجدول العميل والاستقبال"
@@ -3309,6 +3321,7 @@ function InvitationRow({
         )}
       </div>
       {showAtt && <AttendancePanel inv={inv} onClose={() => setShowAtt(false)} />}
+      {showForm && <RsvpFormEditor inv={inv} onClose={() => setShowForm(false)} onSaved={() => onRefresh?.()} />}
     </div>
   )
 }
@@ -3822,6 +3835,7 @@ export default function AdminPanel({
                     onDesignEdit={setDesignEditingInv}
                   onToggleFavorite={handleToggleFavorite}
  onToggleFlag={handleToggleFlag}
+                    onRefresh={onRefresh}
                   />
                   ))}</div>
                 </div>
@@ -3865,6 +3879,7 @@ export default function AdminPanel({
                     onDesignEdit={setDesignEditingInv}
                     onToggleFavorite={handleToggleFavorite}
  onToggleFlag={handleToggleFlag}
+                    onRefresh={onRefresh}
                   />
                 ))}
               </div>
@@ -3905,6 +3920,7 @@ export default function AdminPanel({
                     onDesignEdit={setDesignEditingInv}
                     onToggleFavorite={handleToggleFavorite}
  onToggleFlag={handleToggleFlag}
+                    onRefresh={onRefresh}
                   />
                 ))}
               </div>
@@ -3966,6 +3982,7 @@ export default function AdminPanel({
                     onDesignEdit={setDesignEditingInv}
                     onToggleFavorite={handleToggleFavorite}
  onToggleFlag={handleToggleFlag}
+                    onRefresh={onRefresh}
                   />
                 ))}
               </div>
@@ -4007,6 +4024,7 @@ export default function AdminPanel({
                     onDesignEdit={setDesignEditingInv}
                     onToggleFavorite={handleToggleFavorite}
  onToggleFlag={handleToggleFlag}
+                    onRefresh={onRefresh}
                   />
                 ))}
               </div>
@@ -4062,6 +4080,7 @@ export default function AdminPanel({
                         onDesignEdit={setDesignEditingInv}
                         onToggleFavorite={handleToggleFavorite}
  onToggleFlag={handleToggleFlag}
+                    onRefresh={onRefresh}
                       />
                     ))}
                   </div>
