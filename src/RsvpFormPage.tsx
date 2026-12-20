@@ -225,7 +225,8 @@ export function RsvpFormView({
     <div
       dir="rtl"
       style={{
-        minHeight: "100%",
+        minHeight: preview ? "100%" : "100vh",
+        boxSizing: "border-box",
         background: cfg.pageBgImage ? `${cfg.pageBg} url(${cfg.pageBgImage}) center/cover no-repeat` : cfg.pageBg,
         color: cfg.textColor,
         fontFamily: ff,
