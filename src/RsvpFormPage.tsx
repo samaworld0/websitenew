@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import type { Invitation } from "./types"
-import { loadInvitations, saveInvitationMerged, submitRSVP, uploadMedia, supabase, createSheetForInvitation, syncFormResponsesToSheet } from "./backend"
+import { loadInvitations, saveInvitationMerged, submitRSVP, uploadMedia, supabase, createSheetForInvitation, syncFormResponsesToSheet, loadSiteSettings } from "./backend"
 import { isQrEnabled, registerRsvpQr, RsvpQrCard, siteBase, createGuestViewLink, revokeGuestViewLink, AttendancePanel } from "./rsvpQr"
 import { isWishesOn, postWish } from "./WishesSection"
 
@@ -844,10 +844,10 @@ export function RsvpStandaloneSection() {
   useEffect(() => {
     load()
   }, [])
-  const create = async () => {
+  const create = async (tpl?: RsvpTemplate) => {
     const name = window.prompt("اسم النموذج (لك أنتِ فقط، مثال: عرس فلان):")
     if (name === null) return
-    const { data, error } = await supabase.from("rsvp_forms").insert({ name: name.trim() || "نموذج جديد", config: RSVP_FORM_DEFAULTS }).select("id,name,config,created_at,sheet_id,sheet_url,shadow_id").single()
+    const { data, error } = await supabase.from("rsvp_forms").insert({ name: name.trim() || "نموذج جديد", config: tpl ? tpl.cfg : RSVP_FORM_DEFAULTS }).select("id,name,config,created_at,sheet_id,sheet_url,shadow_id").single()
     if (error || !data) {
       setErr("تعذّر إنشاء النموذج")
       return
@@ -964,9 +964,16 @@ export function RsvpStandaloneSection() {
           <h2 className="text-base font-bold">🧾 نماذج حضور مستقلة</h2>
           <p className="text-xs text-[#8a7561] mt-1">نموذج جديد ما له علاقة بأي دعوة: تصمّمينه، تاخذين رابطه، وتشوفين ردوده هنا.</p>
         </div>
-        <button onClick={create} className="px-5 py-2.5 rounded-full text-sm font-bold bg-[#D4AF37] text-[#2C1810]">
-          ➕ نموذج جديد
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button onClick={() => create()} className="px-5 py-2.5 rounded-full text-sm font-bold bg-[#D4AF37] text-[#2C1810]">
+            ➕ نموذج جديد
+          </button>
+          {RSVP_TEMPLATES.map((t) => (
+            <button key={t.id} onClick={() => create(t)} className="px-4 py-2.5 rounded-full text-xs font-bold border border-[#e4d8bd] bg-white" title="ينشئ نموذج جديد بألوان هذا القالب">
+              ➕ من قالب «{t.name}»
+            </button>
+          ))}
+        </div>
       </div>
       {err && <p className={`text-xs ${err.startsWith("✅") ? "text-[#1a7f4b]" : "text-red-600"}`}>{err}</p>}
       <div className="space-y-2">
@@ -1075,5 +1082,123 @@ export function RsvpStandaloneSection() {
       {resp && <ResponsesModal form={resp} onClose={() => setResp(null)} />}
       {attFor && <AttendancePanel inv={attFor} onClose={() => setAttFor(null)} />}
     </>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// قوالب جاهزة للبيع (تظهر في الواجهة الرئيسية) + صفحة معاينة عامة ?formdemo=ID
+// الأسعار هنا (بالدولار) — غيّريها من هالمصفوفة.
+// ---------------------------------------------------------------------------
+export interface RsvpTemplate {
+  id: string
+  name: string
+  price: string
+  cfg: RsvpFormCfg
+}
+export const RSVP_TEMPLATES: RsvpTemplate[] = [
+  {
+    id: "pistachio",
+    name: "فستقي",
+    price: "1.99",
+    cfg: { ...RSVP_FORM_DEFAULTS, pageBg: "#EEF3E2", cardBg: "#FBFDF5", textColor: "#3B4A2F", accent: "#93C572", btnText: "#243319", font: "Tajawal", radius: 24 },
+  },
+  {
+    id: "onion",
+    name: "بصلي",
+    price: "2.49",
+    cfg: { ...RSVP_FORM_DEFAULTS, pageBg: "#F5EAF0", cardBg: "#FFFBFD", textColor: "#4A2E3F", accent: "#A5668B", btnText: "#ffffff", font: "Almarai", radius: 28 },
+  },
+  {
+    id: "softyellow",
+    name: "أصفر هادئ",
+    price: "2.99",
+    cfg: { ...RSVP_FORM_DEFAULTS, pageBg: "#FFF8E1", cardBg: "#FFFEF7", textColor: "#4A3F1F", accent: "#F2C94C", btnText: "#3B2F0B", font: "Cairo", radius: 20 },
+  },
+]
+const buyLink = (number: string, t: RsvpTemplate) =>
+  `https://wa.me/${number}?text=${encodeURIComponent(`مرحباً سما، أبغى نموذج تأكيد حضور «${t.name}» ($${t.price})`)}`
+export const demoFormLink = (id: string) => `${siteBase()}/?formdemo=${id}`
+
+// معاينة عامة: نفس النموذج بدون حفظ أي شي (الضغط على إرسال يعرض رسالة الشكر فقط)
+export function RsvpDemoPage({ id }: { id: string }) {
+  const t = RSVP_TEMPLATES.find((x) => x.id === id)
+  const [whatsapp, setWhatsapp] = useState("")
+  useEffect(() => {
+    loadSiteSettings().then((st) => setWhatsapp(st.whatsappNumberSaudi))
+  }, [])
+  useEffect(() => {
+    document.title = t ? `نموذج تأكيد حضور — ${t.name}` : "نموذج تأكيد حضور"
+  }, [t])
+  if (!t)
+    return (
+      <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#fefcf8", color: "#8a7561" }} dir="rtl">
+        تعذّر العثور على النموذج
+      </div>
+    )
+  return (
+    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
+      <div dir="rtl" style={{ background: "#2C1810", color: "#fff", padding: "10px 14px", display: "flex", gap: 10, alignItems: "center", justifyContent: "center", flexWrap: "wrap", fontSize: 14 }}>
+        <span>نموذج تجريبي «{t.name}» — للمعاينة فقط، ما يتم حفظ أي رد.</span>
+        <a href={buyLink(whatsapp, t)} target="_blank" rel="noopener noreferrer" style={{ background: "#25D366", color: "#fff", fontWeight: 700, padding: "6px 14px", borderRadius: 999, textDecoration: "none" }}>
+          احصلي عليه <bdi dir="ltr">${t.price}</bdi>
+        </a>
+      </div>
+      <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
+        <RsvpFormView inv={FAKE_INV} cfg={t.cfg} preview />
+      </div>
+    </div>
+  )
+}
+
+// قسم الواجهة الرئيسية: عرض القوالب + السعر + رابط المعاينة + شراء عبر الواتساب
+export function RsvpFormsShowcase({ whatsapp }: { whatsapp: string }) {
+  const [copied, setCopied] = useState("")
+  const copy = async (t: RsvpTemplate) => {
+    const l = demoFormLink(t.id)
+    try {
+      await navigator.clipboard.writeText(l)
+      setCopied(t.id)
+      setTimeout(() => setCopied(""), 1800)
+    } catch {
+      window.prompt("انسخي الرابط:", l)
+    }
+  }
+  return (
+    <section id="rsvp-forms" dir="rtl" className="max-w-5xl mx-auto px-4 sm:px-6 py-12 sm:py-20">
+      <div className="text-center mb-8 sm:mb-12">
+        <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold mb-3" style={{ fontFamily: "Amiri, serif" }}>
+          نماذج تأكيد الحضور
+        </h2>
+        <p className="text-sm sm:text-base text-[#8a7561]">نموذج جاهز بتصميم أنيق تحطينه في دعوتك وتستقبلين ردود ضيوفك، بسعر يبدأ من <bdi dir="ltr">$1.99</bdi></p>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+        {RSVP_TEMPLATES.map((t) => (
+          <div key={t.id} className="rounded-3xl bg-white border border-[#efe6d3] shadow-sm overflow-hidden flex flex-col">
+            <a href={demoFormLink(t.id)} target="_blank" rel="noopener noreferrer" className="block relative overflow-hidden" style={{ height: 330, background: t.cfg.pageBg }} aria-label={`معاينة نموذج ${t.name}`}>
+              <div style={{ width: 400, transform: "scale(0.62)", transformOrigin: "top center", position: "absolute", top: 0, left: "50%", marginLeft: -200, pointerEvents: "none" }}>
+                <RsvpFormView inv={FAKE_INV} cfg={t.cfg} preview />
+              </div>
+            </a>
+            <div className="p-4 flex flex-col gap-3 flex-1">
+              <div className="flex items-baseline justify-between">
+                <h3 className="font-bold text-lg text-[#2C1810]">{t.name}</h3>
+                <bdi dir="ltr" className="font-bold text-[#8a6a1f]">${t.price}</bdi>
+              </div>
+              <div className="flex flex-wrap gap-2 mt-auto">
+                <a href={buyLink(whatsapp, t)} target="_blank" rel="noopener noreferrer" className="flex-1 text-center whitespace-nowrap px-3 py-2 rounded-full text-sm font-bold bg-[#25D366] text-white">
+                  اطلبيه الآن
+                </a>
+                <a href={demoFormLink(t.id)} target="_blank" rel="noopener noreferrer" className="whitespace-nowrap px-3 py-2 rounded-full text-sm font-bold border border-[#e4d8bd] bg-white">
+                  معاينة
+                </a>
+                <button onClick={() => copy(t)} className="whitespace-nowrap px-3 py-2 rounded-full text-sm font-bold border border-[#e4d8bd] bg-white">
+                  {copied === t.id ? "✅ تم النسخ" : "نسخ الرابط"}
+                </button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
   )
 }

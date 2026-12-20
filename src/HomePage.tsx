@@ -3,6 +3,7 @@ import { Invitation, SiteSettings, CustomFont } from "./types"
 import { WhatsAppIcon } from "./icons"
 import Reveal from "./Reveal"
 import Footer from "./Footer"
+import { RsvpFormsShowcase } from "./RsvpFormPage"
 import {
   EditModeProvider,
   DeselectSurface,
@@ -203,9 +204,6 @@ function TopHero({
             <span aria-hidden>🎨</span>
             {siteSettings.topHeroButtonText}
           </EditableButton>
-          <div className="mt-3">
-            <a href="?try=1" className="text-sm font-bold text-warm-700 underline underline-offset-4">✨ جرّبي تصميم دعوتك بنفسك</a>
-          </div>
         </Reveal>
 
         <Reveal duration={800} delay={400} className="mt-16">
@@ -457,6 +455,8 @@ export default function HomePage({
               </div>
             </section>
           </EditableBackground>
+
+          <RsvpFormsShowcase whatsapp={siteSettings.whatsappNumberSaudi} />
 
           <Footer siteSettings={siteSettings} onShowTemplates={scrollToTemplates} />
         </div>
