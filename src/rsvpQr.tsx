@@ -714,6 +714,8 @@ export async function revokeGuestViewLink(inv: Invitation) {
 }
 
 type ViewRow = {
+  id?: string
+  disabled?: boolean
   name: string
   companions: number
   attendance: string
@@ -726,6 +728,21 @@ export function GuestListPage({ viewKey }: { viewKey: string }) {
   const [data, setData] = useState<{ status: string; invitation?: any; guests?: ViewRow[] } | null>(null)
   const [q, setQ] = useState("")
   const [usedOnly, setUsedOnly] = useState(false)
+  const [busyId, setBusyId] = useState<string | null>(null)
+  // العميل يعطّل/يفعّل باركود ضيف فقط (ما يقدر يحذفه)
+  const toggleBarcode = async (g: ViewRow) => {
+    if (!g.id || busyId) return
+    const off = !g.disabled
+    if (off && !window.confirm(`تعطيل باركود «${g.name}»؟ ما راح يقدر يدخل بيه، وتقدرين ترجعين تفعّلينه.`)) return
+    setBusyId(g.id)
+    const { data: r, error } = await supabase.rpc("guest_set_disabled", { p_key: viewKey, p_id: g.id, p_disabled: off })
+    setBusyId(null)
+    if (error || !r || (r as any).status === "invalid_key" || (r as any).status === "not_found") {
+      alert("تعذّر التنفيذ، حدّثي الصفحة وجرّبي مرة ثانية")
+      return
+    }
+    setData((d) => (d && d.guests ? { ...d, guests: d.guests.map((x) => (x.id === g.id ? { ...x, disabled: off } : x)) } : d))
+  }
   useEffect(() => {
     const load = () =>
       supabase.rpc("guest_list_view", { p_key: viewKey }).then(({ data, error }) => {
@@ -827,6 +844,9 @@ export function GuestListPage({ viewKey }: { viewKey: string }) {
                     📲 تم استخدام الباركود
                   </span>
                 )}
+                {g.disabled && (
+                  <span className="rounded-full px-3 py-1 text-xs font-bold bg-[#fde2df] text-[#b42318]">⛔ الباركود معطّل</span>
+                )}
               </div>
             </div>
             <div className="text-xs text-[#9a8a78] mt-1.5 flex items-center gap-2">
@@ -834,11 +854,23 @@ export function GuestListPage({ viewKey }: { viewKey: string }) {
               {g.checked_in_at && <span className="text-[#1d4ed8] font-bold">دخل {when(g.checked_in_at)}</span>}
             </div>
             {g.message && <p className="text-[15px] text-[#4a3a30] mt-2 leading-7">{g.message}</p>}
+            {yes(g) && g.id && (
+              <button
+                type="button"
+                disabled={busyId === g.id}
+                onClick={() => toggleBarcode(g)}
+                className={`mt-3 rounded-full px-4 py-1.5 text-xs font-bold border disabled:opacity-50 ${
+                  g.disabled ? "border-[#136b45] text-[#136b45]" : "border-[#b42318] text-[#b42318]"
+                }`}
+              >
+                {busyId === g.id ? "…" : g.disabled ? "تفعيل الباركود" : "تعطيل الباركود"}
+              </button>
+            )}
           </div>
         ))}
         {shown.length === 0 && <div className="py-10 text-center text-[#8a7561]">لا توجد نتائج</div>}
       </div>
-      <p className="text-[11px] text-[#b0a089] text-center mt-4">عرض فقط</p>
+      <p className="text-[11px] text-[#b0a089] text-center mt-4">تقدرين تعطّلين أو تفعّلين باركود أي ضيف، وما يقدر أحد يحذفه من هنا</p>
     </>,
   )
 }
