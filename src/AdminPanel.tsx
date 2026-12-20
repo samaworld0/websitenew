@@ -935,6 +935,20 @@ function InvitationForm({
       }
     })
 
+  // صورة معاينة رابط الاستقبال (?door=): تتخزن بـ textStyles["door-share-image"].imageUrl
+  // وتقرأها api/og.ts عن طريق دالة door_share_image (مفتاح الاستقبال هو الشرط).
+  const setDoorShareImage = (url: string) =>
+    setInv((prev) => {
+      const prevStyles = prev.textStyles || {}
+      return {
+        ...prev,
+        textStyles: {
+          ...prevStyles,
+          "door-share-image": { ...(prevStyles["door-share-image"] || {}), imageUrl: url || undefined },
+        },
+      }
+    })
+
   // خيار "حذف شاشة البداية": يتخزن كعنصر مخفي باسم start-screen-removed
   // داخل textStyles (بدون عمود جديد بالقاعدة).
   const setStartScreenRemoved = (removed: boolean) =>
@@ -1544,6 +1558,16 @@ function InvitationForm({
           value={inv.textStyles?.["share-image"]?.imageUrl || ""}
           folder="share-image"
           onChange={(url) => setShareImage(url)}
+        />
+
+        <MediaUploadField
+          label="صورة رابط الاستقبال (1200×630)"
+          hint="الصورة اللي تظهر لما ترسلين رابط الاستقبال (فريق الاستقبال/الباب) بواتساب. ارفعيها بمقاس 1200×630. لو تركتيها فاضية يظهر الرابط بدون صورة. لو الرابط انرسل قبل وما تغيّرت الصورة، أضيفي &v=2 بآخره."
+          accept="image/*"
+          kind="image"
+          value={inv.textStyles?.["door-share-image"]?.imageUrl || ""}
+          folder="share-image"
+          onChange={(url) => setDoorShareImage(url)}
         />
       </fieldset>
 

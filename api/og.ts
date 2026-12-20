@@ -70,7 +70,8 @@ export default async function handler(req: any, res: any) {
   const query = new URL(rawUrl, `https://${host}`).searchParams
   const previewId = query.get("preview")
   // الرابط الأصلي اللي أرسله المستخدم (بدون مسار الدالة الداخلي)
-  const pageUrl = `https://${host}/${previewId ? `?preview=${encodeURIComponent(previewId)}` : ""}`
+  const doorQ = query.get("door")
+  const pageUrl = `https://${host}/${previewId ? `?preview=${encodeURIComponent(previewId)}` : doorQ ? `?door=${encodeURIComponent(doorQ)}` : ""}`
 
   let title = SITE_NAME
   let description = "أنشئ دعوتك الإلكترونية الفاخرة بدقائق"
@@ -83,6 +84,22 @@ export default async function handler(req: any, res: any) {
     title = isDoor ? "بوابة الاستقبال" : "بطاقة دخول"
     description = isDoor ? "رابط خاص بفريق الاستقبال" : "باركود الدخول للمناسبة"
     image = ""
+    // صورة رابط الاستقبال (اختيارية): ندخل بمفتاح الاستقبال والدالة ترجّع رابط الصورة فقط
+    if (isDoor) {
+      try {
+        const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/door_share_image`, {
+          method: "POST",
+          headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ p_key: query.get("door") }),
+        })
+        if (r.ok) {
+          const img = await r.json()
+          if (typeof img === "string" && /^https?:\/\//.test(img)) image = img
+        }
+      } catch {
+        /* نبقى بدون صورة */
+      }
+    }
   } else if (previewId && /^\d+$/.test(previewId)) {
     try {
       const r = await fetch(
