@@ -67,7 +67,6 @@ export interface TextStyle {
   sectionScale?: number
   text?: string // نص مخصص يحل محل النص الأصلي
   imageUrl?: string // للصور المضافة يدويًا فقط
-  posterUrl?: string // صورة تظهر مكان فيديو الخلفية لما الجهاز يمنع التشغيل (وضع توفير الطاقة بالآيفون)
   videoUrl?: string // فيديو خلفية قسم (بدل صورة) — لعناصر EditableBackground فقط
   // لو العنصر ده "نسخة مكرّرة" من عنصر ثاني (زر "تكرار العنصر")، هذا
   // الحقل يحمل معرّف العنصر الأصلي اللي انسخت منه. العنصر الأصلي (id)
@@ -454,33 +453,6 @@ function FrameBridge() {
   }, [ctx.styles, ctx.selectedId, ctx.activeTab, ctx.zoom, ctx.canUndo, ctx.canRedo])
 
   return null
-}
-
-// يلتقط أول لقطة من فيديو (ملف أو رابط) كصورة JPEG — تُستعمل كـ poster حتى ما يطلع القسم فاضي
-// بوضع توفير الطاقة بالآيفون (يمنع تشغيل الفيديو التلقائي).
-export async function captureVideoPoster(src: string): Promise<File> {
-  const v = document.createElement("video")
-  v.crossOrigin = "anonymous"
-  v.muted = true
-  v.playsInline = true
-  v.preload = "auto"
-  v.src = src
-  await new Promise<void>((res, rej) => {
-    v.onloadeddata = () => res()
-    v.onerror = () => rej(new Error("video"))
-    setTimeout(() => rej(new Error("timeout")), 20000)
-  })
-  await new Promise<void>((res) => {
-    v.onseeked = () => res()
-    v.currentTime = Math.min(0.1, (v.duration || 1) / 2)
-  })
-  const k = Math.min(1, 1080 / Math.max(v.videoWidth, v.videoHeight))
-  const c = document.createElement("canvas")
-  c.width = Math.round(v.videoWidth * k)
-  c.height = Math.round(v.videoHeight * k)
-  c.getContext("2d")!.drawImage(v, 0, 0, c.width, c.height)
-  const blob: Blob = await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("blob"))), "image/jpeg", 0.8))
-  return new File([blob], "poster.jpg", { type: "image/jpeg" })
 }
 
 export function useEditMode() {
@@ -1280,9 +1252,6 @@ export function EditableBackground({
         ...(st.imageUrl && !st.videoUrl
           ? { backgroundImage: `url(${st.imageUrl})`, backgroundSize: "cover", backgroundPosition: "center" }
           : null),
-        ...(st.videoUrl && st.posterUrl
-          ? { backgroundImage: `url(${st.posterUrl})`, backgroundSize: "cover", backgroundPosition: "center" }
-          : null),
         // تخصيص/إخفاء الخط الفاصل العلوي (لو القسم أصلاً فيه border-t
         // بالـ className). الإخفاء له أولوية على تخصيص اللون.
         ...(st.hideBorder
@@ -1328,7 +1297,6 @@ export function EditableBackground({
           key={st.videoUrl}
           ref={sectionVideoRef}
           src={st.videoUrl}
-          poster={st.posterUrl || undefined}
           preload="auto"
           autoPlay={editable || videoGateOpen}
           loop={st.videoLoop !== false}
@@ -1695,15 +1663,7 @@ export function EditPanel() {
                       if (!file) return
                       const url = await onUploadImage(file)
                       if (file.type.startsWith("video/")) {
-                        updateStyle(selectedId, { videoUrl: url, imageUrl: undefined, posterUrl: undefined })
-                        try {
-                          const blobUrl = URL.createObjectURL(file)
-                          const pf = await captureVideoPoster(blobUrl)
-                          URL.revokeObjectURL(blobUrl)
-                          updateStyle(selectedId, { posterUrl: await onUploadImage(pf) })
-                        } catch {
-                          /* بدون poster — يقدر المصمم يولّده بالزر */
-                        }
+                        updateStyle(selectedId, { videoUrl: url, imageUrl: undefined })
                       } else {
                         updateStyle(selectedId, { imageUrl: url, videoUrl: undefined })
                       }
@@ -1722,31 +1682,10 @@ export function EditPanel() {
                       Loop — يعيد الفيديو باستمرار
                     </label>
                   )}
-                  {st.videoUrl && (
-                    <div style={{ marginTop: 6 }}>
-                      <button
-                        style={btn}
-                        onClick={async () => {
-                          try {
-                            const pf = await captureVideoPoster(st.videoUrl!)
-                            updateStyle(selectedId, { posterUrl: await onUploadImage!(pf) })
-                            alert("تم إنشاء صورة المعاينة ✓")
-                          } catch {
-                            alert("تعذّر التقاط صورة من الفيديو. ارفعي الفيديو من جديد (تنلتقط الصورة تلقائياً).")
-                          }
-                        }}
-                      >
-                        🖼 {st.posterUrl ? "تحديث" : "إنشاء"} صورة بدل الفيديو (وضع توفير الطاقة)
-                      </button>
-                      <div style={{ fontSize: 10, color: "#8C7A6B", marginTop: 4 }}>
-                        بوضع توفير الطاقة بالآيفون ما يشتغل الفيديو تلقائياً، فتظهر هالصورة مكانه حتى ما يصير القسم فاضي.
-                      </div>
-                    </div>
-                  )}
                   {(st.imageUrl || st.videoUrl) && (
                     <button
                       style={{ ...btn, marginTop: 6 }}
-                      onClick={() => updateStyle(selectedId, { imageUrl: undefined, videoUrl: undefined, posterUrl: undefined })}
+                      onClick={() => updateStyle(selectedId, { imageUrl: undefined, videoUrl: undefined })}
                     >
                       إزالة {st.videoUrl ? "الفيديو" : "الصورة"}
                     </button>
