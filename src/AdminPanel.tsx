@@ -2003,7 +2003,7 @@ function InvitationForm({
           <div className="font-bold text-sm">⬇️ سهم «مرر للأسفل» (القسم الأول)</div>
           <MediaUploadField
             label="سهم مخصص بصورة (اختياري)"
-            hint="صورة PNG شفافة الخلفية، مربعة 128×128 بكسل (الحد الأدنى 96×96). تظهر بالدعوة بعرض 44 بكسل تقريباً وتنزل وتصعد بحركة مستمرة. فاضي = السهم الافتراضي (شيفرون رفيع بلون الذهبي، يتلوّن ويتكبّر من التصميم المباشر)."
+            hint="صورة PNG شفافة الخلفية، مربعة 128×128 بكسل (الحد الأدنى 96×96). تنزل وتصعد بحركة مستمرة، وحجمها وحركتها تعدّلينها من التصميم المباشر. فاضي = السهم الافتراضي (شيفرون رفيع بلون الذهبي، يتلوّن ويتكبّر من التصميم المباشر)."
             accept="image/png,image/*"
             kind="image"
             value={inv.textStyles?.["scroll-arrow-img"]?.imageUrl || ""}
@@ -2015,22 +2015,7 @@ function InvitationForm({
               })
             }
           />
-          <label className="flex items-center gap-2 text-sm">
-            حجم الصورة بالدعوة (بكسل):
-            <input
-              type="number"
-              min={16}
-              max={160}
-              className="w-24 rounded-lg border border-[#e5d9c3] px-2 py-1 bg-white"
-              value={inv.textStyles?.["scroll-arrow-img"]?.size ?? 44}
-              onChange={(e) =>
-                setInv((prev) => {
-                  const ps: any = prev.textStyles || {}
-                  return { ...prev, textStyles: { ...ps, "scroll-arrow-img": { ...(ps["scroll-arrow-img"] || {}), size: Number(e.target.value) || 44 } } }
-                })
-              }
-            />
-          </label>
+          <span className="text-xs text-[#8a7561]">حجم السهم ومدى نزوله وسرعته وموضعه كلها من «التصميم المباشر»: اضغطي على السهم داخل الدعوة.</span>
         </div>
 
         <label
