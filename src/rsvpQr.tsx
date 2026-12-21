@@ -733,7 +733,7 @@ export function GuestListPage({ viewKey }: { viewKey: string }) {
   const toggleBarcode = async (g: ViewRow) => {
     if (!g.id || busyId) return
     const off = !g.disabled
-    if (off && !window.confirm(`تعطيل باركود «${g.name}»؟ ما راح يقدر يدخل بيه، وتقدرين ترجعين تفعّلينه.`)) return
+    if (off && !window.confirm(`تعطيل باركود «${g.name}»؟ ما راح يقدر يدخل فيه، وتقدرين ترجعين تفعّلينه.`)) return
     setBusyId(g.id)
     const { data: r, error } = await supabase.rpc("guest_set_disabled", { p_key: viewKey, p_id: g.id, p_disabled: off })
     setBusyId(null)
