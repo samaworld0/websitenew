@@ -1,5 +1,5 @@
 import { PETAL_STAGES, petalsConfig } from "./PetalsOverlay"
-import { isVideoFile, videoToMp3 } from "./videoToAudio"
+import { isVideoFile, decodeVideoAudio, encodeMp3, fmtTime } from "./videoToAudio"
 import { OPEN_STYLE_OPTIONS, nativeOpenStyle, effectiveOpenStyle } from "./openStyle"
 import { useEffect, useRef, useState } from "react"
 import { Invitation, SiteSettings, CustomFont } from "./types"
@@ -178,6 +178,79 @@ function getDisplayFilename(url: string): string {
   }
 }
 
+// شاشة طول الصوت المستخرج من الفيديو + القص قبل التحويل إلى MP3
+function TrimDialog({ buf, onDone }: { buf: AudioBuffer; onDone: (r: { start: number; end: number } | null) => void }) {
+  const dur = buf.duration
+  const [start, setStart] = useState(0)
+  const [end, setEnd] = useState(dur)
+  const [playing, setPlaying] = useState(false)
+  const ctxRef = useRef<AudioContext | null>(null)
+  const srcRef = useRef<AudioBufferSourceNode | null>(null)
+  const len = Math.max(0, end - start)
+  const mb = (len * 16000) / (1024 * 1024) // 128kbps ≈ 16KB/s
+  const stop = () => {
+    try { srcRef.current?.stop() } catch { /* */ }
+    srcRef.current = null
+    setPlaying(false)
+  }
+  useEffect(() => () => { stop(); ctxRef.current?.close().catch(() => {}) }, [])
+  const play = () => {
+    if (playing) return stop()
+    const Ctx: typeof AudioContext = (window as any).AudioContext || (window as any).webkitAudioContext
+    const ctx = ctxRef.current || (ctxRef.current = new Ctx())
+    ctx.resume().catch(() => {})
+    const src = ctx.createBufferSource()
+    src.buffer = buf
+    src.connect(ctx.destination)
+    src.onended = () => setPlaying(false)
+    src.start(0, start, len)
+    srcRef.current = src
+    setPlaying(true)
+  }
+  const step = dur > 600 ? 1 : 0.1
+  return (
+    <div className="fixed inset-0 z-[9999] bg-black/50 flex items-center justify-center p-4" dir="rtl">
+      <div className="bg-white rounded-2xl p-5 w-full max-w-md flex flex-col gap-3 shadow-xl">
+        <div className="font-bold text-[#2C1810] text-base">✂️ طول الصوت وقصّه</div>
+        <div className="text-[#6b5a45]">
+          طول الصوت الأصلي: <b dir="ltr">{fmtTime(dur)}</b>
+          {dur > 180 && <div className="text-[#b45309] mt-1">⚠️ طويل (أكثر من 3 دقايق). يفضّل تقصينه حتى تفتح الدعوة بسرعة.</div>}
+        </div>
+        <label className="flex flex-col gap-1">
+          <span>البداية: <b dir="ltr">{fmtTime(start)}</b></span>
+          <input type="range" min={0} max={dur} step={step} value={start}
+            onChange={(e) => { stop(); const v = +e.target.value; setStart(v); if (v >= end - 1) setEnd(Math.min(dur, v + 1)) }} />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span>النهاية: <b dir="ltr">{fmtTime(end)}</b></span>
+          <input type="range" min={0} max={dur} step={step} value={end}
+            onChange={(e) => { stop(); const v = +e.target.value; setEnd(v); if (v <= start + 1) setStart(Math.max(0, v - 1)) }} />
+        </label>
+        <div className="text-[#2C1810]">
+          الطول بعد القص: <b dir="ltr">{fmtTime(len)}</b> — الحجم تقريباً <b dir="ltr">{mb.toFixed(1)} MB</b>
+        </div>
+        <div className="flex gap-2 flex-wrap">
+          <button type="button" onClick={play} className="px-3 py-2 rounded-lg border border-[#e5d9c3] bg-[#fdf8ee] font-bold">
+            {playing ? "⏹ إيقاف" : "▶️ استمعي للمقطع"}
+          </button>
+          <button type="button" onClick={() => { stop(); setStart(0); setEnd(dur) }} className="px-3 py-2 rounded-lg border border-[#e5d9c3]">
+            الكل
+          </button>
+        </div>
+        <div className="flex gap-2 mt-1">
+          <button type="button" disabled={len < 1} onClick={() => { stop(); onDone({ start, end }) }}
+            className="flex-1 px-3 py-2.5 rounded-lg bg-[#B8862F] text-white font-bold disabled:opacity-50">
+            تحويل ورفع
+          </button>
+          <button type="button" onClick={() => { stop(); onDone(null) }} className="px-4 py-2.5 rounded-lg border border-[#e5d9c3]">
+            إلغاء
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function MediaUploadField({
   label,
   hint,
@@ -206,6 +279,7 @@ function MediaUploadField({
   const [mode, setMode] = useState<"upload" | "link">("upload")
   const [linkDraft, setLinkDraft] = useState("")
   const [replacing, setReplacing] = useState(false)
+  const [trim, setTrim] = useState<{ buf: AudioBuffer; resolve: (r: { start: number; end: number } | null) => void } | null>(null)
   const inputId = `upload-${folder}-${label}`.replace(/\s+/g, "-")
 
   const handleFile = async (file: File | undefined) => {
@@ -216,7 +290,18 @@ function MediaUploadField({
     if (videoToAudio && isVideoFile(file)) {
       // فيديو بخانة الموسيقى: نحوله لصوت MP3 بالمتصفح ونرفع الصوت بس، الفيديو ما ينرفع
       try {
-        file = await videoToMp3(file, setStatus)
+        const buf = await decodeVideoAudio(file, setStatus)
+        // نوقف ونعرض شاشة الطول والقص قبل التحويل
+        const range = await new Promise<{ start: number; end: number } | null>((resolve) =>
+          setTrim({ buf, resolve }),
+        )
+        setTrim(null)
+        if (!range) {
+          setUploading(false)
+          setStatus("")
+          return
+        }
+        file = await encodeMp3(buf, file.name, range.start, range.end, setStatus)
       } catch (e: any) {
         setUploading(false)
         setError(e?.message || "تعذّر تحويل الفيديو إلى صوت")
@@ -248,6 +333,7 @@ function MediaUploadField({
   return (
     <div className="flex flex-col gap-1.5 text-sm">
       <span className="font-bold text-[#2C1810]">{label}</span>
+      {trim && <TrimDialog buf={trim.buf} onDone={trim.resolve} />}
 
       {value ? (
         <div className="flex items-center gap-2.5 bg-[#fdf8ee] border border-[#e5d9c3] rounded-lg px-2.5 py-2">
