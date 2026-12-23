@@ -66,6 +66,9 @@ export interface TextStyle {
   sectionPadding?: number
   // تكبير/تصغير القسم كامل بمحتواه (%). غير محدد = 100.
   sectionScale?: number
+  // القسم ياخذ حجم/نسبة صورة الخلفية نفسها (بدون قص). fitMaxWidth = أقصى عرض بالبكسل للشاشات الكبيرة.
+  fitImage?: boolean
+  fitMaxWidth?: number
   text?: string // نص مخصص يحل محل النص الأصلي
   imageUrl?: string // للصور المضافة يدويًا فقط
   videoUrl?: string // فيديو خلفية قسم (بدل صورة) — لعناصر EditableBackground فقط
@@ -1237,6 +1240,18 @@ export function EditableBackground({
     if (videoGateOpen || editable) sectionVideoRef.current?.play().catch(() => {})
   }, [videoGateOpen, editable, st.videoUrl])
 
+  // نسبة الصورة الطبيعية (لخيار "حجم القسم = حجم الصورة")
+  const [imgRatio, setImgRatio] = useState<string>("")
+  useEffect(() => {
+    if (!st.fitImage || !st.imageUrl) { setImgRatio(""); return }
+    let dead = false
+    const im = new Image()
+    im.onload = () => { if (!dead && im.naturalWidth && im.naturalHeight) setImgRatio(`${im.naturalWidth} / ${im.naturalHeight}`) }
+    im.src = st.imageUrl
+    return () => { dead = true }
+  }, [st.fitImage, st.imageUrl])
+  const fitOn = !!(st.fitImage && st.imageUrl && !st.videoUrl && imgRatio)
+
   // وضع العرض العادي (زوار الدعوة الحقيقيين): لو القسم اتطفى بالكامل من
   // التصميم المباشر، ما نرندر منه ولا حرف — القسم كله (بكل ما فيه من
   // نصوص/صور/بطاقات) يختفي من الصفحة تمامًا، مو بس تصير خلفيته شفافة.
@@ -1251,7 +1266,11 @@ export function EditableBackground({
         ...style,
         ...(st.bgColor ? { backgroundColor: st.bgColor, backgroundImage: "none" } : null),
         ...(st.imageUrl && !st.videoUrl
-          ? { backgroundImage: `url(${st.imageUrl})`, backgroundSize: "cover", backgroundPosition: "center" }
+          ? { backgroundImage: `url(${st.imageUrl})`, backgroundSize: fitOn ? "100% 100%" : "cover", backgroundPosition: "center", backgroundRepeat: "no-repeat" }
+          : null),
+        // حجم القسم = نسبة الصورة (القسم يكبر لو المحتوى أطول من الصورة)
+        ...(fitOn
+          ? { aspectRatio: imgRatio, width: "100%", maxWidth: st.fitMaxWidth ?? 560, marginInline: "auto", minHeight: undefined }
           : null),
         // تخصيص/إخفاء الخط الفاصل العلوي (لو القسم أصلاً فيه border-t
         // بالـ className). الإخفاء له أولوية على تخصيص اللون.
@@ -1261,7 +1280,7 @@ export function EditableBackground({
             ? { borderTopColor: st.borderColor }
             : null),
         // أحجام القسم من التصميم المباشر
-        ...(st.sectionHeight
+        ...(st.sectionHeight && !fitOn
           ? { minHeight: `${st.sectionHeight}vh`, justifyContent: "center" }
           : null),
         ...(st.sectionPadding !== undefined
@@ -1704,6 +1723,34 @@ export function EditPanel() {
                       />
                       Loop — يعيد الفيديو باستمرار
                     </label>
+                  )}
+                  {st.imageUrl && !st.videoUrl && (
+                    <div style={{ marginTop: 8 }}>
+                      <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, cursor: "pointer" }}>
+                        <input
+                          type="checkbox"
+                          checked={!!st.fitImage}
+                          onChange={(e) => updateStyle(selectedId, { fitImage: e.target.checked ? true : undefined })}
+                        />
+                        📐 حجم القسم = حجم الصورة (بدون قص)
+                      </label>
+                      {st.fitImage && (
+                        <>
+                          <label style={{ ...label, marginBottom: 2, marginTop: 6 }}>
+                            أقصى عرض على الشاشات الكبيرة ({st.fitMaxWidth ?? 560}px)
+                          </label>
+                          <input
+                            type="range"
+                            min={320}
+                            max={1200}
+                            step={20}
+                            value={st.fitMaxWidth ?? 560}
+                            onChange={(e) => updateStyle(selectedId, { fitMaxWidth: Number(e.target.value) })}
+                            style={{ width: "100%" }}
+                          />
+                        </>
+                      )}
+                    </div>
                   )}
                   {(st.imageUrl || st.videoUrl) && (
                     <button
