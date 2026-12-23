@@ -2956,7 +2956,7 @@ function InvitationRow({
   const copyDelivery = async () => {
     const base = window.location.hostname.endsWith(".vercel.app") ? "https://www.samainvite.com" : window.location.origin
     const names = [inv.groom, inv.bride].filter(Boolean).join(" & ") || inv.title || `#${inv.id}`
-    const lines = [`العريس والعروس: ${names}`, "", `رابط الدعوة: ${base}/?preview=${inv.id}&v=${Date.now().toString(36)}`]
+    const lines = [`دعوة: ${names}`, "", `رابط الدعوة: ${base}/?preview=${inv.id}&v=${Date.now().toString(36)}`]
     const sheet = resolveSheetLink(inv)
     if (sheet) lines.push("", `رابط الشيت: ${sheet}`)
     const problems: string[] = []
