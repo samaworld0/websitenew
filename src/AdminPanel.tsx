@@ -2958,7 +2958,9 @@ function InvitationRow({
     const names = [inv.groom, inv.bride].filter(Boolean).join(" & ") || inv.title || `#${inv.id}`
     const lines = [`دعوة: ${names}`, "", `رابط الدعوة: ${base}/?preview=${inv.id}&v=${Date.now().toString(36)}`]
     const sheet = resolveSheetLink(inv)
-    if (sheet) lines.push("", `رابط الشيت: ${sheet}`)
+    // رابط عرض فقط للزبون (بدل /edit): نفس الشيت بس بصفحة قراءة
+    const sheetView = sheet ? sheet.replace(/\/edit(\?.*|#.*)?$/, "/htmlview") : sheet
+    if (sheetView) lines.push("", `رابط الشيت: ${sheetView}`)
     const problems: string[] = []
     if (qrOn) {
       try { lines.push("", `رابط جدول العميل: ${await createGuestViewLink(inv)}`) } catch (e: any) { problems.push("جدول العميل: " + e.message) }
