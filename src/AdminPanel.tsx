@@ -322,6 +322,33 @@ function MediaUploadField({
     onChange(result.url)
   }
 
+  // قص صوت مرفوع سابقاً (الموسيقى الحالية): ننزّله، نعرض الطول والقص، ونرفع النسخة المقصوصة
+  const trimExisting = async () => {
+    if (!value || uploading) return
+    setUploading(true)
+    setError("")
+    try {
+      setStatus("جاري تحميل الصوت...")
+      const r = await fetch(value)
+      if (!r.ok) throw new Error("ما قدرت أحمّل الصوت الحالي")
+      const blob = await r.blob()
+      const name = decodeURIComponent(getDisplayFilename(value) || "music.mp3")
+      const buf = await decodeVideoAudio(new File([blob], name, { type: blob.type }), setStatus)
+      const range = await new Promise<{ start: number; end: number } | null>((resolve) => setTrim({ buf, resolve }))
+      setTrim(null)
+      if (!range) { setUploading(false); setStatus(""); return }
+      const f = await encodeMp3(buf, name, range.start, range.end, setStatus)
+      const result = await uploadMedia(f, folder, setStatus)
+      setUploading(false)
+      if (!result.success || !result.url) { setError(result.error || "تعذّر رفع الملف، حاول مرة ثانية"); return }
+      onChange(result.url)
+    } catch (e: any) {
+      setTrim(null)
+      setUploading(false)
+      setError(e?.message || "تعذّر قص الصوت")
+    }
+  }
+
   const handleUseLink = () => {
     const url = linkDraft.trim()
     if (!url) return
@@ -372,6 +399,17 @@ function MediaUploadField({
           >
             🔄
           </label>
+          {kind === "audio" && videoToAudio && (
+            <button
+              type="button"
+              title="طول الصوت وقصّه"
+              onClick={trimExisting}
+              disabled={uploading}
+              className="shrink-0 px-2 h-7 flex items-center justify-center rounded-md text-xs font-bold text-[#8a7561] hover:bg-[#e5d9c3] hover:text-[#2C1810] disabled:opacity-50 transition"
+            >
+              ✂️ قص
+            </button>
+          )}
           <button
             type="button"
             title="إزالة"
