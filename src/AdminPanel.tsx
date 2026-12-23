@@ -184,28 +184,45 @@ function TrimDialog({ buf, onDone }: { buf: AudioBuffer; onDone: (r: { start: nu
   const [start, setStart] = useState(0)
   const [end, setEnd] = useState(dur)
   const [playing, setPlaying] = useState(false)
-  const ctxRef = useRef<AudioContext | null>(null)
-  const srcRef = useRef<AudioBufferSourceNode | null>(null)
+  const audioRef = useRef<HTMLAudioElement | null>(null)
+  const urlRef = useRef<string>("")
   const len = Math.max(0, end - start)
   const mb = (len * 16000) / (1024 * 1024) // 128kbps ≈ 16KB/s
   const stop = () => {
-    try { srcRef.current?.stop() } catch { /* */ }
-    srcRef.current = null
+    audioRef.current?.pause()
+    audioRef.current = null
+    if (urlRef.current) URL.revokeObjectURL(urlRef.current)
+    urlRef.current = ""
     setPlaying(false)
   }
-  useEffect(() => () => { stop(); ctxRef.current?.close().catch(() => {}) }, [])
+  useEffect(() => () => { stop() }, [])
+  // نشغّل عبر عنصر <audio> (مو WebAudio) حتى يشتغل الصوت بالجوال حتى لو وضع الصامت مفعّل
   const play = () => {
     if (playing) return stop()
-    const Ctx: typeof AudioContext = (window as any).AudioContext || (window as any).webkitAudioContext
-    const ctx = ctxRef.current || (ctxRef.current = new Ctx())
-    ctx.resume().catch(() => {})
-    const src = ctx.createBufferSource()
-    src.buffer = buf
-    src.connect(ctx.destination)
-    src.onended = () => setPlaying(false)
-    src.start(0, start, len)
-    srcRef.current = src
+    const rate = buf.sampleRate
+    const a = Math.floor(start * rate)
+    const b = Math.min(buf.length, Math.ceil(end * rate))
+    const n = Math.max(0, b - a)
+    const ch = Math.min(2, buf.numberOfChannels)
+    const data = new DataView(new ArrayBuffer(44 + n * ch * 2))
+    const w = (o: number, t: string) => { for (let k = 0; k < t.length; k++) data.setUint8(o + k, t.charCodeAt(k)) }
+    w(0, "RIFF"); data.setUint32(4, 36 + n * ch * 2, true); w(8, "WAVE"); w(12, "fmt ")
+    data.setUint32(16, 16, true); data.setUint16(20, 1, true); data.setUint16(22, ch, true)
+    data.setUint32(24, rate, true); data.setUint32(28, rate * ch * 2, true); data.setUint16(32, ch * 2, true)
+    data.setUint16(34, 16, true); w(36, "data"); data.setUint32(40, n * ch * 2, true)
+    const chans = Array.from({ length: ch }, (_, c) => buf.getChannelData(c))
+    let o = 44
+    for (let k = 0; k < n; k++) for (let c = 0; c < ch; c++) {
+      const v = Math.max(-1, Math.min(1, chans[c][a + k]))
+      data.setInt16(o, v < 0 ? v * 0x8000 : v * 0x7fff, true); o += 2
+    }
+    const url = URL.createObjectURL(new Blob([data], { type: "audio/wav" }))
+    urlRef.current = url
+    const el = new Audio(url)
+    el.onended = () => setPlaying(false)
+    audioRef.current = el
     setPlaying(true)
+    el.play().catch(() => setPlaying(false))
   }
   const step = dur > 600 ? 1 : 0.1
   return (
