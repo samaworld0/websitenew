@@ -22,6 +22,7 @@
  */
 
 import { qrCardConfig, QR_FIELDS } from "./rsvpQr"
+import { ARROW_SHAPES, ArrowShapeSvg } from "./arrowShapes"
 import {
   createContext,
   Fragment,
@@ -1553,9 +1554,31 @@ export function EditPanel() {
                 <div style={row}>
                   <label style={{ ...label, fontSize: 13, opacity: 1 }}>⬇️ سهم «مرر للأسفل»</label>
                   {slider("مدى النزول (بكسل)", "travel", 0, 80, 16)}
-                  {slider("سرعة الحركة (ثواني للدورة، أقل = أسرع)", "speed", 0.6, 4, 1.8, 0.1)}
+                  {slider("مدة النزول (ثواني — الرقم الأصغر = أسرع)", "speedDown", 0.2, 3, (f.speed ? f.speed / 2 : 0.9), 0.1)}
+                  {slider("مدة الصعود (ثواني — الرقم الأصغر = أسرع)", "speedUp", 0.2, 3, (f.speed ? f.speed / 2 : 0.9), 0.1)}
                   {slider("الموضع أفقياً (يمين+ / يسار−)", "x", -150, 150, 0)}
                   {slider("الموضع عمودياً (أسفل+ / أعلى−)", "y", -100, 100, 0)}
+                  {!hasImg && (
+                    <div style={{ marginTop: 8 }}>
+                      <label style={label}>شكل السهم</label>
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6 }}>
+                        {ARROW_SHAPES.map((sh) => {
+                          const on = (f.shape || "chevron") === sh.id
+                          return (
+                            <button
+                              key={sh.id}
+                              title={sh.label}
+                              onClick={() => upd({ shape: sh.id })}
+                              style={{ ...btn, display: "flex", flexDirection: "column", alignItems: "center", gap: 4, padding: "8px 4px", color: f.color || "#D4AF37", borderColor: on ? "#D4AF37" : "#3A2A1E", background: on ? "rgba(212,175,55,0.15)" : "transparent" }}
+                            >
+                              <ArrowShapeSvg shape={sh.id} width={sh.id === "mouse" ? 16 : 24} />
+                              <span style={{ fontSize: 10, color: "#CBB9A6" }}>{sh.label}</span>
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  )}
                   {hasImg ? (
                     <div style={{ marginTop: 8 }}>
                       <label style={label}>حجم الصورة: {im.size ?? 44}px</label>
@@ -1577,10 +1600,10 @@ export function EditPanel() {
                     </>
                   )}
                   <div style={{ display: "flex", gap: 6, marginTop: 10, flexWrap: "wrap" }}>
-                    <button style={btn} onClick={() => upd({ travel: undefined, speed: undefined, x: undefined, y: undefined })}>رجوع للافتراضي</button>
+                    <button style={btn} onClick={() => upd({ travel: undefined, speed: undefined, speedDown: undefined, speedUp: undefined, shape: undefined, x: undefined, y: undefined })}>رجوع للافتراضي</button>
                     <button style={btn} onClick={() => upd({ hidden: !f.hidden })}>{f.hidden ? "👁 إظهار السهم" : "🚫 إخفاء السهم"}</button>
                   </div>
-                  {!hasImg && <div style={{ fontSize: 10, color: "#8C7A6B", marginTop: 6 }}>لصورة مخصصة: ارفعيها من تعديل البيانات (سهم مرر للأسفل).</div>}
+                  {!hasImg && <div style={{ fontSize: 10, color: "#8C7A6B", marginTop: 6 }}>لصورة مخصصة بدل هذي الأشكال: ارفعيها من تعديل البيانات (سهم مرر للأسفل).</div>}
                 </div>
               )
             })()

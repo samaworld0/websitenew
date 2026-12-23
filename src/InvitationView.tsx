@@ -514,14 +514,9 @@ function ScheduleTrack({
   const lastDotRef = useRef<HTMLSpanElement>(null)
   const [line, setLine] = useState({ top: 0, bottom: 0 })
   const [flowerTop, setFlowerTop] = useState(0)
-  // نقطة ◆ الفاصلة بين كل بند تحتاج خلفية بنفس لون خلفية القسم (مو لون
-  // ثابت) حتى "تقطع" الخط الذهبي اللي ماشي وراها بدون ما تبين كصندوق
-  // غريب أو "مرقّع" لو المستخدم غيّر لون خلفية القسم (bg-venue-section)
-  // من لوحة التصميم المباشر. نقرأها من نفس التخزين اللي تقرأ منه
-  // EditableBackground حتى تبقى متزامنة تلقائياً بدون أي إعداد إضافي.
+  // نقطة ◆ بين البنود بدون خلفية (كانت بخلفية بلون القسم وتبان مربعات سودا فوق صورة الخلفية).
   const { styles } = useEditMode()
   const idPre = useContext(IdPrefixContext)
-  const sectionBg = styles[idPre + "bg-venue-section"]?.bgColor || "#4E1019"
   // لون الوردة المتحركة — نقرأه هنا (مو بس جوّا EditableText) حتى نقدر
   // نستخدمه بتوهج الظل (drop-shadow) لحظة تحريكها بنفس اللون المختار.
   const flowerColor = styles[idPre + "schedule-flower-icon"]?.color || "#D4AF37"
@@ -627,7 +622,6 @@ function ScheduleTrack({
                   : undefined
             }
             className="relative z-10 px-1 text-[var(--gold)] text-xs"
-            style={{ backgroundColor: sectionBg }}
           >
             <EditableText id="schedule-bullet-icon">◆</EditableText>
           </span>

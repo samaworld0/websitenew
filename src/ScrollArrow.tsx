@@ -1,8 +1,10 @@
 import type { Invitation } from "./types"
 import { useEditMode } from "./LiveEditor"
+import { ArrowShapeSvg } from "./arrowShapes"
 
 // سهم «مرر للأسفل» بالقسم الأول: شيفرون رفيع (يتلوّن ويتكبّر من التصميم المباشر)، أو صورة PNG مخصصة
 // ترفعينها من تعديل البيانات (textStyles["scroll-arrow-img"] = { imageUrl, size }). ينزل ويصعد بحركة مستمرة.
+
 export function ScrollArrow({ inv }: { inv: Pick<Invitation, "textStyles"> }) {
   const { editable, styles, selectedId, setSelectedId } = useEditMode()
   const st: any = styles["scroll-arrow"] || {}
@@ -13,7 +15,13 @@ export function ScrollArrow({ inv }: { inv: Pick<Invitation, "textStyles"> }) {
   const chev = Number(st.size) > 0 ? Number(st.size) : 30
   const selected = editable && selectedId === "scroll-arrow"
   const travel = Number.isFinite(Number(st.travel)) && st.travel !== undefined && st.travel !== "" ? Number(st.travel) : 16 // مدى النزول بالبكسل
-  const speed = Number(st.speed) > 0 ? Number(st.speed) : 1.8 // مدة الحركة الكاملة بالثواني
+  // مدة النزول والصعود بالثواني (كل واحدة لحالها). للتوافق مع القديم: لو ما انحفظت، نقسم speed القديم (الدورة الكاملة) نصين.
+  const legacy = Number(st.speed) > 0 ? Number(st.speed) : 1.8
+  const down = Number(st.speedDown) > 0 ? Number(st.speedDown) : legacy / 2
+  const up = Number(st.speedUp) > 0 ? Number(st.speedUp) : legacy / 2
+  const total = down + up
+  const pct = Math.round((down / total) * 1000) / 10
+  const animName = `scrollArrowBob_${String(pct).replace(".", "_")}`
   return (
     <span
       data-editable-id={editable ? "scroll-arrow" : undefined}
@@ -25,20 +33,18 @@ export function ScrollArrow({ inv }: { inv: Pick<Invitation, "textStyles"> }) {
         left: Number(st.x) || 0,
         top: Number(st.y) || 0,
         ["--bob" as any]: `${travel}px`,
-        animation: `scrollArrowBob ${speed}s ease-in-out infinite`,
+        animation: `${animName} ${total}s ease-in-out infinite`,
         cursor: editable ? "pointer" : undefined,
         outline: selected ? "1.5px dashed #B8862F" : "none",
         outlineOffset: 4,
         ...(editable && st.hidden ? { opacity: 0.3 } : null),
       }}
     >
-      <style>{`@keyframes scrollArrowBob{0%,100%{transform:translateY(0)}50%{transform:translateY(var(--bob,16px))}}`}</style>
+      <style>{`@keyframes ${animName}{0%,100%{transform:translateY(0)}${pct}%{transform:translateY(var(--bob,16px))}}`}</style>
       {url ? (
         <img src={url} alt="" draggable={false} style={{ width: size, height: "auto", display: "block", pointerEvents: "none" }} />
       ) : (
-        <svg width={chev} height={chev * 0.6} viewBox="0 0 30 18" fill="none" aria-hidden>
-          <path d="M3 3 L15 15 L27 3" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <ArrowShapeSvg shape={st.shape} width={chev} />
       )}
     </span>
   )
