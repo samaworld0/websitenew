@@ -1137,7 +1137,7 @@ function WisalTemplateView({
                   className="flex justify-center items-center gap-2 sm:gap-4"
                   dir="ltr"
                 >
-                  <div className="flex flex-col items-center bg-white border border-[var(--gold)]/30 rounded-2xl px-1 sm:px-5 py-3 sm:py-4 shadow-sm min-w-0 flex-1 sm:flex-none sm:min-w-[85px] md:min-w-[110px]">
+                  <EditableBackground id="bg-countdown-box" className="flex flex-col items-center bg-white border border-[var(--gold)]/30 rounded-2xl px-1 sm:px-5 py-3 sm:py-4 shadow-sm min-w-0 flex-1 sm:flex-none sm:min-w-[85px] md:min-w-[110px]">
                     <EditableText
                       id="countdown-number-seconds"
                       className="text-2xl sm:text-3xl md:text-4xl font-bold text-[#4A3B2C] custom-font-amiri"
@@ -1147,8 +1147,8 @@ function WisalTemplateView({
                     <span className="text-sm text-[#8C7A6B] mt-1">
                       <EditableText id="countdown-label-seconds">ثانية</EditableText>
                     </span>
-                  </div>
-                  <div className="flex flex-col items-center bg-white border border-[var(--gold)]/30 rounded-2xl px-1 sm:px-5 py-3 sm:py-4 shadow-sm min-w-0 flex-1 sm:flex-none sm:min-w-[85px] md:min-w-[110px]">
+                  </EditableBackground>
+                  <EditableBackground id="bg-countdown-box" className="flex flex-col items-center bg-white border border-[var(--gold)]/30 rounded-2xl px-1 sm:px-5 py-3 sm:py-4 shadow-sm min-w-0 flex-1 sm:flex-none sm:min-w-[85px] md:min-w-[110px]">
                     <EditableText
                       id="countdown-number-minutes"
                       className="text-2xl sm:text-3xl md:text-4xl font-bold text-[#4A3B2C] custom-font-amiri"
@@ -1158,8 +1158,8 @@ function WisalTemplateView({
                     <span className="text-sm text-[#8C7A6B] mt-1">
                       <EditableText id="countdown-label-minutes">دقيقة</EditableText>
                     </span>
-                  </div>
-                  <div className="flex flex-col items-center bg-white border border-[var(--gold)]/30 rounded-2xl px-1 sm:px-5 py-3 sm:py-4 shadow-sm min-w-0 flex-1 sm:flex-none sm:min-w-[85px] md:min-w-[110px]">
+                  </EditableBackground>
+                  <EditableBackground id="bg-countdown-box" className="flex flex-col items-center bg-white border border-[var(--gold)]/30 rounded-2xl px-1 sm:px-5 py-3 sm:py-4 shadow-sm min-w-0 flex-1 sm:flex-none sm:min-w-[85px] md:min-w-[110px]">
                     <EditableText
                       id="countdown-number-hours"
                       className="text-2xl sm:text-3xl md:text-4xl font-bold text-[#4A3B2C] custom-font-amiri"
@@ -1169,8 +1169,8 @@ function WisalTemplateView({
                     <span className="text-sm text-[#8C7A6B] mt-1">
                       <EditableText id="countdown-label-hours">ساعة</EditableText>
                     </span>
-                  </div>
-                  <div className="flex flex-col items-center bg-white border border-[var(--gold)]/30 rounded-2xl px-1 sm:px-5 py-3 sm:py-4 shadow-sm min-w-0 flex-1 sm:flex-none sm:min-w-[85px] md:min-w-[110px]">
+                  </EditableBackground>
+                  <EditableBackground id="bg-countdown-box" className="flex flex-col items-center bg-white border border-[var(--gold)]/30 rounded-2xl px-1 sm:px-5 py-3 sm:py-4 shadow-sm min-w-0 flex-1 sm:flex-none sm:min-w-[85px] md:min-w-[110px]">
                     <EditableText
                       id="countdown-number-days"
                       className="text-2xl sm:text-3xl md:text-4xl font-bold text-[#4A3B2C] custom-font-amiri"
@@ -1180,7 +1180,7 @@ function WisalTemplateView({
                     <span className="text-sm text-[#8C7A6B] mt-1">
                       <EditableText id="countdown-label-days">يوم</EditableText>
                     </span>
-                  </div>
+                  </EditableBackground>
                 </div>
               </Reveal>
             </EditableBackground>
@@ -1535,6 +1535,7 @@ function WisalTemplateView({
           { id: "bg-hero-section", label: "القسم الأول (الغلاف) — الحجم والخلفية" },
           { id: "bg-verse-section", label: "خلفية قسم الآية وبطاقة الدعوة" },
           { id: "bg-countdown-section", label: "خلفية قسم العداد التنازلي (باقي على فرحنا)" },
+          { id: "bg-countdown-box", label: "🟦 مربعات العداد (أيام/ساعات/دقائق/ثواني) — لون الخلفية" },
           ...(isAddCalendarOn(inv) ? [{ id: "bg-savedate-section", label: "خلفية قسم احفظ الموعد" }, { id: "bg-savedate-card", label: "بطاقة احفظ الموعد" }, { id: "bg-savedate-head", label: "ترويسة البطاقة (الشهر)" }, { id: "bg-savedate-ring", label: "🔗 الأذنين فوق البطاقة (اللون)" }, { id: "bg-savedate-flowers", label: "🌸 ورود قسم احفظ الموعد (ألوان وحجم)" }] : []),
           { id: "bg-venue-section", label: "خلفية قسم برنامج الحفل" },
           { id: "bg-location-section", label: "خلفية قسم مكان الحفل" },
@@ -2228,7 +2229,7 @@ function WisalTemplateTwoView({
                   className="flex justify-center items-center gap-2 sm:gap-4"
                   dir="ltr"
                 >
-                  <div className="flex flex-col items-center bg-white border border-[var(--gold)]/30 rounded-2xl px-1 sm:px-5 py-3 sm:py-4 shadow-sm min-w-0 flex-1 sm:flex-none sm:min-w-[85px] md:min-w-[110px]">
+                  <EditableBackground id="bg-countdown-box" className="flex flex-col items-center bg-white border border-[var(--gold)]/30 rounded-2xl px-1 sm:px-5 py-3 sm:py-4 shadow-sm min-w-0 flex-1 sm:flex-none sm:min-w-[85px] md:min-w-[110px]">
                     <EditableText
                       id="countdown-number-seconds"
                       className="text-2xl sm:text-3xl md:text-4xl font-bold text-[#4A3B2C] custom-font-amiri"
@@ -2238,8 +2239,8 @@ function WisalTemplateTwoView({
                     <span className="text-sm text-[#8C7A6B] mt-1">
                       <EditableText id="countdown-label-seconds">ثانية</EditableText>
                     </span>
-                  </div>
-                  <div className="flex flex-col items-center bg-white border border-[var(--gold)]/30 rounded-2xl px-1 sm:px-5 py-3 sm:py-4 shadow-sm min-w-0 flex-1 sm:flex-none sm:min-w-[85px] md:min-w-[110px]">
+                  </EditableBackground>
+                  <EditableBackground id="bg-countdown-box" className="flex flex-col items-center bg-white border border-[var(--gold)]/30 rounded-2xl px-1 sm:px-5 py-3 sm:py-4 shadow-sm min-w-0 flex-1 sm:flex-none sm:min-w-[85px] md:min-w-[110px]">
                     <EditableText
                       id="countdown-number-minutes"
                       className="text-2xl sm:text-3xl md:text-4xl font-bold text-[#4A3B2C] custom-font-amiri"
@@ -2249,8 +2250,8 @@ function WisalTemplateTwoView({
                     <span className="text-sm text-[#8C7A6B] mt-1">
                       <EditableText id="countdown-label-minutes">دقيقة</EditableText>
                     </span>
-                  </div>
-                  <div className="flex flex-col items-center bg-white border border-[var(--gold)]/30 rounded-2xl px-1 sm:px-5 py-3 sm:py-4 shadow-sm min-w-0 flex-1 sm:flex-none sm:min-w-[85px] md:min-w-[110px]">
+                  </EditableBackground>
+                  <EditableBackground id="bg-countdown-box" className="flex flex-col items-center bg-white border border-[var(--gold)]/30 rounded-2xl px-1 sm:px-5 py-3 sm:py-4 shadow-sm min-w-0 flex-1 sm:flex-none sm:min-w-[85px] md:min-w-[110px]">
                     <EditableText
                       id="countdown-number-hours"
                       className="text-2xl sm:text-3xl md:text-4xl font-bold text-[#4A3B2C] custom-font-amiri"
@@ -2260,8 +2261,8 @@ function WisalTemplateTwoView({
                     <span className="text-sm text-[#8C7A6B] mt-1">
                       <EditableText id="countdown-label-hours">ساعة</EditableText>
                     </span>
-                  </div>
-                  <div className="flex flex-col items-center bg-white border border-[var(--gold)]/30 rounded-2xl px-1 sm:px-5 py-3 sm:py-4 shadow-sm min-w-0 flex-1 sm:flex-none sm:min-w-[85px] md:min-w-[110px]">
+                  </EditableBackground>
+                  <EditableBackground id="bg-countdown-box" className="flex flex-col items-center bg-white border border-[var(--gold)]/30 rounded-2xl px-1 sm:px-5 py-3 sm:py-4 shadow-sm min-w-0 flex-1 sm:flex-none sm:min-w-[85px] md:min-w-[110px]">
                     <EditableText
                       id="countdown-number-days"
                       className="text-2xl sm:text-3xl md:text-4xl font-bold text-[#4A3B2C] custom-font-amiri"
@@ -2271,7 +2272,7 @@ function WisalTemplateTwoView({
                     <span className="text-sm text-[#8C7A6B] mt-1">
                       <EditableText id="countdown-label-days">يوم</EditableText>
                     </span>
-                  </div>
+                  </EditableBackground>
                 </div>
               </Reveal>
             </EditableBackground>
@@ -2663,6 +2664,7 @@ function WisalTemplateTwoView({
           { id: "bg-hero-section", label: "القسم الأول (الغلاف) — الحجم والخلفية" },
           { id: "bg-verse-section", label: "خلفية قسم الآية وبطاقة الدعوة" },
           { id: "bg-countdown-section", label: "خلفية قسم العداد التنازلي (باقي على فرحنا)" },
+          { id: "bg-countdown-box", label: "🟦 مربعات العداد (أيام/ساعات/دقائق/ثواني) — لون الخلفية" },
           ...(isAddCalendarOn(inv) ? [{ id: "bg-savedate-section", label: "خلفية قسم احفظ الموعد" }, { id: "bg-savedate-card", label: "بطاقة احفظ الموعد" }, { id: "bg-savedate-head", label: "ترويسة البطاقة (الشهر)" }, { id: "bg-savedate-ring", label: "🔗 الأذنين فوق البطاقة (اللون)" }, { id: "bg-savedate-flowers", label: "🌸 ورود قسم احفظ الموعد (ألوان وحجم)" }] : []),
           { id: "bg-venue-section", label: "خلفية قسم برنامج الحفل" },
           { id: "bg-location-section", label: "خلفية قسم مكان الحفل" },
@@ -3359,7 +3361,7 @@ function WisalTemplateThreeView({
                   className="flex justify-center items-center gap-2 sm:gap-4"
                   dir="ltr"
                 >
-                  <div className="flex flex-col items-center bg-white border border-[var(--gold)]/30 rounded-2xl px-1 sm:px-5 py-3 sm:py-4 shadow-sm min-w-0 flex-1 sm:flex-none sm:min-w-[85px] md:min-w-[110px]">
+                  <EditableBackground id="bg-countdown-box" className="flex flex-col items-center bg-white border border-[var(--gold)]/30 rounded-2xl px-1 sm:px-5 py-3 sm:py-4 shadow-sm min-w-0 flex-1 sm:flex-none sm:min-w-[85px] md:min-w-[110px]">
                     <EditableText
                       id="countdown-number-seconds"
                       className="text-2xl sm:text-3xl md:text-4xl font-bold text-[#4A3B2C] custom-font-amiri"
@@ -3369,8 +3371,8 @@ function WisalTemplateThreeView({
                     <span className="text-sm text-[#8C7A6B] mt-1">
                       <EditableText id="countdown-label-seconds">ثانية</EditableText>
                     </span>
-                  </div>
-                  <div className="flex flex-col items-center bg-white border border-[var(--gold)]/30 rounded-2xl px-1 sm:px-5 py-3 sm:py-4 shadow-sm min-w-0 flex-1 sm:flex-none sm:min-w-[85px] md:min-w-[110px]">
+                  </EditableBackground>
+                  <EditableBackground id="bg-countdown-box" className="flex flex-col items-center bg-white border border-[var(--gold)]/30 rounded-2xl px-1 sm:px-5 py-3 sm:py-4 shadow-sm min-w-0 flex-1 sm:flex-none sm:min-w-[85px] md:min-w-[110px]">
                     <EditableText
                       id="countdown-number-minutes"
                       className="text-2xl sm:text-3xl md:text-4xl font-bold text-[#4A3B2C] custom-font-amiri"
@@ -3380,8 +3382,8 @@ function WisalTemplateThreeView({
                     <span className="text-sm text-[#8C7A6B] mt-1">
                       <EditableText id="countdown-label-minutes">دقيقة</EditableText>
                     </span>
-                  </div>
-                  <div className="flex flex-col items-center bg-white border border-[var(--gold)]/30 rounded-2xl px-1 sm:px-5 py-3 sm:py-4 shadow-sm min-w-0 flex-1 sm:flex-none sm:min-w-[85px] md:min-w-[110px]">
+                  </EditableBackground>
+                  <EditableBackground id="bg-countdown-box" className="flex flex-col items-center bg-white border border-[var(--gold)]/30 rounded-2xl px-1 sm:px-5 py-3 sm:py-4 shadow-sm min-w-0 flex-1 sm:flex-none sm:min-w-[85px] md:min-w-[110px]">
                     <EditableText
                       id="countdown-number-hours"
                       className="text-2xl sm:text-3xl md:text-4xl font-bold text-[#4A3B2C] custom-font-amiri"
@@ -3391,8 +3393,8 @@ function WisalTemplateThreeView({
                     <span className="text-sm text-[#8C7A6B] mt-1">
                       <EditableText id="countdown-label-hours">ساعة</EditableText>
                     </span>
-                  </div>
-                  <div className="flex flex-col items-center bg-white border border-[var(--gold)]/30 rounded-2xl px-1 sm:px-5 py-3 sm:py-4 shadow-sm min-w-0 flex-1 sm:flex-none sm:min-w-[85px] md:min-w-[110px]">
+                  </EditableBackground>
+                  <EditableBackground id="bg-countdown-box" className="flex flex-col items-center bg-white border border-[var(--gold)]/30 rounded-2xl px-1 sm:px-5 py-3 sm:py-4 shadow-sm min-w-0 flex-1 sm:flex-none sm:min-w-[85px] md:min-w-[110px]">
                     <EditableText
                       id="countdown-number-days"
                       className="text-2xl sm:text-3xl md:text-4xl font-bold text-[#4A3B2C] custom-font-amiri"
@@ -3402,7 +3404,7 @@ function WisalTemplateThreeView({
                     <span className="text-sm text-[#8C7A6B] mt-1">
                       <EditableText id="countdown-label-days">يوم</EditableText>
                     </span>
-                  </div>
+                  </EditableBackground>
                 </div>
               </Reveal>
             </EditableBackground>
@@ -3794,6 +3796,7 @@ function WisalTemplateThreeView({
           { id: "bg-hero-section", label: "القسم الأول (الغلاف) — الحجم والخلفية" },
           { id: "bg-verse-section", label: "خلفية قسم الآية وبطاقة الدعوة" },
           { id: "bg-countdown-section", label: "خلفية قسم العداد التنازلي (باقي على فرحنا)" },
+          { id: "bg-countdown-box", label: "🟦 مربعات العداد (أيام/ساعات/دقائق/ثواني) — لون الخلفية" },
           ...(isAddCalendarOn(inv) ? [{ id: "bg-savedate-section", label: "خلفية قسم احفظ الموعد" }, { id: "bg-savedate-card", label: "بطاقة احفظ الموعد" }, { id: "bg-savedate-head", label: "ترويسة البطاقة (الشهر)" }, { id: "bg-savedate-ring", label: "🔗 الأذنين فوق البطاقة (اللون)" }, { id: "bg-savedate-flowers", label: "🌸 ورود قسم احفظ الموعد (ألوان وحجم)" }] : []),
           { id: "bg-venue-section", label: "خلفية قسم برنامج الحفل" },
           { id: "bg-location-section", label: "خلفية قسم مكان الحفل" },
