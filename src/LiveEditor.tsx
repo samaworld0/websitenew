@@ -58,6 +58,7 @@ export interface TextStyle {
   // إطفاء محتويات القسم فقط (EditableBackground): كل ما داخل القسم من نصوص
   // وصور وبطاقات يختفي، وتبقى خلفية القسم (لون/صورة/فيديو) وحجمه فاضيين.
   hideContents?: boolean
+  clearContents?: boolean // مع hideContents: للزوار ما نرندر المحتوى أبداً فيصغر القسم
   // --- أحجام الأقسام (EditableBackground) ---
   // أدنى ارتفاع للقسم كنسبة % من ارتفاع الشاشة (vh). غير محدد = تلقائي.
   sectionHeight?: number
@@ -1381,7 +1382,7 @@ export function EditableBackground({
           🚫 هذا القسم مخفي عن الزوار
         </div>
       )}
-      {st.hideContents ? (
+      {st.hideContents && st.clearContents && !editable ? null : st.hideContents ? (
         // نبقي المحتوى بمكانه (حتى يبقى ارتفاع القسم نفسه) لكن غير مرئي
         // للزوار؛ بوضع التصميم نعرضه باهتاً حتى تقدرين ترجعينه.
         <div
@@ -1954,13 +1955,23 @@ export function EditPanel() {
                 borderColor: st.hideContents ? "#B8862F" : "#3A2A1E",
                 background: st.hideContents ? "rgba(184,134,47,.18)" : "transparent",
               }}
-              onClick={() => updateStyle(selectedId, { hideContents: !st.hideContents })}
+              onClick={() => updateStyle(selectedId, { hideContents: !st.hideContents, clearContents: st.hideContents ? undefined : st.clearContents })}
             >
-              {st.hideContents ? "🧹 إرجاع محتويات القسم" : "🧹 إطفاء محتويات القسم"}
+              {st.hideContents ? "🧹 إرجاع محتويات القسم" : "🧹 مسح كل عناصر القسم"}
             </button>
             <p style={{ fontSize: 10, opacity: 0.6, margin: "4px 0 0" }}>
-              يشيل كل شي بالقسم ويترك الخلفية فاضية.
+              يمسح كل النصوص والصور والبطاقات بالقسم دفعة وحدة ويترك الخلفية فاضية. تقدرين ترجعينها بأي وقت.
             </p>
+            {st.hideContents && (
+              <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, marginTop: 6, cursor: "pointer" }}>
+                <input
+                  type="checkbox"
+                  checked={!!st.clearContents}
+                  onChange={(e) => updateStyle(selectedId, { clearContents: e.target.checked ? true : undefined })}
+                />
+                📏 وتصغير القسم (ما يبقى مكان العناصر المحذوفة)
+              </label>
+            )}
           </div>
 
           {/* تشغيل/إطفاء القسم بالكامل — يخفي كل محتوى القسم (نصوصه
