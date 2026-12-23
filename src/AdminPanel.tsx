@@ -184,11 +184,14 @@ function TrimDialog({ buf, onDone }: { buf: AudioBuffer; onDone: (r: { start: nu
   const [start, setStart] = useState(0)
   const [end, setEnd] = useState(dur)
   const [playing, setPlaying] = useState(false)
+  const [pos, setPos] = useState(0) // علامة التشغيل (الثانية الحالية)
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const urlRef = useRef<string>("")
+  const rafRef = useRef(0)
   const len = Math.max(0, end - start)
   const mb = (len * 16000) / (1024 * 1024) // 128kbps ≈ 16KB/s
   const stop = () => {
+    cancelAnimationFrame(rafRef.current)
     audioRef.current?.pause()
     audioRef.current = null
     if (urlRef.current) URL.revokeObjectURL(urlRef.current)
@@ -197,12 +200,13 @@ function TrimDialog({ buf, onDone }: { buf: AudioBuffer; onDone: (r: { start: nu
   }
   useEffect(() => () => { stop() }, [])
   // نشغّل عبر عنصر <audio> (مو WebAudio) حتى يشتغل الصوت بالجوال حتى لو وضع الصامت مفعّل
-  const play = () => {
-    if (playing) return stop()
+  const playRange = (from: number, to: number) => {
+    stop()
     const rate = buf.sampleRate
-    const a = Math.floor(start * rate)
-    const b = Math.min(buf.length, Math.ceil(end * rate))
+    const a = Math.floor(from * rate)
+    const b = Math.min(buf.length, Math.ceil(to * rate))
     const n = Math.max(0, b - a)
+    if (n < 1) return
     const ch = Math.min(2, buf.numberOfChannels)
     const data = new DataView(new ArrayBuffer(44 + n * ch * 2))
     const w = (o: number, t: string) => { for (let k = 0; k < t.length; k++) data.setUint8(o + k, t.charCodeAt(k)) }
@@ -219,10 +223,16 @@ function TrimDialog({ buf, onDone }: { buf: AudioBuffer; onDone: (r: { start: nu
     const url = URL.createObjectURL(new Blob([data], { type: "audio/wav" }))
     urlRef.current = url
     const el = new Audio(url)
-    el.onended = () => setPlaying(false)
+    el.onended = () => { cancelAnimationFrame(rafRef.current); setPlaying(false) }
     audioRef.current = el
     setPlaying(true)
-    el.play().catch(() => setPlaying(false))
+    setPos(from)
+    const tick = () => {
+      if (audioRef.current !== el) return
+      setPos(from + el.currentTime)
+      rafRef.current = requestAnimationFrame(tick)
+    }
+    el.play().then(() => { rafRef.current = requestAnimationFrame(tick) }).catch(() => setPlaying(false))
   }
   const trackRef = useRef<HTMLDivElement | null>(null)
   const dragRef = useRef<"start" | "end" | null>(null)
@@ -244,6 +254,7 @@ function TrimDialog({ buf, onDone }: { buf: AudioBuffer; onDone: (r: { start: nu
         </div>
         <div className="flex justify-between text-[#2C1810]" dir="ltr">
           <span>من <b>{fmtTime(start)}</b></span>
+          <span className="text-red-600">🔴 العلامة <b>{fmtTime(pos)}</b></span>
           <span>إلى <b>{fmtTime(end)}</b></span>
         </div>
         <div
@@ -251,12 +262,28 @@ function TrimDialog({ buf, onDone }: { buf: AudioBuffer; onDone: (r: { start: nu
           dir="ltr"
           className="relative h-10 select-none"
           style={{ touchAction: "none" }}
+          onPointerDown={(e) => {
+            if (e.target !== e.currentTarget && !(e.target as HTMLElement).dataset.bar) return
+            const r = trackRef.current!.getBoundingClientRect()
+            const t = Math.max(0, Math.min(dur, ((e.clientX - r.left) / r.width) * dur))
+            const was = playing
+            stop()
+            setPos(t)
+            if (was) playRange(t, dur)
+          }}
         >
-          <div className="absolute top-1/2 -translate-y-1/2 left-0 right-0 h-2 rounded-full bg-[#e5d9c3]" />
+          <div data-bar="1" className="absolute top-1/2 -translate-y-1/2 left-0 right-0 h-3 rounded-full bg-[#e5d9c3]" />
           <div
-            className="absolute top-1/2 -translate-y-1/2 h-2 rounded-full bg-[#B8862F]"
+            data-bar="1"
+            className="absolute top-1/2 -translate-y-1/2 h-3 rounded-full bg-[#B8862F]"
             style={{ left: `${(start / dur) * 100}%`, width: `${((end - start) / dur) * 100}%` }}
           />
+          <div
+            className="absolute top-0 bottom-0 w-0.5 bg-red-500 pointer-events-none"
+            style={{ left: `${(pos / dur) * 100}%`, zIndex: 1 }}
+          >
+            <div className="absolute -top-1 -left-[3px] w-2 h-2 rounded-full bg-red-500" />
+          </div>
           {(["start", "end"] as const).map((k) => (
             <div
               key={k}
@@ -272,9 +299,21 @@ function TrimDialog({ buf, onDone }: { buf: AudioBuffer; onDone: (r: { start: nu
         <div className="text-[#2C1810]">
           الطول بعد القص: <b dir="ltr">{fmtTime(len)}</b> — الحجم تقريباً <b dir="ltr">{mb.toFixed(1)} MB</b>
         </div>
+        <div className="text-xs text-[#8a7561]">المس الخط لتحريك العلامة 🔴، واستمعي منها وقت ما تبين، وبعدها ثبّتي البداية أو النهاية عندها.</div>
         <div className="flex gap-2 flex-wrap">
-          <button type="button" onClick={play} className="px-3 py-2 rounded-lg border border-[#e5d9c3] bg-[#fdf8ee] font-bold">
-            {playing ? "⏹ إيقاف" : "▶️ استمعي للمقطع"}
+          <button type="button" onClick={() => (playing ? stop() : playRange(pos, dur))} className="px-3 py-2 rounded-lg border border-[#e5d9c3] bg-[#fdf8ee] font-bold">
+            {playing ? "⏹ إيقاف" : "▶️ شغّلي من العلامة"}
+          </button>
+          <button type="button" onClick={() => playRange(start, end)} className="px-3 py-2 rounded-lg border border-[#e5d9c3]">
+            🎧 المقطع المختار
+          </button>
+        </div>
+        <div className="flex gap-2 flex-wrap">
+          <button type="button" onClick={() => setStart(Math.max(0, Math.min(pos, end - 1)))} className="px-3 py-2 rounded-lg border border-[#e5d9c3]">
+            ⬅️ ابدأ من العلامة
+          </button>
+          <button type="button" onClick={() => setEnd(Math.min(dur, Math.max(pos, start + 1)))} className="px-3 py-2 rounded-lg border border-[#e5d9c3]">
+            انتهِ عند العلامة ➡️
           </button>
           <button type="button" onClick={() => { stop(); setStart(0); setEnd(dur) }} className="px-3 py-2 rounded-lg border border-[#e5d9c3]">
             الكل
@@ -322,6 +361,14 @@ function MediaUploadField({
   const [mode, setMode] = useState<"upload" | "link">("upload")
   const [linkDraft, setLinkDraft] = useState("")
   const [replacing, setReplacing] = useState(false)
+  // الصوت السابق (قبل القص/الاستبدال) حتى نقدر نرجّعه
+  const prevKey = `prev-media-${folder}-${label}`
+  const [prevUrl, setPrevUrl] = useState<string>(() => { try { return localStorage.getItem(prevKey) || "" } catch { return "" } })
+  const rememberPrev = (u: string) => {
+    if (!u) return
+    setPrevUrl(u)
+    try { localStorage.setItem(prevKey, u) } catch { /* */ }
+  }
   const [trim, setTrim] = useState<{ buf: AudioBuffer; resolve: (r: { start: number; end: number } | null) => void } | null>(null)
   const inputId = `upload-${folder}-${label}`.replace(/\s+/g, "-")
 
@@ -362,6 +409,7 @@ function MediaUploadField({
       return
     }
     setReplacing(false)
+    if (videoToAudio && kind === "audio") rememberPrev(value)
     onChange(result.url)
   }
 
@@ -384,6 +432,7 @@ function MediaUploadField({
       const result = await uploadMedia(f, folder, setStatus)
       setUploading(false)
       if (!result.success || !result.url) { setError(result.error || "تعذّر رفع الملف، حاول مرة ثانية"); return }
+      rememberPrev(value)
       onChange(result.url)
     } catch (e: any) {
       setTrim(null)
@@ -451,6 +500,16 @@ function MediaUploadField({
               className="shrink-0 px-2 h-7 flex items-center justify-center rounded-md text-xs font-bold text-[#8a7561] hover:bg-[#e5d9c3] hover:text-[#2C1810] disabled:opacity-50 transition"
             >
               ✂️ قص
+            </button>
+          )}
+          {kind === "audio" && videoToAudio && prevUrl && prevUrl !== value && (
+            <button
+              type="button"
+              title="استرجاع الصوت القديم (قبل القص)"
+              onClick={() => { const cur = value; onChange(prevUrl); rememberPrev(cur) }}
+              className="shrink-0 px-2 h-7 flex items-center justify-center rounded-md text-xs font-bold text-[#8a7561] hover:bg-[#e5d9c3] hover:text-[#2C1810] transition"
+            >
+              ↩️ القديم
             </button>
           )}
           <button
