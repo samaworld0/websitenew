@@ -2,6 +2,7 @@ import type React from "react"
 
 // نماذج الأسهم (تنختار من التصميم المباشر). كلها تتلوّن بلون السهم (currentColor).
 export const ARROW_SHAPES: { id: string; label: string; vb: [number, number]; k: number; body: React.ReactNode }[] = [
+  { id: "ring", k: 1.35, label: "سهم بدائرة (الافتراضي)", vb: [36, 36], body: <g stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" fill="none"><circle cx="18" cy="18" r="15.8" /><path d="M18 8.5 L18 25" /><path d="M11.5 19 L18 25.5 L24.5 19" /></g> },
   { id: "chevron", k: 1, label: "سهم رفيع", vb: [30, 18], body: <path d="M3 3 L15 15 L27 3" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" /> },
   { id: "double", k: 1, label: "سهم مزدوج", vb: [30, 26], body: <g stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none"><path d="M3 3 L15 13 L27 3" /><path d="M3 13 L15 23 L27 13" /></g> },
   { id: "long", k: 0.5, label: "سهم بخط", vb: [20, 40], body: <g stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none"><path d="M10 3 L10 35" /><path d="M3 28 L10 36 L17 28" /></g> },

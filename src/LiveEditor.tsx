@@ -1583,7 +1583,7 @@ export function EditPanel() {
                       <label style={label}>شكل السهم</label>
                       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6 }}>
                         {ARROW_SHAPES.map((sh) => {
-                          const on = (f.shape || "chevron") === sh.id
+                          const on = (f.shape || "ring") === sh.id
                           return (
                             <button
                               key={sh.id}
