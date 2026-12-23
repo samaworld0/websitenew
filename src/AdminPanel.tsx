@@ -224,7 +224,16 @@ function TrimDialog({ buf, onDone }: { buf: AudioBuffer; onDone: (r: { start: nu
     setPlaying(true)
     el.play().catch(() => setPlaying(false))
   }
-  const step = dur > 600 ? 1 : 0.1
+  const trackRef = useRef<HTMLDivElement | null>(null)
+  const dragRef = useRef<"start" | "end" | null>(null)
+  const drag = (k: "start" | "end", clientX: number) => {
+    const r = trackRef.current?.getBoundingClientRect()
+    if (!r) return
+    const t = Math.max(0, Math.min(dur, ((clientX - r.left) / r.width) * dur))
+    const minGap = Math.min(1, dur)
+    if (k === "start") setStart(Math.min(t, end - minGap))
+    else setEnd(Math.max(t, start + minGap))
+  }
   return (
     <div className="fixed inset-0 z-[9999] bg-black/50 flex items-center justify-center p-4" dir="rtl">
       <div className="bg-white rounded-2xl p-5 w-full max-w-md flex flex-col gap-3 shadow-xl">
@@ -233,16 +242,33 @@ function TrimDialog({ buf, onDone }: { buf: AudioBuffer; onDone: (r: { start: nu
           طول الصوت الأصلي: <b dir="ltr">{fmtTime(dur)}</b>
           {dur > 180 && <div className="text-[#b45309] mt-1">⚠️ طويل (أكثر من 3 دقايق). يفضّل تقصينه حتى تفتح الدعوة بسرعة.</div>}
         </div>
-        <label className="flex flex-col gap-1">
-          <span>البداية: <b dir="ltr">{fmtTime(start)}</b></span>
-          <input type="range" min={0} max={dur} step={step} value={start}
-            onChange={(e) => { stop(); const v = +e.target.value; setStart(v); if (v >= end - 1) setEnd(Math.min(dur, v + 1)) }} />
-        </label>
-        <label className="flex flex-col gap-1">
-          <span>النهاية: <b dir="ltr">{fmtTime(end)}</b></span>
-          <input type="range" min={0} max={dur} step={step} value={end}
-            onChange={(e) => { stop(); const v = +e.target.value; setEnd(v); if (v <= start + 1) setStart(Math.max(0, v - 1)) }} />
-        </label>
+        <div className="flex justify-between text-[#2C1810]" dir="ltr">
+          <span>من <b>{fmtTime(start)}</b></span>
+          <span>إلى <b>{fmtTime(end)}</b></span>
+        </div>
+        <div
+          ref={trackRef}
+          dir="ltr"
+          className="relative h-10 select-none"
+          style={{ touchAction: "none" }}
+        >
+          <div className="absolute top-1/2 -translate-y-1/2 left-0 right-0 h-2 rounded-full bg-[#e5d9c3]" />
+          <div
+            className="absolute top-1/2 -translate-y-1/2 h-2 rounded-full bg-[#B8862F]"
+            style={{ left: `${(start / dur) * 100}%`, width: `${((end - start) / dur) * 100}%` }}
+          />
+          {(["start", "end"] as const).map((k) => (
+            <div
+              key={k}
+              onPointerDown={(e) => { (e.target as HTMLElement).setPointerCapture(e.pointerId); stop(); dragRef.current = k }}
+              onPointerMove={(e) => { if (dragRef.current === k) drag(k, e.clientX) }}
+              onPointerUp={() => { dragRef.current = null }}
+              onPointerCancel={() => { dragRef.current = null }}
+              className="absolute top-1/2 w-6 h-6 rounded-full bg-white border-[3px] border-[#B8862F] shadow cursor-grab"
+              style={{ left: `${((k === "start" ? start : end) / dur) * 100}%`, transform: "translate(-50%,-50%)", zIndex: k === "start" && start > dur * 0.9 ? 3 : 2 }}
+            />
+          ))}
+        </div>
         <div className="text-[#2C1810]">
           الطول بعد القص: <b dir="ltr">{fmtTime(len)}</b> — الحجم تقريباً <b dir="ltr">{mb.toFixed(1)} MB</b>
         </div>
