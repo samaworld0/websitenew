@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { ColorInput } from "./ColorInput"
 import type { Invitation } from "./types"
 import { loadInvitations, saveInvitationMerged, submitRSVP, uploadMedia, supabase, createSheetForInvitation, syncFormResponsesToSheet, loadSiteSettings } from "./backend"
 import { isQrEnabled, registerRsvpQr, RsvpQrCard, siteBase, createGuestViewLink, revokeGuestViewLink, AttendancePanel } from "./rsvpQr"
@@ -460,7 +461,7 @@ export function RsvpFormEditor({
   const inp = "w-full px-3 py-2 rounded-xl border border-[#e4d8bd] text-sm bg-white"
   const color = (k: "pageBg" | "cardBg" | "textColor" | "accent" | "btnText", t: string) => (
     <label className="flex items-center gap-2 text-xs font-bold text-[#6b5a48]">
-      <input type="color" value={cfg[k]} onChange={(e) => set(k, e.target.value)} className="w-9 h-9 rounded cursor-pointer border border-[#e4d8bd]" />
+      <ColorInput  value={cfg[k]} onChange={(e) => set(k, e.target.value)} className="w-9 h-9 rounded cursor-pointer border border-[#e4d8bd]" />
       {t}
     </label>
   )

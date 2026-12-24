@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import { ColorInput } from "./ColorInput"
 import { saveTrialDesign, loadTrialDesign, loadSiteSettings } from "./backend"
 import { defaultSiteSettings } from "./data"
 
@@ -86,7 +87,7 @@ export function Swatches({ list, value, onChange }: { list: string[]; value: str
       {list.map((c) => (
         <button key={c} type="button" onClick={() => onChange(c)} aria-label={c} className="w-8 h-8 rounded-full border-2" style={{ background: c, borderColor: value.toLowerCase() === c.toLowerCase() ? TEAL : "#e8dccd" }} />
       ))}
-      <input type="color" value={value} onChange={(e) => onChange(e.target.value)} className="w-9 h-9 rounded-full border border-[#e8dccd] bg-white p-0.5" aria-label="لون مخصص" />
+      <ColorInput  value={value} onChange={(e) => onChange(e.target.value)} className="w-9 h-9 rounded-full border border-[#e8dccd] bg-white p-0.5" aria-label="لون مخصص" />
     </div>
   )
 }

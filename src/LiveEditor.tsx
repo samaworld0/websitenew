@@ -22,6 +22,7 @@
  */
 
 import { qrCardConfig, QR_FIELDS } from "./rsvpQr"
+import { ColorInput } from "./ColorInput"
 import { ARROW_SHAPES, ArrowShapeSvg } from "./arrowShapes"
 import {
   createContext,
@@ -1506,8 +1507,8 @@ export function EditPanel() {
               </button>
               <label style={{ ...label, marginTop: 12 }}>اللون</label>
               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <input
-                  type="color"
+                <ColorInput
+                  
                   value={st.bgColor || (baseSelId === "bg-knock-ripple" ? "#F1D989" : "#D4AF37")}
                   onChange={(e) => updateStyle(selectedId, { bgColor: e.target.value })}
                   style={{ width: 32, height: 28, padding: 0, border: "none", background: "none" }}
@@ -1535,8 +1536,8 @@ export function EditPanel() {
                   ] as const).map((c) => (
                     <div key={c.k} style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8 }}>
                       <span style={{ fontSize: 12, minWidth: 120 }}>{c.t}</span>
-                      <input
-                        type="color"
+                      <ColorInput
+                        
                         value={f[c.k] || c.def}
                         onChange={(e) => upd({ [c.k]: e.target.value })}
                         style={{ width: 40, height: 30, padding: 0, border: "1px solid #3A2A1E", borderRadius: 8, background: "none", cursor: "pointer" }}
@@ -1609,8 +1610,8 @@ export function EditPanel() {
                       {slider("حجم السهم", "size", 14, 80, 30)}
                       <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8 }}>
                         <span style={{ fontSize: 12, minWidth: 80 }}>اللون</span>
-                        <input
-                          type="color"
+                        <ColorInput
+                          
                           value={f.color || "#D4AF37"}
                           onChange={(e) => upd({ color: e.target.value })}
                           style={{ width: 40, height: 30, padding: 0, border: "1px solid #3A2A1E", borderRadius: 8, background: "none", cursor: "pointer" }}
@@ -1647,8 +1648,8 @@ export function EditPanel() {
               </button>
               <label style={{ ...label, marginTop: 12 }}>لون التوهج</label>
               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <input
-                  type="color"
+                <ColorInput
+                  
                   value={st.bgColor || "#D4AF37"}
                   onChange={(e) => updateStyle(selectedId, { bgColor: e.target.value })}
                   style={{ width: 32, height: 28, padding: 0, border: "none", background: "none" }}
@@ -1668,8 +1669,8 @@ export function EditPanel() {
               ] as const).map((f) => (
                 <div key={f.k} style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8 }}>
                   <span style={{ fontSize: 12, minWidth: 110 }}>{f.t}</span>
-                  <input
-                    type="color"
+                  <ColorInput
+                    
                     value={(st as any)[f.k] || f.def}
                     onChange={(e) => updateStyle(selectedId, { [f.k]: e.target.value })}
                     style={{ width: 40, height: 30, padding: 0, border: "1px solid #3A2A1E", borderRadius: 8, background: "none", cursor: "pointer" }}
@@ -1684,8 +1685,8 @@ export function EditPanel() {
                 <label style={label}>لون الخلفية</label>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                   
-                  <input
-                    type="color"
+                  <ColorInput
+                    
                     value={st.bgColor || "#ffffff"}
                     onChange={(e) => updateStyle(selectedId, { bgColor: e.target.value, imageUrl: undefined, videoUrl: undefined })}
                     style={{ width: 56, height: 40, padding: 0, border: "1px solid #3A2A1E", borderRadius: 8, background: "none", cursor: "pointer" }}
@@ -1768,8 +1769,8 @@ export function EditPanel() {
                 <label style={label}>الخط الفاصل العلوي</label>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
                   
-                  <input
-                    type="color"
+                  <ColorInput
+                    
                     disabled={!!st.hideBorder}
                     value={st.borderColor || "#D4AF37"}
                     onChange={(e) => updateStyle(selectedId, { borderColor: e.target.value })}
@@ -1837,8 +1838,8 @@ export function EditPanel() {
               {baseSelId !== "bg-glass-splash" && (<>
               <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11, marginBottom: 8 }}>
                 <span>لون الحد</span>
-                <input
-                  type="color"
+                <ColorInput
+                  
                   value={st.borderColor || "#ffffff"}
                   onChange={(e) => updateStyle(selectedId, { borderColor: e.target.value })}
                   style={{ width: 48, height: 32, padding: 0, border: "1px solid #3A2A1E", borderRadius: 8, background: "none", cursor: "pointer" }}
@@ -1851,8 +1852,8 @@ export function EditPanel() {
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11 }}>
                 <span>لون الزجاج</span>
-                <input
-                  type="color"
+                <ColorInput
+                  
                   value={(st.bgColor || "#fffaf4").slice(0, 7)}
                   onChange={(e) => updateStyle(selectedId, { bgColor: e.target.value + (st.bgColor && st.bgColor.length === 9 ? st.bgColor.slice(7) : "94") })}
                   style={{ width: 48, height: 32, padding: 0, border: "1px solid #3A2A1E", borderRadius: 8, background: "none", cursor: "pointer" }}
@@ -2079,8 +2080,8 @@ export function EditPanel() {
             <label style={label}>لون النص</label>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
               
-              <input
-                type="color"
+              <ColorInput
+                
                 value={st.color || "#ffffff"}
                 onChange={(e) => updateStyle(selectedId, { color: e.target.value })}
                 style={{ width: 56, height: 40, padding: 0, border: "1px solid #3A2A1E", borderRadius: 8, background: "none", cursor: "pointer" }}
@@ -2092,8 +2093,8 @@ export function EditPanel() {
             <label style={label}>لون الخلفية</label>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
               
-              <input
-                type="color"
+              <ColorInput
+                
                 value={(st.bgColor || "#ffffff").slice(0, 7)}
                 onChange={(e) =>
                   updateStyle(selectedId, { bgColor: e.target.value + (st.bgColor && st.bgColor.length === 9 ? st.bgColor.slice(7) : "") })
@@ -2186,8 +2187,8 @@ export function EditPanel() {
             })}
             <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11 }}>
               <span>لون الحد</span>
-              <input
-                type="color"
+              <ColorInput
+                
                 value={st.borderColor || "#d4af37"}
                 onChange={(e) => updateStyle(selectedId, { borderColor: e.target.value })}
                 style={{ width: 56, height: 40, padding: 0, border: "1px solid #3A2A1E", borderRadius: 8, background: "none", cursor: "pointer" }}
@@ -2976,8 +2977,8 @@ function QrCardPanel({
     { label: "عارف رقعة", family: "Aref Ruqaa" },
   ]
   const colorInput = (value: string, onChange: (v: string) => void) => (
-    <input
-      type="color"
+    <ColorInput
+      
       value={value}
       onChange={(e) => onChange(e.target.value)}
       style={{ width: 40, height: 30, padding: 0, border: "1px solid #3A2A1E", borderRadius: 8, background: "none", cursor: "pointer" }}

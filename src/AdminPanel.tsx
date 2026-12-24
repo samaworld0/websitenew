@@ -1,4 +1,5 @@
 import { PETAL_STAGES, petalsConfig } from "./PetalsOverlay"
+import { ColorInput } from "./ColorInput"
 import { isVideoFile, decodeVideoAudio, encodeMp3, fmtTime } from "./videoToAudio"
 import { OPEN_STYLE_OPTIONS, nativeOpenStyle, effectiveOpenStyle } from "./openStyle"
 import { useEffect, useRef, useState } from "react"
@@ -148,8 +149,8 @@ function ColorField({
 }) {
   return (
     <div className="flex items-center gap-2">
-      <input
-        type="color"
+      <ColorInput
+        
         value={value || "#000000"}
         onChange={(e) => onChange(e.target.value)}
         className="h-9 w-12 rounded border border-[#e5d9c3] shrink-0"
@@ -1742,8 +1743,8 @@ function InvitationForm({
         </legend>
         <Field label="لون التمييز (accentColor)">
           <div className="flex items-center gap-2">
-            <input
-              type="color"
+            <ColorInput
+              
               value={inv.accentColor}
               onChange={(e) => set("accentColor", e.target.value)}
               className="h-9 w-12 rounded border border-[#e5d9c3]"
@@ -2149,8 +2150,8 @@ function InvitationForm({
                   <div className="text-sm">
                     <div className="font-bold mb-1.5">لون الفراشات</div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <input
-                        type="color"
+                      <ColorInput
+                        
                         value={pc.color || "#ffffff"}
                         onChange={(e) => setPetals({ text: e.target.value })}
                         className="w-9 h-9 rounded-full border border-[#e5d9c3] p-0 bg-transparent cursor-pointer"
@@ -2371,8 +2372,8 @@ function InvitationForm({
           {inv.flashEnabled !== false && (
             <div className="mt-3 flex flex-wrap items-center gap-3 pr-7">
               <span className="text-sm font-bold">لون اللمعة</span>
-              <input
-                type="color"
+              <ColorInput
+                
                 className="h-9 w-14 cursor-pointer rounded border border-[#e5d9c3] bg-white p-0.5"
                 value={/^#[0-9a-fA-F]{6}$/.test(inv.flashColor || "") ? inv.flashColor : "#D4AF37"}
                 onChange={(e) => set("flashColor", e.target.value)}
