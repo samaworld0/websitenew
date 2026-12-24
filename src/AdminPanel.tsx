@@ -1206,6 +1206,13 @@ function InvitationForm({
       }
     })
 
+  const setFlagStyle = (key: string, hidden: boolean) =>
+    setInv((prev) => {
+      const st: any = { ...(prev.textStyles || {}) }
+      if (hidden) st[key] = { ...(st[key] || {}), hidden: true }
+      else delete st[key]
+      return { ...prev, textStyles: st }
+    })
   const setCompanionsOpt = (patch: { hidden?: boolean; max?: number | undefined }) =>
     setInv((prev) => {
       const prevStyles = prev.textStyles || {}
@@ -2416,6 +2423,37 @@ function InvitationForm({
         <legend className="text-sm font-bold text-[#D4AF37] mb-1">
           ✅ تأكيد الحضور (الشيت + الباركود + المرافقين)
         </legend>
+
+        <div className="text-xs font-bold text-[#8a7561]">٠) شكل القسم بالدعوة</div>
+        <div className="rounded-lg px-4 py-3 border border-[#e5d9c3] flex flex-col gap-3">
+          <label className="flex items-start gap-3 cursor-pointer">
+            <input
+              type="checkbox"
+              className="mt-1 h-4 w-4 accent-[#D4AF37]"
+              checked={!inv.textStyles?.["rsvp-attend"]?.hidden}
+              onChange={(e) => setFlagStyle("rsvp-attend", !e.target.checked)}
+            />
+            <span className="text-sm">
+              <span className="font-bold block">تأكيد الحضور (نعم / لا + المرافقين + الباركود)</span>
+              <span className="text-[#8a7561]">لو طفيتيه يتحول القسم إلى «رسالة للعروسين»: عنوان + خانة الاسم + الرسالة، بدون أسئلة حضور وبدون مرافقين وبدون باركود.</span>
+            </span>
+          </label>
+          <label className="flex items-start gap-3 cursor-pointer">
+            <input
+              type="checkbox"
+              className="mt-1 h-4 w-4 accent-[#D4AF37]"
+              checked={!inv.textStyles?.["rsvp-note"]?.hidden}
+              onChange={(e) => setFlagStyle("rsvp-note", !e.target.checked)}
+            />
+            <span className="text-sm">
+              <span className="font-bold block">خانة «كلمة للعروسين» (الرسالة)</span>
+              <span className="text-[#8a7561]">طفيها لو تبين الاسم بس بدون رسالة. إذا طفيتي الخيارين، يبقى العنوان وخانة الاسم وزر الإرسال.</span>
+            </span>
+          </label>
+          {inv.textStyles?.["rsvp-attend"]?.hidden && isQrEnabled(inv) && (
+            <span className="text-xs text-[#b45309]">⚠️ الباركود مفعّل بهذي الدعوة، لكن ما راح يطلع باركود ما دام تأكيد الحضور مطفي.</span>
+          )}
+        </div>
 
         <div className="text-xs font-bold text-[#8a7561]">١) شيت الردود</div>
         {creatingSheet && (

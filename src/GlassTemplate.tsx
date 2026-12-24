@@ -598,8 +598,10 @@ export default function GlassTemplateView({
   const [qrDup, setQrDup] = useState(false)
   const [busy, setBusy] = useState(false)
   const noCompanions = !!inv.textStyles?.["rsvp-companions"]?.hidden
+  const noAttend = !!inv.textStyles?.["rsvp-attend"]?.hidden
+  const noNote = !!inv.textStyles?.["rsvp-note"]?.hidden
   const maxComp = Math.max(0, Math.min(20, inv.textStyles?.["rsvp-companions"]?.max ?? 20))
-  const compValue = noCompanions ? 0 : Math.min(companions, maxComp)
+  const compValue = noCompanions || noAttend ? 0 : Math.min(companions, maxComp)
 
   const handleRSVP = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -608,7 +610,7 @@ export default function GlassTemplateView({
     try {
       setQrFull(false)
       setQrDup(false)
-      if (!editable && isQrEnabled(inv) && attendance === "نعم" && guestName.trim()) {
+      if (!editable && !noAttend && isQrEnabled(inv) && attendance === "نعم" && guestName.trim()) {
         const r = await registerRsvpQr(inv, guestName, attendance, compValue, guestNote)
         if (r.full) return setQrFull(true)
         if (r.dup) return setQrDup(true)
@@ -624,7 +626,7 @@ export default function GlassTemplateView({
         const res = await submitRSVP({
           sheetId: inv.sheetId,
           name: guestName,
-          attendance,
+          attendance: noAttend ? "رسالة فقط" : attendance,
           companions: compValue,
           message: guestNote,
         })
@@ -1117,7 +1119,7 @@ export default function GlassTemplateView({
         ) : (
           <form onSubmit={handleRSVP} className="flex flex-col gap-4">
             <EditableText id="glass-rsvp-title" as="h3" className="text-2xl font-bold text-center" style={{ color: GOLD }}>
-              تأكيد الحضور
+              {noAttend ? "رسالة للعروسين" : "تأكيد الحضور"}
             </EditableText>
             {qrFull && (
               <p className="text-center text-sm font-bold text-red-600 bg-red-50 rounded-xl py-3 px-4">
@@ -1136,7 +1138,7 @@ export default function GlassTemplateView({
               value={guestName}
               onChange={(e) => setGuestName(e.target.value)}
             />
-            <div className="grid grid-cols-2 gap-3">
+            {!noAttend && <div className="grid grid-cols-2 gap-3">
               {["نعم", "لا"].map((v) => (
                 <button
                   key={v}
@@ -1152,8 +1154,8 @@ export default function GlassTemplateView({
                   {v === "نعم" ? "سأحضر" : "اعتذر"}
                 </button>
               ))}
-            </div>
-            {!noCompanions && attendance === "نعم" && (
+            </div>}
+            {!noAttend && !noCompanions && attendance === "نعم" && (
               <div className="flex items-center justify-between rounded-2xl px-4 py-2.5 bg-white/55 border border-white/70">
                 <span className="text-[15px]">عدد المرافقين</span>
                 <div className="flex items-center gap-4">
@@ -1163,20 +1165,21 @@ export default function GlassTemplateView({
                 </div>
               </div>
             )}
-            <textarea
+            {!noNote && <textarea
               className={inputCls}
               rows={2}
-              placeholder="رسالة (اختياري)"
+              required={noAttend}
+              placeholder={noAttend ? "اكتب رسالتك للعروسين" : "رسالة (اختياري)"}
               value={guestNote}
               onChange={(e) => setGuestNote(e.target.value)}
-            />
+            />}
             <button
               type="submit"
               disabled={busy}
               className="rounded-2xl py-3.5 text-base font-bold text-white disabled:opacity-60 transition active:scale-[.98]"
               style={{ background: "linear-gradient(135deg,#d9a24a,#b9801a)", boxShadow: "0 8px 22px rgba(185,128,26,.4)" }}
             >
-              {busy ? "جارٍ الإرسال..." : "إرسال التأكيد"}
+              {busy ? "جارٍ الإرسال..." : noAttend ? "إرسال الرسالة" : "إرسال التأكيد"}
             </button>
           </form>
         )}

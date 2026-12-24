@@ -700,10 +700,12 @@ function WisalTemplateView({
   // خيارات المرافقين (من لوحة التحكم): إخفاء الخانة أو تحديد أقصى عدد
 
   const noCompanions = !!inv.textStyles?.["rsvp-companions"]?.hidden
+  const noAttend = !!inv.textStyles?.["rsvp-attend"]?.hidden // وضع «رسالة للعروسين» بدل تأكيد الحضور
+  const noNote = !!inv.textStyles?.["rsvp-note"]?.hidden
 
   const maxCompanions = Math.max(0, Math.min(20, inv.textStyles?.["rsvp-companions"]?.max ?? 20))
 
-  const companionsValue = noCompanions ? 0 : Math.min(companions, maxCompanions)
+  const companionsValue = noCompanions || noAttend ? 0 : Math.min(companions, maxCompanions)
   const [guestName, setGuestName] = useState("")
   const [guestNote, setGuestNote] = useState("")
   const [submitted, setSubmitted] = useState(false)
@@ -864,7 +866,7 @@ function WisalTemplateView({
       // لو الدعوة فيها باركود وانتهى العدد المحدد: ما نقبل تأكيد الحضور أبداً
       setQrFull(false)
       setQrDup(false)
-      if (!editable && isQrEnabled(inv) && attendance === "نعم" && guestName.trim()) {
+      if (!editable && !noAttend && isQrEnabled(inv) && attendance === "نعم" && guestName.trim()) {
         const r = await registerRsvpQr(inv, guestName, attendance, companionsValue, guestNote)
         if (r.full) {
           setQrFull(true)
@@ -889,7 +891,7 @@ function WisalTemplateView({
         const result = await submitRSVP({
           sheetId: inv.sheetId,
           name: guestName,
-          attendance,
+          attendance: noAttend ? "رسالة فقط" : attendance,
           companions: companionsValue,
           message: guestNote,
         })
@@ -898,7 +900,7 @@ function WisalTemplateView({
         }
       }
 
-      if (!editable && isWishesOn(inv) && attendance === "نعم" && guestNote.trim() && guestName.trim()) void postWish(inv, guestName, guestNote)
+      if (!editable && isWishesOn(inv) && (noAttend || attendance === "نعم") && guestNote.trim() && guestName.trim()) void postWish(inv, guestName, guestNote)
       setSubmitted(true)
     } finally {
       setIsSubmitting(false)
@@ -1264,10 +1266,10 @@ function WisalTemplateView({
                     <EditableText id="rsvp-icon">⚙️</EditableText>
                   </span>
                   <h3 className="text-3xl font-bold text-[#4A3B2C] mt-2 custom-font-amiri">
-                    <EditableText id="rsvp-title">تأكيد الحضور</EditableText>
+                    <EditableText id="rsvp-title">{noAttend ? "رسالة للعروسين" : "تأكيد الحضور"}</EditableText>
                   </h3>
                   <p className="text-sm text-[#8C7A6B] mt-1">
-                    <EditableText id="rsvp-subtitle">يسعدنا تأكيد حضوركم</EditableText>
+                    <EditableText id="rsvp-subtitle">{noAttend ? "يسعدنا كلمتكم الطيبة" : "يسعدنا تأكيد حضوركم"}</EditableText>
                   </p>
                 </div>
 
@@ -1284,9 +1286,7 @@ function WisalTemplateView({
                 )}
                 {submitted || (editable && previewSuccess) ? (
                   <div className="text-center py-10 text-emerald-600 font-bold text-lg">
-                    <EditableText id="rsvp-success-message">
-                      تم إرسال تأكيد حضورك بنجاح، شكراً لك! 🌸
-                    </EditableText>
+                    <EditableText id="rsvp-success-message">{noAttend ? "وصلت رسالتك للعروسين، شكراً لك! 🌸" : "تم إرسال تأكيد حضورك بنجاح، شكراً لك! 🌸"}</EditableText>
 {(qrId || (editable && isQrEnabled(inv))) && <RsvpQrCard inv={inv} qrId={qrId || "preview"} name={qrId ? guestName : "اسم الضيف"} />}
                   </div>
                 ) : (
@@ -1316,7 +1316,7 @@ function WisalTemplateView({
                       />
                     </div>
 
-                    <div>
+{!noAttend && (                    <div>
                       <label className="block text-sm text-[#8C7A6B] mb-2 font-medium">
                         <EditableText id="rsvp-attend-label">هل ستحضر؟</EditableText>
                       </label>
@@ -1353,9 +1353,9 @@ function WisalTemplateView({
                           )
                         })}
                       </div>
-                    </div>
+                    </div> )}
 
-                    {(editable || !noCompanions) && (
+                    {!noAttend && (editable || !noCompanions) && (
                     <div>
                       <label className="block text-sm text-[#8C7A6B] mb-2 font-medium">
                         <EditableText id="rsvp-companions-label">
@@ -1394,7 +1394,7 @@ function WisalTemplateView({
                     </div>
                     )}
 
-                    <div>
+{!noNote && (                    <div>
                       <label className="block text-sm text-[#8C7A6B] mb-2 font-medium">
                         <EditableText id="rsvp-note-label">
                           كلمة للعروسين 💌
@@ -1408,7 +1408,7 @@ function WisalTemplateView({
                         placeholder="اكتب تهنئتك للعروسين..."
                         className="w-full bg-[#FAF7F2] border border-[var(--gold)]/30 rounded-2xl px-5 py-3.5 text-base focus:outline-none focus:border-[var(--gold)] resize-none"
                       />
-                    </div>
+                    </div> )}
 
                     <EditableButton
                       id="bg-rsvp-submit"
@@ -1432,9 +1432,7 @@ function WisalTemplateView({
                           style={{ mixBlendMode: "difference" }}
                         />
                       )}
-                      <EditableText id="rsvp-submit-button">
-                        إرسال التأكيد
-                      </EditableText>
+                      <EditableText id="rsvp-submit-button">{noAttend ? "إرسال الرسالة" : "إرسال التأكيد"}</EditableText>
                     </EditableButton>
                   </form>
                 )}
@@ -1755,10 +1753,12 @@ function WisalTemplateTwoView({
   // خيارات المرافقين (من لوحة التحكم): إخفاء الخانة أو تحديد أقصى عدد
 
   const noCompanions = !!inv.textStyles?.["rsvp-companions"]?.hidden
+  const noAttend = !!inv.textStyles?.["rsvp-attend"]?.hidden // وضع «رسالة للعروسين» بدل تأكيد الحضور
+  const noNote = !!inv.textStyles?.["rsvp-note"]?.hidden
 
   const maxCompanions = Math.max(0, Math.min(20, inv.textStyles?.["rsvp-companions"]?.max ?? 20))
 
-  const companionsValue = noCompanions ? 0 : Math.min(companions, maxCompanions)
+  const companionsValue = noCompanions || noAttend ? 0 : Math.min(companions, maxCompanions)
   const [guestName, setGuestName] = useState("")
   const [guestNote, setGuestNote] = useState("")
   const [submitted, setSubmitted] = useState(false)
@@ -1952,7 +1952,7 @@ function WisalTemplateTwoView({
       // لو الدعوة فيها باركود وانتهى العدد المحدد: ما نقبل تأكيد الحضور أبداً
       setQrFull(false)
       setQrDup(false)
-      if (!editable && isQrEnabled(inv) && attendance === "نعم" && guestName.trim()) {
+      if (!editable && !noAttend && isQrEnabled(inv) && attendance === "نعم" && guestName.trim()) {
         const r = await registerRsvpQr(inv, guestName, attendance, companionsValue, guestNote)
         if (r.full) {
           setQrFull(true)
@@ -1977,7 +1977,7 @@ function WisalTemplateTwoView({
         const result = await submitRSVP({
           sheetId: inv.sheetId,
           name: guestName,
-          attendance,
+          attendance: noAttend ? "رسالة فقط" : attendance,
           companions: companionsValue,
           message: guestNote,
         })
@@ -1986,7 +1986,7 @@ function WisalTemplateTwoView({
         }
       }
 
-      if (!editable && isWishesOn(inv) && attendance === "نعم" && guestNote.trim() && guestName.trim()) void postWish(inv, guestName, guestNote)
+      if (!editable && isWishesOn(inv) && (noAttend || attendance === "نعم") && guestNote.trim() && guestName.trim()) void postWish(inv, guestName, guestNote)
       setSubmitted(true)
     } finally {
       setIsSubmitting(false)
@@ -2356,10 +2356,10 @@ function WisalTemplateTwoView({
                     <EditableText id="rsvp-icon">⚙️</EditableText>
                   </span>
                   <h3 className="text-3xl font-bold text-[#4A3B2C] mt-2 custom-font-amiri">
-                    <EditableText id="rsvp-title">تأكيد الحضور</EditableText>
+                    <EditableText id="rsvp-title">{noAttend ? "رسالة للعروسين" : "تأكيد الحضور"}</EditableText>
                   </h3>
                   <p className="text-sm text-[#8C7A6B] mt-1">
-                    <EditableText id="rsvp-subtitle">يسعدنا تأكيد حضوركم</EditableText>
+                    <EditableText id="rsvp-subtitle">{noAttend ? "يسعدنا كلمتكم الطيبة" : "يسعدنا تأكيد حضوركم"}</EditableText>
                   </p>
                 </div>
 
@@ -2376,9 +2376,7 @@ function WisalTemplateTwoView({
                 )}
                 {submitted || (editable && previewSuccess) ? (
                   <div className="text-center py-10 text-emerald-600 font-bold text-lg">
-                    <EditableText id="rsvp-success-message">
-                      تم إرسال تأكيد حضورك بنجاح، شكراً لك! 🌸
-                    </EditableText>
+                    <EditableText id="rsvp-success-message">{noAttend ? "وصلت رسالتك للعروسين، شكراً لك! 🌸" : "تم إرسال تأكيد حضورك بنجاح، شكراً لك! 🌸"}</EditableText>
 {(qrId || (editable && isQrEnabled(inv))) && <RsvpQrCard inv={inv} qrId={qrId || "preview"} name={qrId ? guestName : "اسم الضيف"} />}
                   </div>
                 ) : (
@@ -2408,7 +2406,7 @@ function WisalTemplateTwoView({
                       />
                     </div>
 
-                    <div>
+{!noAttend && (                    <div>
                       <label className="block text-sm text-[#8C7A6B] mb-2 font-medium">
                         <EditableText id="rsvp-attend-label">هل ستحضر؟</EditableText>
                       </label>
@@ -2445,9 +2443,9 @@ function WisalTemplateTwoView({
                           )
                         })}
                       </div>
-                    </div>
+                    </div> )}
 
-                    {(editable || !noCompanions) && (
+                    {!noAttend && (editable || !noCompanions) && (
                     <div>
                       <label className="block text-sm text-[#8C7A6B] mb-2 font-medium">
                         <EditableText id="rsvp-companions-label">
@@ -2486,7 +2484,7 @@ function WisalTemplateTwoView({
                     </div>
                     )}
 
-                    <div>
+{!noNote && (                    <div>
                       <label className="block text-sm text-[#8C7A6B] mb-2 font-medium">
                         <EditableText id="rsvp-note-label">
                           كلمة للعروسين 💌
@@ -2500,7 +2498,7 @@ function WisalTemplateTwoView({
                         placeholder="اكتب تهنئتك للعروسين..."
                         className="w-full bg-[#FAF7F2] border border-[var(--gold)]/30 rounded-2xl px-5 py-3.5 text-base focus:outline-none focus:border-[var(--gold)] resize-none"
                       />
-                    </div>
+                    </div> )}
 
                     <EditableButton
                       id="bg-rsvp-submit"
@@ -2524,9 +2522,7 @@ function WisalTemplateTwoView({
                           style={{ mixBlendMode: "difference" }}
                         />
                       )}
-                      <EditableText id="rsvp-submit-button">
-                        إرسال التأكيد
-                      </EditableText>
+                      <EditableText id="rsvp-submit-button">{noAttend ? "إرسال الرسالة" : "إرسال التأكيد"}</EditableText>
                     </EditableButton>
                   </form>
                 )}
@@ -2887,10 +2883,12 @@ function WisalTemplateThreeView({
   // خيارات المرافقين (من لوحة التحكم): إخفاء الخانة أو تحديد أقصى عدد
 
   const noCompanions = !!inv.textStyles?.["rsvp-companions"]?.hidden
+  const noAttend = !!inv.textStyles?.["rsvp-attend"]?.hidden // وضع «رسالة للعروسين» بدل تأكيد الحضور
+  const noNote = !!inv.textStyles?.["rsvp-note"]?.hidden
 
   const maxCompanions = Math.max(0, Math.min(20, inv.textStyles?.["rsvp-companions"]?.max ?? 20))
 
-  const companionsValue = noCompanions ? 0 : Math.min(companions, maxCompanions)
+  const companionsValue = noCompanions || noAttend ? 0 : Math.min(companions, maxCompanions)
   const [guestName, setGuestName] = useState("")
   const [guestNote, setGuestNote] = useState("")
   const [submitted, setSubmitted] = useState(false)
@@ -3084,7 +3082,7 @@ function WisalTemplateThreeView({
       // لو الدعوة فيها باركود وانتهى العدد المحدد: ما نقبل تأكيد الحضور أبداً
       setQrFull(false)
       setQrDup(false)
-      if (!editable && isQrEnabled(inv) && attendance === "نعم" && guestName.trim()) {
+      if (!editable && !noAttend && isQrEnabled(inv) && attendance === "نعم" && guestName.trim()) {
         const r = await registerRsvpQr(inv, guestName, attendance, companionsValue, guestNote)
         if (r.full) {
           setQrFull(true)
@@ -3109,7 +3107,7 @@ function WisalTemplateThreeView({
         const result = await submitRSVP({
           sheetId: inv.sheetId,
           name: guestName,
-          attendance,
+          attendance: noAttend ? "رسالة فقط" : attendance,
           companions: companionsValue,
           message: guestNote,
         })
@@ -3118,7 +3116,7 @@ function WisalTemplateThreeView({
         }
       }
 
-      if (!editable && isWishesOn(inv) && attendance === "نعم" && guestNote.trim() && guestName.trim()) void postWish(inv, guestName, guestNote)
+      if (!editable && isWishesOn(inv) && (noAttend || attendance === "نعم") && guestNote.trim() && guestName.trim()) void postWish(inv, guestName, guestNote)
       setSubmitted(true)
     } finally {
       setIsSubmitting(false)
@@ -3488,10 +3486,10 @@ function WisalTemplateThreeView({
                     <EditableText id="rsvp-icon">⚙️</EditableText>
                   </span>
                   <h3 className="text-3xl font-bold text-[#4A3B2C] mt-2 custom-font-amiri">
-                    <EditableText id="rsvp-title">تأكيد الحضور</EditableText>
+                    <EditableText id="rsvp-title">{noAttend ? "رسالة للعروسين" : "تأكيد الحضور"}</EditableText>
                   </h3>
                   <p className="text-sm text-[#8C7A6B] mt-1">
-                    <EditableText id="rsvp-subtitle">يسعدنا تأكيد حضوركم</EditableText>
+                    <EditableText id="rsvp-subtitle">{noAttend ? "يسعدنا كلمتكم الطيبة" : "يسعدنا تأكيد حضوركم"}</EditableText>
                   </p>
                 </div>
 
@@ -3508,9 +3506,7 @@ function WisalTemplateThreeView({
                 )}
                 {submitted || (editable && previewSuccess) ? (
                   <div className="text-center py-10 text-emerald-600 font-bold text-lg">
-                    <EditableText id="rsvp-success-message">
-                      تم إرسال تأكيد حضورك بنجاح، شكراً لك! 🌸
-                    </EditableText>
+                    <EditableText id="rsvp-success-message">{noAttend ? "وصلت رسالتك للعروسين، شكراً لك! 🌸" : "تم إرسال تأكيد حضورك بنجاح، شكراً لك! 🌸"}</EditableText>
 {(qrId || (editable && isQrEnabled(inv))) && <RsvpQrCard inv={inv} qrId={qrId || "preview"} name={qrId ? guestName : "اسم الضيف"} />}
                   </div>
                 ) : (
@@ -3540,7 +3536,7 @@ function WisalTemplateThreeView({
                       />
                     </div>
 
-                    <div>
+{!noAttend && (                    <div>
                       <label className="block text-sm text-[#8C7A6B] mb-2 font-medium">
                         <EditableText id="rsvp-attend-label">هل ستحضر؟</EditableText>
                       </label>
@@ -3577,9 +3573,9 @@ function WisalTemplateThreeView({
                           )
                         })}
                       </div>
-                    </div>
+                    </div> )}
 
-                    {(editable || !noCompanions) && (
+                    {!noAttend && (editable || !noCompanions) && (
                     <div>
                       <label className="block text-sm text-[#8C7A6B] mb-2 font-medium">
                         <EditableText id="rsvp-companions-label">
@@ -3618,7 +3614,7 @@ function WisalTemplateThreeView({
                     </div>
                     )}
 
-                    <div>
+{!noNote && (                    <div>
                       <label className="block text-sm text-[#8C7A6B] mb-2 font-medium">
                         <EditableText id="rsvp-note-label">
                           كلمة للعروسين 💌
@@ -3632,7 +3628,7 @@ function WisalTemplateThreeView({
                         placeholder="اكتب تهنئتك للعروسين..."
                         className="w-full bg-[#FAF7F2] border border-[var(--gold)]/30 rounded-2xl px-5 py-3.5 text-base focus:outline-none focus:border-[var(--gold)] resize-none"
                       />
-                    </div>
+                    </div> )}
 
                     <EditableButton
                       id="bg-rsvp-submit"
@@ -3656,9 +3652,7 @@ function WisalTemplateThreeView({
                           style={{ mixBlendMode: "difference" }}
                         />
                       )}
-                      <EditableText id="rsvp-submit-button">
-                        إرسال التأكيد
-                      </EditableText>
+                      <EditableText id="rsvp-submit-button">{noAttend ? "إرسال الرسالة" : "إرسال التأكيد"}</EditableText>
                     </EditableButton>
                   </form>
                 )}
