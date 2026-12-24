@@ -340,8 +340,6 @@ export interface EditModeValue {
   setSectionCopies: (key: string, count: number, sourceIds?: string[], emptyCopy?: boolean) => void
   // يضيف نص جديد حر بالمكان اللي تشوفينه بالدعوة (شوف AddedTexts)
   addText?: () => void
-  // يضيف صورة (PNG وغيره) حرة فوق الدعوة بالمكان اللي تشوفينه (شوف AddedImages)
-  addImage?: (url: string) => void
   undo: () => void
   redo: () => void
   canUndo: boolean
@@ -426,7 +424,6 @@ function FrameBridge() {
         case "duplicateElement": c.duplicateElement(a[0]); break
         case "setSectionCopies": c.setSectionCopies(a[0], a[1], a[2], a[3]); break
         case "addText": c.addText?.(); break
-        case "addImage": c.addImage?.(a[0]); break
         case "undo": c.undo(); break
         case "redo": c.redo(); break
         case "setActiveTab": c.setActiveTab(a[0]); break
@@ -605,25 +602,6 @@ export function EditModeProvider({
     setSelectedId(newId)
   }
 
-  // إضافة صورة حرة: تتثبت بالمكان اللي تشوفينه، وتسحبينها/تكبرينها/تدوّرينها مثل أي عنصر
-  const addImage = (url: string) => {
-    const sc = document.querySelector<HTMLElement>(".royal-scroll, .glass-scroll")
-    const top = Math.round((sc?.scrollTop || 0) + Math.min(200, (sc?.clientHeight || 600) * 0.3))
-    const newId = `added-img-${Date.now().toString(36)}`
-    setStyles((prev) => {
-      pushHistory(prev)
-      const cur = parseAddedTexts((prev[ADDED_IMAGES_KEY] as any)?.text)
-      const next = {
-        ...prev,
-        [newId]: { imageUrl: url, size: 160 },
-        [ADDED_IMAGES_KEY]: { ...(prev[ADDED_IMAGES_KEY] || {}), text: JSON.stringify({ items: [...cur, { id: newId, top }] }) },
-      }
-      onStylesChange?.(next)
-      return next
-    })
-    setSelectedId(newId)
-  }
-
   const undo = () => {
     const prev = undoStack.current.pop()
     if (!prev) return
@@ -722,7 +700,6 @@ export function EditModeProvider({
         duplicateElement,
         setSectionCopies,
         addText,
-        addImage,
         undo,
         redo,
         canUndo: undoStack.current.length > 0,
@@ -2412,25 +2389,6 @@ export function AddedTexts() {
   )
 }
 
-export const ADDED_IMAGES_KEY = "added-images"
-// طبقة الصور المضافة (نفس فكرة AddedTexts): كل صورة تتثبت بموضعها الرأسي داخل الدعوة
-export function AddedImages() {
-  const { styles } = useEditMode()
-  const items = parseAddedTexts((styles[ADDED_IMAGES_KEY] as any)?.text).filter((it) => !styles[it.id]?.deleted)
-  if (!items.length) return null
-  return (
-    <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 0, zIndex: 44, pointerEvents: "none" }}>
-      {items.map((it) => (
-        <div key={it.id} style={{ position: "absolute", top: it.top, left: 0, right: 0, textAlign: "center", pointerEvents: "none" }}>
-          <div style={{ display: "inline-block", pointerEvents: "auto", maxWidth: "100%" }}>
-            <EditableImage id={it.id} src={(styles[it.id] as any)?.imageUrl || ""} style={{ maxWidth: "none", height: "auto", display: "block" }} />
-          </div>
-        </div>
-      ))}
-    </div>
-  )
-}
-
 export interface BackgroundSectionOption {
   id: string
   label: string
@@ -2496,9 +2454,8 @@ export function parseSectionOrder(raw: string | undefined): { order: string[]; a
 }
 
 export function BackgroundsMenu({ sections }: { sections: BackgroundSectionOption[] }) {
-  const { editable, styles, selectedId, setSelectedId, updateStyle, resetStyle, addText, addImage, onUploadImage } = useEditMode()
+  const { editable, styles, selectedId, setSelectedId, updateStyle, resetStyle, addText } = useEditMode()
   const [open, setOpen] = useState(false)
-  const [imgBusy, setImgBusy] = useState(false)
   const sectionsKey = JSON.stringify(sections)
   const orderKey = sections.find((x) => x.orderKey)?.orderKey
   const canAdd = sections.some((x) => x.addable)
@@ -2568,34 +2525,6 @@ export function BackgroundsMenu({ sections }: { sections: BackgroundSectionOptio
             >
               ✍️ إضافة نص جديد (بمكان نظرك الحالي)
             </button>
-          )}
-          {addImage && onUploadImage && (
-            <label
-              style={{ display: "block", textAlign: "center", margin: "2px 0 6px", padding: "9px 10px", borderRadius: 8, border: "1px solid #B8862F", background: "rgba(184,134,47,.2)", color: "#F1D989", fontSize: 12, fontWeight: 700, cursor: imgBusy ? "wait" : "pointer", opacity: imgBusy ? 0.6 : 1 }}
-            >
-              {imgBusy ? "جاري رفع الصورة..." : "🖼 إضافة صورة / PNG (بمكان نظرك الحالي)"}
-              <input
-                type="file"
-                accept="image/*"
-                disabled={imgBusy}
-                style={{ display: "none" }}
-                onChange={async (e) => {
-                  const file = e.target.files?.[0]
-                  e.target.value = ""
-                  if (!file) return
-                  setImgBusy(true)
-                  try {
-                    const url = await onUploadImage(file)
-                    addImage(url)
-                    setOpen(false)
-                  } catch (err: any) {
-                    alert(err?.message || "تعذّر رفع الصورة")
-                  } finally {
-                    setImgBusy(false)
-                  }
-                }}
-              />
-            </label>
           )}
           {(orderKey ? [...sections.filter((x) => x.movable), ...sections.filter((x) => !x.movable)] : sections).map((s, rowIdx, all) => {
             const isHidden = !!styles[s.id]?.hidden

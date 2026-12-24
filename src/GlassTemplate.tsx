@@ -14,7 +14,6 @@ import {
   BackgroundsMenu,
   parseSectionOrder,
   AddedTexts,
-  AddedImages,
 } from "./LiveEditor"
 
 // ─── قالب "زجاج" (wisal4): شاشة أولى بشعار داخل زجاج ناعم → ضغطة تشق الشاشة
@@ -1216,7 +1215,6 @@ export default function GlassTemplateView({
                 style={{ background: "#efe2d3" }}
               >
             <AddedTexts />
-            <AddedImages />
             {sectionsUi}
               </EditableBackground>
             ) : (
@@ -1230,7 +1228,6 @@ export default function GlassTemplateView({
                 />
                 <div className="relative z-10" style={{ marginTop: "-100dvh", pointerEvents: "none" }}>
                   <AddedTexts />
-                  <AddedImages />
             {flowUi}
                 </div>
               </>

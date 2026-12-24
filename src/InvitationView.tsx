@@ -24,7 +24,6 @@ import {
   VideoGateContext,
   BackgroundsMenu,
   AddedTexts,
-  AddedImages,
   withSectionOrder,
   TransitionsMenu,
   useEditMode,
@@ -974,7 +973,6 @@ function WisalTemplateView({
       >
         <div className="relative w-full">
           <AddedTexts />
-          <AddedImages />
           {/* القسم الأول مع الخلفية والزهور — إما صورة أو مقطع فيديو
               (لو المستخدم ما اختار وحدة منهم، نرجع للافتراضي: صورة + فيديو
               خفيف فوقها، بنفس الشكل الأصلي) */}
@@ -2067,7 +2065,6 @@ function WisalTemplateTwoView({
       >
         <div className="relative w-full">
           <AddedTexts />
-          <AddedImages />
           {/* القسم الأول مع الخلفية والزهور — إما صورة أو مقطع فيديو
               (لو المستخدم ما اختار وحدة منهم، نرجع للافتراضي: صورة + فيديو
               خفيف فوقها، بنفس الشكل الأصلي) */}
@@ -3200,7 +3197,6 @@ function WisalTemplateThreeView({
       >
         <div className="relative w-full">
           <AddedTexts />
-          <AddedImages />
           {/* القسم الأول مع الخلفية والزهور — إما صورة أو مقطع فيديو
               (لو المستخدم ما اختار وحدة منهم، نرجع للافتراضي: صورة + فيديو
               خفيف فوقها، بنفس الشكل الأصلي) */}
