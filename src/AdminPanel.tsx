@@ -2000,6 +2000,19 @@ function InvitationForm({
           onChange={(url) => set("introVideo", url)}
         />
 
+        <label className="sm:col-span-2 flex items-start gap-3 rounded-lg px-4 py-3 cursor-pointer border border-[#e5d9c3]">
+          <input
+            type="checkbox"
+            className="mt-1 h-4 w-4 accent-[#D4AF37]"
+            checked={!!(inv.textStyles as any)?.["intro-sound"]?.hidden}
+            onChange={(e) => setFlagStyle("intro-sound", e.target.checked)}
+          />
+          <span className="text-sm">
+            <span className="font-bold block">🔊 تشغيل صوت فيديو الفتح</span>
+            <span className="text-[#8a7561]">لو فعّلتيه: الفيديو يشتغل بصوته ويكمل لين يخلص (بدون القطع عند 5 ثواني)، وبعدها تبدأ الموسيقى الأصلية للدعوة. لو طفيتيه (الافتراضي): الفيديو صامت والموسيقى تبدأ من أول ضغطة.</span>
+          </span>
+        </label>
+
         <HeroBackgroundField
           label='صورة أو مقطع شاشة "اضغط لفتح الدعوة"'
           hint='الصورة أو المقطع اللي يظهر بالبداية خلف "اضغط لفتح الدعوة" قبل ما يضغط الضيف — ارفع أي وحدة منهم وبتنحط تلقائياً'

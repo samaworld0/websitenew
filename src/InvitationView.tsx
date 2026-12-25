@@ -30,6 +30,8 @@ import {
 } from "./LiveEditor"
 
 // حقول انشال منها الصح بـ "تعديل البيانات": ما تدخل الدعوة نهائياً (مع مساحتها)
+// صوت فيديو الفتح: لو مفعّل يشتغل الفيديو بصوته للنهاية، وبعدها تبدأ الموسيقى الأصلية
+const isIntroSoundOn = (inv: any) => !!inv?.textStyles?.["intro-sound"]?.hidden
 const fieldOff = (inv: any, k: string) => !!inv?.textStyles?.[`field-off-${k}`]?.hidden
 
 // فيديو خلفية القسم الأول: يبدأ لما ينتهي فيديو الفتح من مهمته (تنفتح
@@ -830,10 +832,16 @@ function WisalTemplateView({
       return
     }
     setIsPlaying(true)
-    audioRef.current?.play().catch(() => {})
+    if (!isIntroSoundOn(inv)) audioRef.current?.play().catch(() => {})
     if (videoRef.current) {
       const v = videoRef.current
-      v.play().catch(() => completeOpening())
+      const introSound = isIntroSoundOn(inv)
+      if (introSound) v.muted = false
+      v.play().catch(() => {
+        if (!introSound) return completeOpening()
+        v.muted = true // المتصفح منع الصوت: نشغّله صامت
+        v.play().catch(() => completeOpening())
+      })
       // الحد الأقصى 5 ثواني يُحسب من لحظة ما يبدأ الفيديو فعلياً يشتغل (مو من
       // طلب التشغيل)، عشان لو الفيديو تأخر بالتحميل ما نقطعه قبل ما يبان.
       // ولو ما بدأ أبداً خلال 12 ثانية نكمل للمحتوى.
@@ -841,7 +849,7 @@ function WisalTemplateView({
         "playing",
         () => {
           if (timeoutRef.current) clearTimeout(timeoutRef.current)
-          timeoutRef.current = setTimeout(() => {
+          if (!introSound) timeoutRef.current = setTimeout(() => {
             v.pause()
             completeOpening()
           }, 5000)
@@ -1876,10 +1884,16 @@ function WisalTemplateTwoView({
 
   const startDoorOpenSequence = () => {
     setIsPlaying(true)
-    audioRef.current?.play().catch(() => {})
+    if (!isIntroSoundOn(inv)) audioRef.current?.play().catch(() => {})
     if (videoRef.current) {
       const v = videoRef.current
-      v.play().catch(() => completeOpening())
+      const introSound = isIntroSoundOn(inv)
+      if (introSound) v.muted = false
+      v.play().catch(() => {
+        if (!introSound) return completeOpening()
+        v.muted = true // المتصفح منع الصوت: نشغّله صامت
+        v.play().catch(() => completeOpening())
+      })
       // الحد الأقصى 5 ثواني يُحسب من لحظة ما يبدأ الفيديو فعلياً يشتغل (مو من
       // طلب التشغيل)، عشان لو الفيديو تأخر بالتحميل ما نقطعه قبل ما يبان.
       // ولو ما بدأ أبداً خلال 12 ثانية نكمل للمحتوى.
@@ -1887,7 +1901,7 @@ function WisalTemplateTwoView({
         "playing",
         () => {
           if (timeoutRef.current) clearTimeout(timeoutRef.current)
-          timeoutRef.current = setTimeout(() => {
+          if (!introSound) timeoutRef.current = setTimeout(() => {
             v.pause()
             completeOpening()
           }, 5000)
@@ -3006,10 +3020,16 @@ function WisalTemplateThreeView({
 
   const startDoorOpenSequence = () => {
     setIsPlaying(true)
-    audioRef.current?.play().catch(() => {})
+    if (!isIntroSoundOn(inv)) audioRef.current?.play().catch(() => {})
     if (videoRef.current) {
       const v = videoRef.current
-      v.play().catch(() => completeOpening())
+      const introSound = isIntroSoundOn(inv)
+      if (introSound) v.muted = false
+      v.play().catch(() => {
+        if (!introSound) return completeOpening()
+        v.muted = true // المتصفح منع الصوت: نشغّله صامت
+        v.play().catch(() => completeOpening())
+      })
       // الحد الأقصى 5 ثواني يُحسب من لحظة ما يبدأ الفيديو فعلياً يشتغل (مو من
       // طلب التشغيل)، عشان لو الفيديو تأخر بالتحميل ما نقطعه قبل ما يبان.
       // ولو ما بدأ أبداً خلال 12 ثانية نكمل للمحتوى.
@@ -3017,7 +3037,7 @@ function WisalTemplateThreeView({
         "playing",
         () => {
           if (timeoutRef.current) clearTimeout(timeoutRef.current)
-          timeoutRef.current = setTimeout(() => {
+          if (!introSound) timeoutRef.current = setTimeout(() => {
             v.pause()
             completeOpening()
           }, 5000)
