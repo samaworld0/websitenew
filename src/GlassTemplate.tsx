@@ -25,6 +25,12 @@ const EASE = "cubic-bezier(.65,.02,.2,1)"
 const SOFT = "cubic-bezier(.22,.61,.36,1)"
 const GOLD = "#C9971C"
 const PLACEHOLDER_BG = "/images/hero-bg.jpg"
+// خلفية بيج دافئة افتراضية للقالب 6 (SVG مدمج، تتبدّل من التصميم المباشر)
+const WARM_BG =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 800' preserveAspectRatio='none'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#f3e3cf'/><stop offset='.5' stop-color='#f6d9b8'/><stop offset='1' stop-color='#e9c79c'/></linearGradient><radialGradient id='r' cx='.5' cy='.18' r='.6'><stop offset='0' stop-color='#fff3d6' stop-opacity='.9'/><stop offset='1' stop-color='#fff3d6' stop-opacity='0'/></radialGradient></defs><rect width='400' height='800' fill='url(#g)'/><rect width='400' height='800' fill='url(#r)'/></svg>`,
+  )
 
 const fieldOff = (inv: any, k: string) => !!inv?.textStyles?.[`field-off-${k}`]?.hidden
 
@@ -501,6 +507,7 @@ export default function GlassTemplateView({
   customFonts = [],
   skipIntro = false,
   scrollBg = false,
+  variant,
 }: {
   inv: Invitation
   editable?: boolean
@@ -508,7 +515,10 @@ export default function GlassTemplateView({
   customFonts?: CustomFont[]
   skipIntro?: boolean
   scrollBg?: boolean
+  // "v6" = القالب 6: ظرف بختم شمعي + أقسام الهدايا والتواصل + خلفية بيج دافئة
+  variant?: "v6"
 }) {
+  const isV6 = variant === "v6"
   const startRemoved = !!inv.textStyles?.["start-screen-removed"]?.hidden && !editable
   const startsOpen = skipIntro || startRemoved
   // closed → splitting (النصفين ينفتحون) → open
@@ -521,7 +531,7 @@ export default function GlassTemplateView({
   const audioRef = useRef<HTMLAudioElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const bg = inv.heroBg || PLACEHOLDER_BG
+  const bg = inv.heroBg || (isV6 ? WARM_BG : PLACEHOLDER_BG)
 
   const tryPlay = () => {
     const a = audioRef.current
@@ -887,6 +897,84 @@ export default function GlassTemplateView({
         style={{ height: 460, ...sectionStyle(PLACEHOLDER_BG), pointerEvents: "auto", boxShadow: "0 14px 40px rgba(60,30,20,.2)" }}
       />
   )
+  // ── القالب 6: الهدايا والحصالة + تواصلوا معنا ──
+  const [giftCopied, setGiftCopied] = useState(false)
+  const giftDefaultBank = "اسم البنك — اسم صاحب الحساب"
+  const giftDefaultIban = "SA00 0000 0000 0000 0000 0000"
+  const giftText = () =>
+    [
+      (inv.textStyles?.["glass-gift-bank"] as any)?.text ?? giftDefaultBank,
+      (inv.textStyles?.["glass-gift-iban"] as any)?.text ?? giftDefaultIban,
+    ].join("\n")
+  const copyGift = async () => {
+    try {
+      await navigator.clipboard.writeText(giftText())
+    } catch {
+      window.prompt("انسخي المعلومات:", giftText())
+    }
+    setGiftCopied(true)
+    setTimeout(() => setGiftCopied(false), 2200)
+  }
+  const giftsInner = (
+    <>
+      <div style={{ fontSize: 46, lineHeight: 1, marginBottom: 8 }}>🎁</div>
+      <EditableText id="glass-gift-title" as="h2" className="text-3xl mb-3" style={{ fontFamily: "Amiri, serif", color: "#3d3530" }}>
+        الهدايا والحصالة
+      </EditableText>
+      <EditableText id="glass-gift-text" as="p" className="text-[14px] leading-8 opacity-80 mb-4">
+        وجودكم أجمل هدية، ولمن أحب المشاركة بهدية يمكنه ذلك عبر المعلومات التالية
+      </EditableText>
+      <EditableText id="glass-gift-bank" as="p" className="text-[15px] font-bold">{giftDefaultBank}</EditableText>
+      <EditableText id="glass-gift-iban" as="p" className="text-[15px] mt-2 tracking-wider" style={{ direction: "ltr", fontFamily: "'Cormorant Garamond', serif", fontWeight: 600 }}>
+        {giftDefaultIban}
+      </EditableText>
+      <div style={{ pointerEvents: "auto" }}>
+        <button
+          type="button"
+          onClick={copyGift}
+          className="inline-flex items-center gap-2 mt-5 rounded-full px-7 py-2.5 text-sm text-white active:scale-95 transition"
+          style={{ background: "#2b2421", cursor: "pointer" }}
+        >
+          {giftCopied ? "تم النسخ ✓" : <EditableText id="glass-gift-copy" as="span">نسخ المعلومات</EditableText>}
+        </button>
+      </div>
+    </>
+  )
+  const contactInner = (
+    <>
+      <EditableText id="glass-contact-title" as="h2" className="text-3xl mb-3" style={{ fontFamily: "Amiri, serif", color: "#3d3530" }}>
+        تواصلوا معنا
+      </EditableText>
+      <EditableText id="glass-contact-text" as="p" className="text-[14px] leading-8 opacity-80 mb-5">
+        لأي استفسار أو مساعدة نسعد بتواصلكم
+      </EditableText>
+      <div className="flex flex-col gap-3 items-stretch" style={{ pointerEvents: "auto" }}>
+        {phone ? (
+          <>
+            <a
+              href={contactHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-full px-6 py-3 text-sm flex items-center justify-center gap-2"
+              style={{ background: "rgba(255,255,255,.6)", border: "1px solid rgba(255,255,255,.8)", color: "#3d3530" }}
+            >
+              <EditableText id="glass-contact-wa" as="span">واتساب</EditableText>
+            </a>
+            <a
+              href={`tel:${phone}`}
+              className="rounded-full px-6 py-3 text-sm flex items-center justify-center gap-2"
+              style={{ background: "rgba(255,255,255,.6)", border: "1px solid rgba(255,255,255,.8)", color: "#3d3530" }}
+            >
+              <EditableText id="glass-contact-call" as="span">اتصال</EditableText>
+            </a>
+          </>
+        ) : (
+          editable && <p className="text-xs opacity-60">أضيفي رقم التواصل من إعدادات الدعوة (رقم التواصل) حتى تظهر الأزرار</p>
+        )}
+      </div>
+    </>
+  )
+
   // الأقسام قابلة للترتيب والإضافة من التصميم المباشر (🎨 الخلفيات): الترتيب والمضاف بـ textStyles["glass-sections"]
   const secCfg = parseSectionOrder((inv.textStyles?.["glass-sections"] as any)?.text)
   const secDefs: { id: string; label: string; node: ReactNode; custom?: boolean }[] = [
@@ -898,6 +986,12 @@ export default function GlassTemplateView({
     { id: "bg-glass-sec-details", label: "قسم: التفاصيل والمكان", node: <DetailsBlock /> },
     { id: "bg-glass-sec-closing", label: "قسم: الدعاء الختامي", node: card("bg-glass-card-closing", closingInner) },
     { id: "bg-glass-sec-gallery", label: "قسم: المعرض", node: galleryUi },
+    ...(isV6
+      ? [
+          { id: "bg-glass-sec-gifts", label: "قسم: الهدايا والحصالة", node: card("bg-glass-card-gifts", giftsInner) },
+          { id: "bg-glass-sec-contact", label: "قسم: تواصلوا معنا", node: card("bg-glass-card-contact", contactInner) },
+        ]
+      : []),
     { id: "bg-glass-sec-wishes", label: "قسم: التهاني والختام", node: (<><Wishes phone={phone} />{footerUi}</>) as ReactNode },
     ...secCfg.added.map((id, i) => ({ id, label: `قسم صورة ${i + 1} (مضاف)`, node: null as ReactNode, custom: true })),
   ]
@@ -944,7 +1038,77 @@ export default function GlassTemplateView({
     </div>
   )
 
-  const closedUi = phase !== "open" && (
+  // ── القالب 6: ظرف بختم شمعي، الأربع شرايح تنفتح للخارج وتكشف الدعوة ──
+  const env = phase === "splitting"
+  const initials = `${(inv.groom || "ع").trim().charAt(0)}${(inv.bride || "ع").trim().charAt(0)}`
+  const flapBase: React.CSSProperties = {
+    position: "absolute",
+    inset: 0,
+    transition: `transform 1.5s ${EASE} .45s`,
+    willChange: "transform",
+  }
+  const flapBg = "linear-gradient(160deg,#f1dccb 0%,#e8cdb8 55%,#dcbca4 100%)"
+  const envelopeUi = phase !== "open" && (
+    <div className="absolute inset-0 z-40 overflow-hidden" style={{ direction: "ltr", pointerEvents: phase === "closed" ? "auto" : "none", cursor: "pointer" }} onClick={openDoor}>
+      {/* وهج ذهبي يظهر من الوسط وقت الفتح */}
+      <div className="absolute inset-0" style={{ background: "radial-gradient(circle at 50% 50%, #fff6d8 0%, #f3d9a0 30%, rgba(243,217,160,0) 62%)", opacity: env ? 1 : 0, transition: "opacity 1s ease .3s" }} />
+      {[
+        { clip: "polygon(0 0,100% 0,50% 50%)", out: "translate3d(0,-102%,0)" },
+        { clip: "polygon(0 100%,100% 100%,50% 50%)", out: "translate3d(0,102%,0)" },
+        { clip: "polygon(0 0,50% 50%,0 100%)", out: "translate3d(-102%,0,0)" },
+        { clip: "polygon(100% 0,100% 100%,50% 50%)", out: "translate3d(102%,0,0)" },
+      ].map((f, i) => (
+        <EditableBackground
+          key={i}
+          id="bg-glass-envelope"
+          className=""
+          style={{
+            ...flapBase,
+            clipPath: f.clip,
+            background: flapBg,
+            transform: env ? f.out : "translate3d(0,0,0)",
+            pointerEvents: "none",
+          }}
+        >
+          <div style={{ position: "absolute", inset: 0, backgroundImage: "radial-gradient(rgba(255,255,255,.35) 1px, transparent 1.4px)", backgroundSize: "18px 18px", opacity: 0.6 }} />
+        </EditableBackground>
+      ))}
+      {/* خطوط الطيّ */}
+      <svg className="absolute inset-0 w-full h-full" preserveAspectRatio="none" viewBox="0 0 100 100" style={{ opacity: env ? 0 : 1, transition: "opacity .5s", pointerEvents: "none" }}>
+        <path d="M0 0L50 50L100 0M0 100L50 50L100 100" stroke="rgba(120,86,60,.28)" strokeWidth=".25" fill="none" vectorEffect="non-scaling-stroke" />
+      </svg>
+      {/* الختم الشمعي */}
+      <div className="absolute inset-0 flex flex-col items-center justify-center" style={{ direction: "rtl", pointerEvents: "none" }}>
+        <div
+          style={{
+            width: 118,
+            height: 118,
+            borderRadius: "50%",
+            background: "radial-gradient(circle at 35% 30%, #f1cf7a 0%, #d9a63c 45%, #a8741b 100%)",
+            boxShadow: "0 10px 26px rgba(80,50,10,.45), inset 0 2px 4px rgba(255,255,255,.5), inset 0 -4px 8px rgba(90,55,5,.35)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            transform: env ? "scale(1.5)" : "scale(1)",
+            opacity: env ? 0 : 1,
+            transition: "transform .9s ease, opacity .8s ease",
+            animation: phase === "closed" ? "glassFloat 3.2s ease-in-out infinite" : undefined,
+          }}
+        >
+          <div style={{ width: 88, height: 88, borderRadius: "50%", border: "2px solid rgba(110,70,10,.45)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <EditableText id="glass-seal-text" as="span" style={{ fontFamily: "'Cormorant Garamond', serif", fontWeight: 700, fontSize: 30, color: "rgba(100,62,8,.8)", letterSpacing: 2 }}>
+              {initials}
+            </EditableText>
+          </div>
+        </div>
+        <EditableText id="glass-envelope-hint" as="div" className="mt-6 text-sm" style={{ color: "#6d5444", opacity: env ? 0 : 0.85, transition: "opacity .5s" }}>
+          اضغط لفتح الدعوة
+        </EditableText>
+      </div>
+    </div>
+  )
+
+  const closedUi = isV6 ? envelopeUi : phase !== "open" && (
     <div
       className="absolute inset-0 z-40 overflow-hidden"
       style={{ direction: "ltr", pointerEvents: phase === "closed" ? "auto" : "none" }}
@@ -1255,6 +1419,13 @@ export default function GlassTemplateView({
               { id: "bg-glass-card-program", label: "🪟 بطاقة برنامج المناسبة" },
               { id: "bg-glass-card-venue", label: "🪟 بطاقة المكان" },
               { id: "bg-glass-card-closing", label: "🪟 بطاقة الدعاء الختامي" },
+              ...(isV6
+                ? [
+                    { id: "bg-glass-card-gifts", label: "🪟 بطاقة الهدايا والحصالة" },
+                    { id: "bg-glass-card-contact", label: "🪟 بطاقة تواصلوا معنا" },
+                    { id: "bg-glass-envelope", label: "✉️ ظرف الفتح (اللون/الصورة)" },
+                  ]
+                : []),
               { id: "bg-glass-gallery", label: "🖼 صورة المعرض" },
               { id: "bg-glass-dock", label: "🪟 شريط الأيقونات السفلي" },
               ...secOrdered.map((d, n) => ({

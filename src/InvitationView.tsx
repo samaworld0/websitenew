@@ -4043,8 +4043,8 @@ heroBg=${tail(inv.heroBg)} doorBgVideo=${tail(inv.doorBgVideo)}`}
           customFonts={customFonts}
           skipIntro={innerSkip}
         />
-      ) : (inv.templateType === "wisal4" || inv.templateType === "wisal5") ? (
-        <GlassTemplateView scrollBg={inv.templateType === "wisal5"} inv={inv} editable={editable} onStylesChange={onStylesChange} customFonts={customFonts} skipIntro={innerSkip} />
+      ) : (inv.templateType === "wisal4" || inv.templateType === "wisal5" || inv.templateType === "wisal6") ? (
+        <GlassTemplateView variant={inv.templateType === "wisal6" ? "v6" : undefined} scrollBg={inv.templateType === "wisal5"} inv={inv} editable={editable} onStylesChange={onStylesChange} customFonts={customFonts} skipIntro={innerSkip} />
       ) : (
         <EditModeProvider
           editable={editable}

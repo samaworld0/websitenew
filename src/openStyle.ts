@@ -20,7 +20,8 @@ export function nativeOpenStyle(templateType?: string): OpenStyle {
     case "wisal2": return "door2"
     case "wisal3": return "door3"
     case "wisal4":
-    case "wisal5": return "glass"
+    case "wisal5":
+    case "wisal6": return "glass"
     default: return "none"
   }
 }

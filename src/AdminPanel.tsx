@@ -1351,6 +1351,8 @@ function InvitationForm({
         ? "wisal4"
         : inv.templateType === "wisal5"
         ? "wisal5"
+        : inv.templateType === "wisal6"
+        ? "wisal6"
         : inv.templateType === "wisal"
         ? "wisal"
         : inv.heroBg || inv.introVideo || inv.doorBgVideo
@@ -1818,7 +1820,7 @@ function InvitationForm({
           <div className="flex flex-col sm:flex-row gap-3">
             <label
               className={`flex-1 flex items-start gap-3 rounded-lg px-4 py-3 cursor-pointer border ${
-                inv.templateType !== "wisal2" && inv.templateType !== "wisal3" && inv.templateType !== "wisal4" && inv.templateType !== "wisal5"
+                inv.templateType !== "wisal2" && inv.templateType !== "wisal3" && inv.templateType !== "wisal4" && inv.templateType !== "wisal5" && inv.templateType !== "wisal6"
                   ? "border-[#D4AF37] bg-[#fdf8ee]"
                   : "border-[#e5d9c3]"
               }`}
@@ -1828,7 +1830,7 @@ function InvitationForm({
                 name="templateVersion"
                 className="mt-1 h-4 w-4 accent-[#D4AF37]"
                 checked={
-                  inv.templateType !== "wisal2" && inv.templateType !== "wisal3" && inv.templateType !== "wisal4" && inv.templateType !== "wisal5"
+                  inv.templateType !== "wisal2" && inv.templateType !== "wisal3" && inv.templateType !== "wisal4" && inv.templateType !== "wisal5" && inv.templateType !== "wisal6"
                 }
                 onChange={() => set("templateType", undefined)}
               />
@@ -1925,9 +1927,28 @@ function InvitationForm({
                 </span>
               </span>
             </label>
+            <label
+              className={`flex-1 flex items-start gap-3 rounded-lg px-4 py-3 cursor-pointer border ${
+                inv.templateType === "wisal6" ? "border-[#D4AF37] bg-[#fdf8ee]" : "border-[#e5d9c3]"
+              }`}
+            >
+              <input
+                type="radio"
+                name="templateVersion"
+                className="mt-1 h-4 w-4 accent-[#D4AF37]"
+                checked={inv.templateType === "wisal6"}
+                onChange={() => set("templateType", "wisal6")}
+              />
+              <span className="text-sm">
+                <span className="font-bold block">القالب 6 (ظرف بختم شمعي + كروت زجاجية)</span>
+                <span className="text-[#8a7561]">
+                  ظرف ينفتح بلمسة، كروت زجاجية بألوان بيج وذهبي، شريط سفلي، وأقسام «الهدايا والحصالة» و«تواصلوا معنا»
+                </span>
+              </span>
+            </label>
           </div>
 
-          {(inv.templateType === "wisal4" || inv.templateType === "wisal5") && (
+          {(inv.templateType === "wisal4" || inv.templateType === "wisal5" || inv.templateType === "wisal6") && (
             <div className="rounded-lg border border-[#e5d9c3] px-4 py-3 text-sm">
               <span className="font-bold text-[#2C1810] block mb-2">وحدات العد التنازلي (القالب الزجاجي)</span>
               <div className="flex flex-wrap gap-x-5 gap-y-2">
@@ -1956,7 +1977,7 @@ function InvitationForm({
             </div>
           )}
 
-          {(inv.templateType === "wisal4" || inv.templateType === "wisal5") && (
+          {(inv.templateType === "wisal4" || inv.templateType === "wisal5" || inv.templateType === "wisal6") && (
             <label className="flex flex-col gap-1.5 text-sm">
               <span className="font-bold text-[#2C1810]">رقم التواصل (أيقونة «تواصل» بالقالب 4)</span>
               <input
