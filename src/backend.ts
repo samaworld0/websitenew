@@ -595,23 +595,27 @@ export async function submitRSVP(params: {
   message: string
 }): Promise<{ success: boolean }> {
   try {
-    const res = await fetch(SHEETS_SCRIPT_URL, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain" },
-      body: JSON.stringify({
-        action: "addGuest",
-        sheetId: params.sheetId,
-        name: params.name,
-        attendance: params.attendance,
-        companions: params.companions,
-        message: params.message,
-      }),
+    const body = JSON.stringify({
+      action: "addGuest",
+      sheetId: params.sheetId,
+      name: params.name,
+      attendance: params.attendance,
+      companions: params.companions,
+      message: params.message,
     })
-    const result = await res.json().catch(() => null)
-    if (result && result.success === false) {
-      return { success: false }
+    // محاولتين: لو السكربت رجّع ردّ غير مفهوم (مثلاً صفحة طلب صلاحيات بدل JSON) ما نعتبرها نجاح
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await fetch(SHEETS_SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain" }, body })
+        const result = await res.json().catch(() => null)
+        if (result && result.success === true) return { success: true }
+        console.error("Sheets script replied:", result)
+      } catch (e) {
+        console.error("Sheets script request failed:", e)
+      }
+      await new Promise((r) => setTimeout(r, 800))
     }
-    return { success: true }
+    return { success: false }
   } catch (err) {
     console.error("RSVP submit error:", err)
     return { success: false }
