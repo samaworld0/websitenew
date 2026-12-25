@@ -228,6 +228,28 @@ export default function AccountsPanel() {
         ))}
       </div>
       <p className="text-center text-sm text-[#8a7561] mt-3">المجموع الكلي: {rows ? money(total) : "..."}</p>
+      {rows && (
+        <div className="mt-5">
+          <h3 className="font-bold mb-2">📊 تصنيف الدعوات</h3>
+          <div className="grid grid-cols-3 gap-3">
+            {[
+              { label: "كانفا", color: "#7D2AE8", f: (r: Entry) => r.kind === "canva" },
+              { label: "ويب سايت", color: "#2A6F97", f: (r: Entry) => r.kind === "website" },
+              { label: "قسم ثاني", color: "#B8862F", f: (r: Entry) => r.amount > 0 && r.kind !== "canva" && r.kind !== "website" },
+            ].map((c) => {
+              const list = rows.filter((r) => r.amount > 0 && c.f(r))
+              return (
+                <div key={c.label} className="rounded-2xl border bg-white p-4 text-center" style={{ borderColor: c.color }}>
+                  <p className="text-sm font-bold" style={{ color: c.color }}>{c.label}</p>
+                  <p className="text-3xl font-bold mt-1">{list.length}</p>
+                  <p className="text-xs text-[#8a7561] mt-1">{money(list.reduce((a, r) => a + r.amount, 0))}</p>
+                </div>
+              )
+            })}
+          </div>
+          <p className="text-xs text-[#8a7561] mt-2 text-center">«قسم ثاني» = المبالغ المخصصة والإضافات الفردية. الخصومات ما تنحسب. الأرقام تتصفّر مع تصفير الحسابات.</p>
+        </div>
+      )}
       <div className="text-center mt-3">
         <button
           disabled={busy || !rows?.length}
