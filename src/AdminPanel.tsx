@@ -14,6 +14,7 @@ import {
   saveSiteSettings,
   createSheetForInvitation,
   syncRsvpsToSheet,
+  testSheetScript,
   uploadMedia,
 } from "./backend"
 import DesignPanel from "./DesignPanel"
@@ -3498,6 +3499,17 @@ function InvitationRow({
                 }}
               >
                 ♻️ استرجاع للشيت
+              </button>
+            )}
+            {inv.sheetId && (
+              <button
+                className={linkBtn}
+                title="يرسل صف اختبار للشيت من المتصفح ويعرض ردّ السكربت"
+                onClick={async () => {
+                  alert(await testSheetScript(inv.sheetId!))
+                }}
+              >
+                🧪 اختبار الشيت
               </button>
             )}
             {qrOn && (

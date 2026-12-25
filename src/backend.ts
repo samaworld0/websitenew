@@ -622,6 +622,21 @@ export async function submitRSVP(params: {
   }
 }
 
+// اختبار إرسال حقيقي من المتصفح لسكربت الشيت: يرجّع الردّ الخام حتى نعرف وين المشكلة بالضبط
+export async function testSheetScript(sheetId: string): Promise<string> {
+  try {
+    const res = await fetch(SHEETS_SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify({ action: "addGuest", sheetId, name: "اختبار الموقع", attendance: "نعم", companions: 0, message: "رسالة اختبار من الموقع — احذفيها" }),
+    })
+    const text = await res.text()
+    return `الحالة: ${res.status}\nالردّ: ${text.slice(0, 400)}`
+  } catch (e: any) {
+    return "فشل الاتصال بالسكربت من المتصفح: " + (e?.message || e)
+  }
+}
+
 // استرجاع تأكيدات الحضور المحفوظة بالموقع (جدول rsvps) وإضافتها للشيت. السكربت يتجاوز الصفوف
 // الموجودة أصلاً بالشيت (يطابق الاسم والتبريك) فما يتكرر شي لو انضغط الزر أكثر من مرة.
 // ملاحظة: الدعوات بدون باركود ما تنحفظ تأكيداتها بالموقع، فما ينرجع منها شي.
