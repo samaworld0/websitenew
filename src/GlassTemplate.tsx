@@ -25,6 +25,20 @@ const EASE = "cubic-bezier(.65,.02,.2,1)"
 const SOFT = "cubic-bezier(.22,.61,.36,1)"
 const GOLD = "#C9971C"
 const PLACEHOLDER_BG = "/images/hero-bg.jpg"
+// ── رسومات القالب 6 (SVG مرسوم بالكود، تتبدّل بصورك من التصميم المباشر) ──
+const svgUri = (svg: string) => "data:image/svg+xml;utf8," + encodeURIComponent(svg)
+// غصن بأوراق (للأطراف)
+const leafBranch = (flip: boolean) => {
+  const leaves = [[34,60,-30],[58,104,25],[28,150,-35],[62,196,28],[30,242,-32],[56,286,26],[34,330,-30],[52,372,24]]
+    .map(([x,y,r]) => `<ellipse cx='${x}' cy='${y}' rx='20' ry='7.5' transform='rotate(${r} ${x} ${y})' fill='#b98a4a' opacity='.55'/>`).join("")
+  return `<g transform='${flip ? "translate(400,0) scale(-1,1)" : ""}'><path d='M8 0 C 40 90, 14 220, 46 420' stroke='#8a6a3a' stroke-width='2.2' fill='none' opacity='.5'/>${leaves}<circle cx='30' cy='120' r='5' fill='#e8a7a0' opacity='.7'/><circle cx='44' cy='268' r='6' fill='#e8a7a0' opacity='.7'/><circle cx='20' cy='350' r='4.5' fill='#f3d6c8' opacity='.8'/></g>`
+}
+const BRANCHES_SIDES = svgUri(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 800' preserveAspectRatio='none'><g transform='translate(0,380)'>${leafBranch(false)}</g><g transform='translate(0,380)'>${leafBranch(true)}</g></svg>`)
+// مشهد غروب للغلاف: شمس، تلال، طيور، أغصان
+const SUNSET_SCENE = svgUri(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 800' preserveAspectRatio='xMidYMid slice'><defs><linearGradient id='sky' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#3b2418'/><stop offset='.35' stop-color='#a5642f'/><stop offset='.62' stop-color='#f0b46a'/><stop offset='1' stop-color='#f8dcae'/></linearGradient><radialGradient id='sun' cx='.5' cy='.5' r='.5'><stop offset='0' stop-color='#fff4cf'/><stop offset='.4' stop-color='#ffd98a' stop-opacity='.85'/><stop offset='1' stop-color='#ffd98a' stop-opacity='0'/></radialGradient></defs><rect width='400' height='800' fill='url(#sky)'/><circle cx='200' cy='470' r='190' fill='url(#sun)'/><circle cx='200' cy='470' r='34' fill='#fff1c4'/><g fill='none' stroke='#3b2418' stroke-width='2.2' stroke-linecap='round' opacity='.75'><path d='M70 250q9-9 18 0q9-9 18 0'/><path d='M130 205q7-7 14 0q7-7 14 0'/><path d='M262 232q8-8 16 0q8-8 16 0'/><path d='M310 280q6-6 12 0q6-6 12 0'/><path d='M180 300q5-5 10 0q5-5 10 0'/></g><path d='M0 520 C 80 480, 150 500, 230 470 S 340 440, 400 470 V800 H0Z' fill='#c58a4e' opacity='.85'/><path d='M0 580 C 90 540, 160 570, 250 540 S 360 520, 400 545 V800 H0Z' fill='#a8683a'/><path d='M0 650 C 100 610, 190 650, 280 620 S 370 610, 400 625 V800 H0Z' fill='#7d4a29'/><g transform='translate(0,0)'>${leafBranch(false).replace(/opacity='\.55'/g,"opacity='.9'").replace(/#b98a4a/g,'#5a3a1c')}</g><g>${leafBranch(true).replace(/opacity='\.55'/g,"opacity='.9'").replace(/#b98a4a/g,'#5a3a1c')}</g></svg>`)
+// نقش زهور بارز للظرف
+const ENV_EMBOSS = svgUri(`<svg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'><g fill='none' stroke='#fff' stroke-opacity='.55' stroke-width='1.1'><circle cx='36' cy='36' r='3'/><ellipse cx='36' cy='24' rx='3.4' ry='7.5'/><ellipse cx='36' cy='48' rx='3.4' ry='7.5'/><ellipse cx='24' cy='36' rx='7.5' ry='3.4'/><ellipse cx='48' cy='36' rx='7.5' ry='3.4'/><path d='M0 0q12 8 0 18M72 72q-12-8 0-18M72 0q-8 12-18 0M0 72q8-12 18 0' stroke-opacity='.4'/></g></svg>`)
+
 // خلفية بيج دافئة افتراضية للقالب 6 (SVG مدمج، تتبدّل من التصميم المباشر)
 const WARM_BG =
   "data:image/svg+xml;utf8," +
@@ -71,7 +85,7 @@ const HeartIcon = () => (
 )
 
 // ── خط زمني: دائرة بيضاء تنزل مع السكرول، والنقاط تتحول للأسود بعد ما تعدّيها ──
-function Timeline({ items }: { items: { label: string; time: string }[] }) {
+function Timeline({ items, seal }: { items: { label: string; time: string }[]; seal?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   const dotRef = useRef<HTMLDivElement>(null)
   const [reached, setReached] = useState(0)
@@ -126,8 +140,10 @@ function Timeline({ items }: { items: { label: string; time: string }[] }) {
                   width: on ? 16 : 10,
                   height: on ? 16 : 10,
                   borderRadius: 99,
-                  background: on ? "#2b2623" : "rgba(60,48,40,.35)",
-                  boxShadow: on ? "0 0 0 6px rgba(43,38,35,.14)" : "none",
+                  background: seal
+                    ? on ? "radial-gradient(circle at 35% 30%, #d9574a 0%, #a5281f 70%)" : "rgba(165,40,31,.28)"
+                    : on ? "#2b2623" : "rgba(60,48,40,.35)",
+                  boxShadow: on ? (seal ? "0 0 0 5px rgba(165,40,31,.16), inset 0 -2px 3px rgba(60,0,0,.35)" : "0 0 0 6px rgba(43,38,35,.14)") : "none",
                   transition: "all .6s cubic-bezier(.22,.61,.36,1)",
                 }}
               />
@@ -152,6 +168,43 @@ function Timeline({ items }: { items: { label: string; time: string }[] }) {
           willChange: "transform",
         }}
       />
+    </div>
+  )
+}
+
+// كرت «قصتنا»: سلايدات نصية بنقاط (القالب 6)
+function StorySlides() {
+  const [i, setI] = useState(0)
+  const startX = useRef<number | null>(null)
+  const slides = [
+    "بدأت حكايتنا بلقاء بسيط، وصارت أجمل فصول العمر. قررنا نكمل الطريق سوا، ونبي أحبتنا يشاركوننا فرحتنا.",
+    "بين ضحكة ودعاء وأحلام مشتركة، كبرت القصة لين وصلنا ليوم نقول فيه: قبلنا. وجودكم يكمّل فرحتنا.",
+    "يسعدنا أن نشارككم هذا اليوم الجميل، ونسأل الله أن يجمعنا دومًا على الخير والمحبة.",
+  ]
+  return (
+    <div
+      onPointerDown={(e) => { startX.current = e.clientX }}
+      onPointerUp={(e) => {
+        if (startX.current === null) return
+        const dx = e.clientX - startX.current
+        startX.current = null
+        if (Math.abs(dx) > 30) setI((n) => (dx < 0 ? (n + 1) % slides.length : (n - 1 + slides.length) % slides.length))
+      }}
+      style={{ pointerEvents: "auto", touchAction: "pan-y" }}
+    >
+      <EditableText id="glass-story-title" as="h2" className="text-3xl mb-4" style={{ fontFamily: "Amiri, serif", color: "#3d3530" }}>قصتنا</EditableText>
+      <div style={{ minHeight: 140, display: "flex", alignItems: "center" }}>
+        {slides.map((t, k) =>
+          k === i ? (
+            <EditableText key={k} id={`glass-story-${k + 1}`} as="p" className="text-[15px] leading-9" style={{ animation: "glassIn .7s both" }}>{t}</EditableText>
+          ) : null,
+        )}
+      </div>
+      <div className="flex items-center justify-center gap-2 mt-4">
+        {slides.map((_, k) => (
+          <button key={k} type="button" aria-label={`شريحة ${k + 1}`} onClick={() => setI(k)} style={{ width: k === i ? 22 : 8, height: 8, borderRadius: 99, background: k === i ? "#b8862f" : "rgba(60,48,40,.28)", border: 0, transition: "all .4s", cursor: "pointer" }} />
+        ))}
+      </div>
     </div>
   )
 }
@@ -725,10 +778,43 @@ export default function GlassTemplateView({
     a.remove()
     setTimeout(() => URL.revokeObjectURL(url), 2000)
   }
+  const monthGridUi = (() => {
+    if (!evDate || !validDate) return null
+    const y = evDate.getFullYear()
+    const m = evDate.getMonth()
+    const first = new Date(y, m, 1).getDay() // 0 = الأحد
+    const days = new Date(y, m + 1, 0).getDate()
+    const cells: (number | null)[] = [...Array(first).fill(null), ...Array.from({ length: days }, (_, k) => k + 1)]
+    const heads = ["ح", "ن", "ث", "ر", "خ", "ج", "س"]
+    return (
+      <InViewCard id="bg-glass-card-date" active={phase === "open"} always={editable} style={{ ...glass, background: "rgba(255,250,244,.55)", padding: 0, overflow: "hidden", maxWidth: 320 }} flush>
+        <div style={{ background: "linear-gradient(180deg,#e9a7a3,#d98984)", color: "#fff", padding: "12px 0", position: "relative" }}>
+          <span style={{ position: "absolute", top: -6, left: "24%", width: 10, height: 22, borderRadius: 6, background: "#7a5a45" }} />
+          <span style={{ position: "absolute", top: -6, right: "24%", width: 10, height: 22, borderRadius: 6, background: "#7a5a45" }} />
+          <EditableText id="glass-cal-month" as="div" className="text-lg font-bold" style={{ letterSpacing: 1 }}>{`${evDate.toLocaleString("ar", { month: "long" })} ${y}`}</EditableText>
+        </div>
+        <div className="grid grid-cols-7 gap-y-1 px-4 pt-3 pb-2 text-[12px]" dir="rtl" style={{ color: "#8a7561" }}>
+          {heads.map((h) => <span key={h}>{h}</span>)}
+        </div>
+        <div className="grid grid-cols-7 gap-y-1 px-4 pb-4 text-[14px]" dir="rtl" style={{ color: "#4a4038" }}>
+          {cells.map((d, k) => (
+            <span key={k} className="flex items-center justify-center" style={{ height: 30 }}>
+              {d === evDate.getDate() ? (
+                <span className="flex items-center justify-center font-bold" style={{ width: 30, height: 30, borderRadius: 99, background: "#b13a31", color: "#fff", boxShadow: "0 0 0 3px rgba(177,58,49,.2)" }}>{d}</span>
+              ) : d}
+            </span>
+          ))}
+        </div>
+        <div className="pb-4 text-sm" style={{ color: "#4a4038" }}>
+          <EditableText id="glass-cal-time" as="span">{`${evDate.getHours() >= 12 ? "م" : "ص"} ${evDate.getHours() % 12 || 12}:${pad(evDate.getMinutes())}`}</EditableText>
+        </div>
+      </InViewCard>
+    )
+  })()
   const calBlock =
     validDate && evDate ? (
       <>
-        <InViewCard id="bg-glass-card-date" active={phase === "open"} always={editable} style={{ ...glass, background: "rgba(255,250,244,.5)", padding: 0, overflow: "hidden", maxWidth: 300 }} flush>
+        {isV6 ? monthGridUi : (<InViewCard id="bg-glass-card-date" active={phase === "open"} always={editable} style={{ ...glass, background: "rgba(255,250,244,.5)", padding: 0, overflow: "hidden", maxWidth: 300 }} flush>
           <div style={{ background: "#474745", color: "#fff", borderRadius: "32px 32px 0 0", padding: "10px 0", fontWeight: 700, fontSize: 18, letterSpacing: 1, position: "relative" }}>
             <span style={{ position: "absolute", top: 8, left: 14, width: 9, height: 9, borderRadius: 99, background: "rgba(255,255,255,.65)" }} />
             <span style={{ position: "absolute", top: 8, right: 14, width: 9, height: 9, borderRadius: 99, background: "rgba(255,255,255,.65)" }} />
@@ -740,7 +826,7 @@ export default function GlassTemplateView({
             <div className="mx-auto my-3 h-px w-20 bg-black/15" />
             <EditableText id="glass-cal-time" as="div" className="text-xl font-medium">{`${evDate.getHours() >= 12 ? "PM" : "AM"} ${evDate.getHours() % 12 || 12}:${pad(evDate.getMinutes())}`}</EditableText>
           </div>
-        </InViewCard>
+        </InViewCard>)}
         <div style={{ pointerEvents: "auto" }}>
           <button
             type="button"
@@ -798,7 +884,7 @@ export default function GlassTemplateView({
               <EditableText id="glass-program-title" as="h2" className="text-3xl mb-6" style={{ fontFamily: "Amiri, serif", color: "#3d3530" }}>
                 برنامج المناسبة
               </EditableText>
-              <Timeline items={schedule} />
+              <Timeline items={schedule} seal={isV6} />
               {!fieldOff(inv, "venue") && (inv.venue || inv.city) && (
                 <div className="mt-5">
                   <EditableText id="glass-venue-name" as="p" className="text-lg font-bold">{inv.venue}</EditableText>
@@ -828,6 +914,38 @@ export default function GlassTemplateView({
         >
           <PinIcon />
           <EditableText id="glass-venue-map" as="span">افتح الموقع على الخريطة</EditableText>
+        </a>
+      )}
+    </>
+  )
+  const venueV6Inner = (
+    <>
+      <EditableText id="glass-venue6-title" as="h2" className="text-3xl mb-4" style={{ fontFamily: "Amiri, serif", color: "#3d3530" }}>موقع الحفل</EditableText>
+      <div style={{ borderRadius: 20, overflow: "hidden", height: 150, position: "relative", background: "#efe3d0", border: "1px solid rgba(255,255,255,.8)" }}>
+        <svg viewBox="0 0 300 150" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" aria-hidden>
+          <rect width="300" height="150" fill="#efe6d6" />
+          <path d="M0 40H300M0 95H300M70 0V150M170 0V150M240 0V150" stroke="#fff" strokeWidth="9" />
+          <path d="M0 120L300 20" stroke="#fff" strokeWidth="6" />
+          <rect x="82" y="50" width="76" height="34" rx="6" fill="#dfeccf" /><rect x="182" y="100" width="48" height="36" rx="6" fill="#e6dccb" />
+          <path d="M126 70c0-16 24-16 24 0c0 12-12 22-12 22s-12-10-12-22z" fill="#b13a31" transform="translate(-6,-12)" /><circle cx="132" cy="52" r="4" fill="#fff" />
+        </svg>
+      </div>
+      {!fieldOff(inv, "venue") && (
+        <>
+          <EditableText id="glass-venue-name2" as="p" className="text-lg font-bold mt-4">{inv.venue || "اسم القاعة"}</EditableText>
+          {inv.city && <EditableText id="glass-venue-city2" as="p" className="text-sm opacity-70 mt-1">{inv.city}</EditableText>}
+        </>
+      )}
+      {showMapBtn && (
+        <a
+          href={normalizeUrl(inv.mapUrl, "https://maps.google.com")}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-2 mt-5 rounded-full px-7 py-3 text-sm font-bold"
+          style={{ background: "linear-gradient(180deg,#e3b94f,#c99a2a)", color: "#3a2a08", boxShadow: "0 6px 16px rgba(160,110,20,.35)", pointerEvents: "auto" }}
+        >
+          <PinIcon />
+          <EditableText id="glass-venue-map" as="span">فتح على خرائط جوجل</EditableText>
         </a>
       )}
     </>
@@ -979,11 +1097,13 @@ export default function GlassTemplateView({
   const secCfg = parseSectionOrder((inv.textStyles?.["glass-sections"] as any)?.text)
   const secDefs: { id: string; label: string; node: ReactNode; custom?: boolean }[] = [
     { id: "bg-glass-sec-hero", label: "قسم: الأول (بطاقة تتشرف)", node: heroCardUi },
+    ...(isV6 ? [{ id: "bg-glass-sec-story", label: "قسم: قصتنا", node: card("bg-glass-card-story", <StorySlides />) }] : []),
     ...(!fieldOff(inv, "eventDateTime")
       ? [{ id: "bg-glass-sec-date", label: "قسم: التقويم والعداد", node: (<><div className="w-full flex flex-col items-center gap-6">{calBlock}</div>{!scrollBg && gap(150)}{countdownCardUi}</>) as ReactNode }]
       : []),
     { id: "bg-glass-sec-program", label: "قسم: البرنامج", node: card("bg-glass-card-program", programInner) },
     { id: "bg-glass-sec-details", label: "قسم: التفاصيل والمكان", node: <DetailsBlock /> },
+    ...(isV6 ? [{ id: "bg-glass-sec-venue6", label: "قسم: موقع الحفل (خريطة)", node: card("bg-glass-card-venue", venueV6Inner) }] : []),
     { id: "bg-glass-sec-closing", label: "قسم: الدعاء الختامي", node: card("bg-glass-card-closing", closingInner) },
     { id: "bg-glass-sec-gallery", label: "قسم: المعرض", node: galleryUi },
     ...(isV6
@@ -999,9 +1119,29 @@ export default function GlassTemplateView({
     ...secCfg.order.map((id) => secDefs.find((d) => d.id === id)).filter(Boolean),
     ...secDefs.filter((d) => !secCfg.order.includes(d.id)),
   ] as typeof secDefs
+  const coverUi = (
+    <div style={{ position: "relative", height: "100dvh", width: "calc(100% + 48px)", margin: "0 -24px", marginBottom: -40, pointerEvents: "none", overflow: "hidden" }}>
+      <EditableBackground
+        id="bg-glass-cover"
+        position="absolute"
+        className="absolute inset-0"
+        style={{ top: 0, left: 0, width: "100%", height: "100%", backgroundImage: `url("${SUNSET_SCENE}")`, backgroundSize: "cover", backgroundPosition: "center", WebkitMaskImage: "linear-gradient(to bottom,#000 78%,transparent)", maskImage: "linear-gradient(to bottom,#000 78%,transparent)" }}
+      />
+      <div className="absolute inset-x-0 text-center" style={{ top: "13%", color: "#fff4dc", textShadow: "0 3px 22px rgba(40,20,5,.55)" }}>
+        <EditableText id="glass-cover-title" as="div" className="ruqaa" style={{ fontSize: 64, lineHeight: 1.15, color: "#ffe7ad" }}>دعوة زفاف</EditableText>
+        <EditableText id="glass-cover-names" as="div" className="mt-3" style={{ fontFamily: "Amiri, serif", fontSize: 30 }}>{`${inv.groom || "العريس"} & ${inv.bride || "العروس"}`}</EditableText>
+        {(inv.date || evDate) && (
+          <EditableText id="glass-cover-date" as="div" className="mt-4 text-sm" style={{ letterSpacing: 2, opacity: 0.92, direction: "ltr" }}>
+            {evDate && !isNaN(evDate.getTime()) ? `${pad(evDate.getDate())} . ${pad(evDate.getMonth() + 1)} . ${evDate.getFullYear()}` : inv.date}
+          </EditableText>
+        )}
+      </div>
+      <div className="absolute inset-x-0 text-center text-xs" style={{ bottom: 34, color: "#6d5444", opacity: 0.8 }}>اسحب للأسفل ⌄</div>
+    </div>
+  )
   const flowUi = (
     <div className="w-full flex flex-col items-center px-6">
-      {gap(1080)}
+      {isV6 ? coverUi : gap(1080)}
       {secOrdered
         .filter((d) => editable || !(inv.textStyles?.[d.id] as any)?.hidden)
         .map((d, i) => {
@@ -1070,7 +1210,7 @@ export default function GlassTemplateView({
             pointerEvents: "none",
           }}
         >
-          <div style={{ position: "absolute", inset: 0, backgroundImage: "radial-gradient(rgba(255,255,255,.35) 1px, transparent 1.4px)", backgroundSize: "18px 18px", opacity: 0.6 }} />
+          <div style={{ position: "absolute", inset: 0, backgroundImage: `url("${ENV_EMBOSS}")`, backgroundSize: "72px 72px", opacity: 0.75, mixBlendMode: "soft-light" }} />
         </EditableBackground>
       ))}
       {/* خطوط الطيّ */}
@@ -1391,7 +1531,12 @@ export default function GlassTemplateView({
                   id="bg-glass-page"
                   position="sticky"
                   className="top-0 w-full z-0"
-                  style={{ height: "100dvh", ...sectionStyle(bg) }}
+                  style={{
+                    height: "100dvh",
+                    ...(isV6
+                      ? { backgroundImage: `url("${BRANCHES_SIDES}"), url("${bg}")`, backgroundSize: "100% 100%, cover", backgroundPosition: "center, center", backgroundRepeat: "no-repeat, no-repeat" }
+                      : sectionStyle(bg)),
+                  }}
                 />
                 <div className="relative z-10" style={{ marginTop: "-100dvh", pointerEvents: "none" }}>
                   <AddedTexts />
@@ -1421,6 +1566,7 @@ export default function GlassTemplateView({
               { id: "bg-glass-card-closing", label: "🪟 بطاقة الدعاء الختامي" },
               ...(isV6
                 ? [
+                    { id: "bg-glass-card-story", label: "🪟 بطاقة قصتنا" },
                     { id: "bg-glass-card-gifts", label: "🪟 بطاقة الهدايا والحصالة" },
                     { id: "bg-glass-card-contact", label: "🪟 بطاقة تواصلوا معنا" },
                     { id: "bg-glass-envelope", label: "✉️ ظرف الفتح (اللون/الصورة)" },
