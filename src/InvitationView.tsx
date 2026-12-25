@@ -900,7 +900,7 @@ function WisalTemplateView({
         }
       }
 
-      if (!editable && isWishesOn(inv) && (noAttend || attendance === "نعم") && guestNote.trim() && guestName.trim()) void postWish(inv, guestName, guestNote)
+      if (!editable && (noAttend || (isWishesOn(inv) && attendance === "نعم")) && guestNote.trim() && guestName.trim()) void postWish(inv, guestName, guestNote)
       setSubmitted(true)
     } finally {
       setIsSubmitting(false)
@@ -1986,7 +1986,7 @@ function WisalTemplateTwoView({
         }
       }
 
-      if (!editable && isWishesOn(inv) && (noAttend || attendance === "نعم") && guestNote.trim() && guestName.trim()) void postWish(inv, guestName, guestNote)
+      if (!editable && (noAttend || (isWishesOn(inv) && attendance === "نعم")) && guestNote.trim() && guestName.trim()) void postWish(inv, guestName, guestNote)
       setSubmitted(true)
     } finally {
       setIsSubmitting(false)
@@ -3116,7 +3116,7 @@ function WisalTemplateThreeView({
         }
       }
 
-      if (!editable && isWishesOn(inv) && (noAttend || attendance === "نعم") && guestNote.trim() && guestName.trim()) void postWish(inv, guestName, guestNote)
+      if (!editable && (noAttend || (isWishesOn(inv) && attendance === "نعم")) && guestNote.trim() && guestName.trim()) void postWish(inv, guestName, guestNote)
       setSubmitted(true)
     } finally {
       setIsSubmitting(false)
