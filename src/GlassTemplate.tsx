@@ -89,7 +89,7 @@ function Timeline({ items, seal }: { items: { label: string; time: string }[]; s
   const ref = useRef<HTMLDivElement>(null)
   const dotRef = useRef<HTMLDivElement>(null)
   const [reached, setReached] = useState(0)
-  const ROW = 58
+  const ROW = seal ? 92 : 58
   const H = items.length * ROW
   useEffect(() => {
     const el = ref.current
@@ -133,6 +133,31 @@ function Timeline({ items, seal }: { items: { label: string; time: string }[]; s
         const on = i < reached
         return (
           <div key={i} className="grid items-center" style={{ height: ROW, gridTemplateColumns: "1fr 28px 1fr" }}>
+            {seal ? (
+              <>
+                <div style={{ gridColumn: i % 2 === 0 ? 1 : 3, gridRow: 1, opacity: on ? 1 : 0.55, transform: on ? "none" : `translateX(${i % 2 === 0 ? 14 : -14}px)`, transition: "all .7s cubic-bezier(.22,.61,.36,1)" }}>
+                  <div style={{ background: "rgba(255,250,242,.62)", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", border: "1px solid rgba(255,255,255,.7)", borderRadius: 18, padding: "9px 12px", boxShadow: "0 8px 24px rgba(90,50,20,.10)", textAlign: i % 2 === 0 ? "right" : "left" }}>
+                    <EditableText id={`schedule-item-${i}-time`} as="div" style={{ direction: "ltr", fontSize: 12, letterSpacing: 1.5, color: "#a5281f", fontWeight: 700, textAlign: i % 2 === 0 ? "right" : "left" }}>{it.time}</EditableText>
+                    <EditableText id={`schedule-item-${i}-label`} as="div" style={{ fontFamily: "Amiri, serif", fontSize: 16, lineHeight: 1.45, marginTop: 2 }}>{it.label}</EditableText>
+                  </div>
+                </div>
+            <div className="flex justify-center" style={{ gridColumn: 2, gridRow: 1 }}>
+              <span
+                style={{
+                  width: on ? 16 : 10,
+                  height: on ? 16 : 10,
+                  borderRadius: 99,
+                  background: seal
+                    ? on ? "radial-gradient(circle at 35% 30%, #d9574a 0%, #a5281f 70%)" : "rgba(165,40,31,.28)"
+                    : on ? "#2b2623" : "rgba(60,48,40,.35)",
+                  boxShadow: on ? (seal ? "0 0 0 5px rgba(165,40,31,.16), inset 0 -2px 3px rgba(60,0,0,.35)" : "0 0 0 6px rgba(43,38,35,.14)") : "none",
+                  transition: "all .6s cubic-bezier(.22,.61,.36,1)",
+                }}
+              />
+            </div>
+              </>
+            ) : (
+              <>
             <EditableText id={`schedule-item-${i}-label`} as="span" className="text-[15px] font-medium text-right pr-1">{it.label}</EditableText>
             <div className="flex justify-center">
               <span
@@ -149,6 +174,8 @@ function Timeline({ items, seal }: { items: { label: string; time: string }[]; s
               />
             </div>
             <EditableText id={`schedule-item-${i}-time`} as="span" className="text-sm text-left pl-1" style={{ direction: "ltr", opacity: 0.8 }}>{it.time}</EditableText>
+              </>
+            )}
           </div>
         )
       })}
@@ -758,9 +785,9 @@ export default function GlassTemplateView({
 
   // ── ستايلات مشتركة ──
   const glass: React.CSSProperties = {
-    background: "rgba(255,255,255,.22)",
-    backdropFilter: "blur(18px) saturate(1.25)",
-    WebkitBackdropFilter: "blur(18px) saturate(1.25)",
+    background: isV6 ? "rgba(255,248,238,.58)" : "rgba(255,255,255,.22)",
+    backdropFilter: isV6 ? "blur(26px) saturate(1.3)" : "blur(18px) saturate(1.25)",
+    WebkitBackdropFilter: isV6 ? "blur(26px) saturate(1.3)" : "blur(18px) saturate(1.25)",
     border: "1px solid rgba(255,255,255,.45)",
     boxShadow: "0 10px 40px rgba(60,30,20,.12), inset 0 1px 0 rgba(255,255,255,.5)",
   }
