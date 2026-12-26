@@ -1884,10 +1884,8 @@ function InvitationForm({
                   تعديلات عليها لحالها بدون ما تأثر على القالبين 1 و2
                 </span>
               </span>
-            {inv.templateType === "wisal4" && (
             </label>
-            )}
-            {inv.templateType === "wisal5" && (
+            {inv.templateType === "wisal4" && (
             <label
               className={`flex-1 flex items-start gap-3 rounded-lg px-4 py-3 cursor-pointer border ${
                 inv.templateType === "wisal4"
@@ -1910,6 +1908,7 @@ function InvitationForm({
               </span>
             </label>
             )}
+            {inv.templateType === "wisal5" && (
             <label
               className={`flex-1 flex items-start gap-3 rounded-lg px-4 py-3 cursor-pointer border ${
                 inv.templateType === "wisal5"
@@ -1931,6 +1930,7 @@ function InvitationForm({
                 </span>
               </span>
             </label>
+            )}
             <label
               className={`flex-1 flex items-start gap-3 rounded-lg px-4 py-3 cursor-pointer border ${
                 inv.templateType === "wisal6" ? "border-[#D4AF37] bg-[#fdf8ee]" : "border-[#e5d9c3]"
