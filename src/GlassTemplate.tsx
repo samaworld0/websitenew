@@ -553,6 +553,56 @@ function SecBadge({ id, n }: { id: string; n: number }) {
   )
 }
 
+// ظهور تدريجي للقسم لما يدخل الشاشة (القالب 6)
+function Reveal({ children, on }: { children: ReactNode; on: boolean }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [seen, setSeen] = useState(!on)
+  useEffect(() => {
+    if (!on || seen) return
+    const el = ref.current
+    if (!el || typeof IntersectionObserver === "undefined") { setSeen(true); return }
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setSeen(true); io.disconnect() } }, { threshold: 0.12 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [on, seen])
+  return (
+    <div ref={ref} className="w-full flex flex-col items-center" style={on ? { opacity: seen ? 1 : 0, transform: seen ? "none" : "translateY(46px) scale(.97)", transition: "opacity .9s ease, transform 1s cubic-bezier(.2,.7,.2,1)" } : undefined}>
+      {children}
+    </div>
+  )
+}
+
+// بتلات وشرر ذهبي ينزل + طيور تمر (القالب 6)
+function V6Fx() {
+  const petals = Array.from({ length: 14 }, (_, i) => ({ l: (i * 37 + 8) % 100, d: 9 + (i * 5) % 8, dl: -((i * 3.1) % 12), s: 8 + (i * 7) % 10, c: i % 3 }))
+  const cols = ["#f3c4c0", "#e9a7a6", "#ffe3a8"]
+  return (
+    <div style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
+      <style>{`
+        @keyframes v6fall{0%{transform:translate3d(0,-8vh,0) rotate(0deg);opacity:0}10%{opacity:.9}90%{opacity:.8}100%{transform:translate3d(var(--dx),108vh,0) rotate(540deg);opacity:0}}
+        @keyframes v6fly{0%{transform:translateX(-30vw) translateY(0)}50%{transform:translateX(50vw) translateY(-18px)}100%{transform:translateX(130vw) translateY(6px)}}
+        @keyframes v6sun{0%,100%{opacity:.55;transform:scale(1)}50%{opacity:.95;transform:scale(1.12)}}
+        @keyframes v6tw{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:1;transform:scale(1)}}
+        @media (prefers-reduced-motion:reduce){.v6fx *{animation:none!important}}
+      `}</style>
+      <div className="v6fx" style={{ position: "absolute", inset: 0 }}>
+        <div style={{ position: "absolute", left: "50%", top: "58%", width: 300, height: 300, marginLeft: -150, marginTop: -150, borderRadius: "50%", background: "radial-gradient(circle,rgba(255,226,150,.65),transparent 65%)", animation: "v6sun 5s ease-in-out infinite" }} />
+        {petals.map((p, i) => (
+          <span key={i} style={{ position: "absolute", top: 0, left: `${p.l}%`, width: p.s, height: p.s * 1.5, background: cols[p.c], borderRadius: "70% 0 70% 0", opacity: 0, ["--dx" as any]: `${(i % 2 ? 1 : -1) * (30 + (i * 11) % 60)}px`, animation: `v6fall ${p.d}s linear ${p.dl}s infinite` }} />
+        ))}
+        {Array.from({ length: 12 }, (_, i) => (
+          <span key={"s" + i} style={{ position: "absolute", left: `${(i * 53 + 11) % 96}%`, top: `${(i * 29 + 7) % 70}%`, width: 5, height: 5, borderRadius: "50%", background: "#ffe9a8", boxShadow: "0 0 10px 3px rgba(255,226,140,.9)", opacity: 0, animation: `v6tw ${2.4 + (i % 4) * 0.7}s ease-in-out ${(i % 6) * 0.5}s infinite` }} />
+        ))}
+        {[0, 1].map((i) => (
+          <svg key={i} width="34" height="14" viewBox="0 0 34 14" style={{ position: "absolute", top: `${20 + i * 9}%`, left: 0, animation: `v6fly ${22 + i * 9}s linear ${i * -8}s infinite` }}>
+            <path d="M1 9q8-10 16 0q8-10 16 0" fill="none" stroke="#3b2418" strokeWidth="2" strokeLinecap="round" opacity=".7" />
+          </svg>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export default function GlassTemplateView({
   inv,
   editable = false,
@@ -1127,6 +1177,7 @@ export default function GlassTemplateView({
         className="absolute inset-0"
         style={{ top: 0, left: 0, width: "100%", height: "100%", backgroundImage: `url("${SUNSET_SCENE}")`, backgroundSize: "cover", backgroundPosition: "center", WebkitMaskImage: "linear-gradient(to bottom,#000 78%,transparent)", maskImage: "linear-gradient(to bottom,#000 78%,transparent)" }}
       />
+      <V6Fx />
       <div className="absolute inset-x-0 text-center" style={{ top: "13%", color: "#fff4dc", textShadow: "0 3px 22px rgba(40,20,5,.55)" }}>
         <EditableText id="glass-cover-title" as="div" className="ruqaa" style={{ fontSize: 64, lineHeight: 1.15, color: "#ffe7ad" }}>دعوة زفاف</EditableText>
         <EditableText id="glass-cover-names" as="div" className="mt-3" style={{ fontFamily: "Amiri, serif", fontSize: 30 }}>{`${inv.groom || "العريس"} & ${inv.bride || "العروس"}`}</EditableText>
@@ -1149,7 +1200,7 @@ export default function GlassTemplateView({
           return (
             <Fragment key={d.id}>
               {i > 0 && gap(200)}
-              <div className="w-full flex flex-col items-center" data-ghost={off ? "1" : undefined} style={{ opacity: off ? 0.35 : 1 }}>{d.node}</div>
+              <div className="w-full flex flex-col items-center" data-ghost={off ? "1" : undefined} style={{ opacity: off ? 0.35 : 1 }}><Reveal on={isV6 && !editable}>{d.node}</Reveal></div>
             </Fragment>
           )
         })}
