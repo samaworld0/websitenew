@@ -959,7 +959,7 @@ function WisalTemplateView({
         .royal-scroll {
           -webkit-overflow-scrolling: touch;
           overscroll-behavior-y: contain;
-          touch-action: pan-y;
+          touch-action: pan-x pan-y pinch-zoom;
         }
         .custom-font-ruqaa { font-family: 'Aref Ruqaa', serif; }
         .custom-font-amiri { font-family: 'Amiri', serif; }
@@ -2055,7 +2055,7 @@ function WisalTemplateTwoView({
         .royal-scroll {
           -webkit-overflow-scrolling: touch;
           overscroll-behavior-y: contain;
-          touch-action: pan-y;
+          touch-action: pan-x pan-y pinch-zoom;
         }
         .custom-font-ruqaa { font-family: 'Aref Ruqaa', serif; }
         .custom-font-amiri { font-family: 'Amiri', serif; }
@@ -3191,7 +3191,7 @@ function WisalTemplateThreeView({
         .royal-scroll {
           -webkit-overflow-scrolling: touch;
           overscroll-behavior-y: contain;
-          touch-action: pan-y;
+          touch-action: pan-x pan-y pinch-zoom;
         }
         .custom-font-ruqaa { font-family: 'Aref Ruqaa', serif; }
         .custom-font-amiri { font-family: 'Amiri', serif; }
