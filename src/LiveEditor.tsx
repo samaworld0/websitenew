@@ -59,6 +59,7 @@ export interface TextStyle {
   // إطفاء محتويات القسم فقط (EditableBackground): كل ما داخل القسم من نصوص
   // وصور وبطاقات يختفي، وتبقى خلفية القسم (لون/صورة/فيديو) وحجمه فاضيين.
   hideContents?: boolean
+  contentsDeleted?: boolean // حذف نهائي لكل عناصر القسم: ما تنرندر لا بالمحرر ولا للزوار
   clearContents?: boolean // مع hideContents: للزوار ما نرندر المحتوى أبداً فيصغر القسم
   // --- أحجام الأقسام (EditableBackground) ---
   // أدنى ارتفاع للقسم كنسبة % من ارتفاع الشاشة (vh). غير محدد = تلقائي.
@@ -1383,7 +1384,7 @@ export function EditableBackground({
           🚫 هذا القسم مخفي عن الزوار
         </div>
       )}
-      {st.hideContents && st.clearContents && !editable ? null : st.hideContents ? (
+      {st.contentsDeleted || (st.hideContents && st.clearContents && !editable) ? null : st.hideContents ? (
         // نبقي المحتوى بمكانه (حتى يبقى ارتفاع القسم نفسه) لكن غير مرئي
         // للزوار؛ بوضع التصميم نعرضه باهتاً حتى تقدرين ترجعينه.
         <div
@@ -1963,6 +1964,16 @@ export function EditPanel() {
             <p style={{ fontSize: 10, opacity: 0.6, margin: "4px 0 0" }}>
               يمسح كل النصوص والصور والبطاقات بالقسم دفعة وحدة ويترك الخلفية فاضية. تقدرين ترجعينها بأي وقت.
             </p>
+            <button
+              style={{ ...btn, width: "100%", marginTop: 8, borderColor: st.contentsDeleted ? "#B8862F" : "#8B2A2A", color: st.contentsDeleted ? undefined : "#FF9A9A" }}
+              onClick={() => {
+                if (st.contentsDeleted) { updateStyle(selectedId, { contentsDeleted: undefined }); return }
+                if (!window.confirm("حذف كل عناصر هذا القسم نهائياً من الدعوة؟ (تقدرين ترجعينها بزر التراجع ↩ أو بزر الإرجاع)")) return
+                updateStyle(selectedId, { contentsDeleted: true })
+              }}
+            >
+              {st.contentsDeleted ? "↩ إرجاع عناصر القسم المحذوفة" : "🗑 حذف كل عناصر القسم نهائياً من الدعوة"}
+            </button>
             {st.hideContents && (
               <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, marginTop: 6, cursor: "pointer" }}>
                 <input
