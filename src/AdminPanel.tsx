@@ -3270,6 +3270,7 @@ function InvitationRow({
       try { lines.push("", `رابط جدول العميل: ${await createGuestViewLink(inv)}`) } catch (e: any) { problems.push("جدول العميل: " + e.message) }
       try { lines.push("", `رابط الاستقبال: ${await getOrCreateDoorLink(inv)}`) } catch (e: any) { problems.push("الاستقبال: " + e.message) }
     }
+    lines.push("", "ملاحظة ⚠️ : يتم مشاركة رابط الدعوة فقط مع الحضور بقية الروابط خاصة فيك")
     const text = lines.join("\n")
     try {
       await navigator.clipboard.writeText(text)
