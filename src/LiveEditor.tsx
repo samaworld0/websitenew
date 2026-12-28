@@ -751,12 +751,14 @@ export function EditableText({
   as = "span",
   className,
   style,
+  linked,
   children,
 }: {
   id: string
   as?: string
   className?: string
   style?: React.CSSProperties
+  linked?: boolean // نص مقترن بموعد المناسبة: يتبع التاريخ دائماً ولا يتجمّد بتعديل قديم
   children: ReactNode
 }) {
   const { editable, styles, selectedId, setSelectedId, updateStyle, zoom } = useEditMode()
@@ -774,7 +776,7 @@ export function EditableText({
   }, [currentStyle?.font, currentStyle?.fontUrl])
 
   const Tag = as as any
-  const displayChildren = currentStyle?.text !== undefined ? currentStyle.text : children
+  const displayChildren = !linked && currentStyle?.text !== undefined ? currentStyle.text : children
 
   // نمط ظهور النص بالتمرير: نمط العنصر نفسه، وإلا النمط العام (text-reveal-all)
   const revealStyle = currentStyle?.reveal ?? styles["text-reveal-all"]?.reveal

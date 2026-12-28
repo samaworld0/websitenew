@@ -1,3 +1,4 @@
+import AutoScrollButton from "./AutoScrollButton"
 import { useState, useEffect, useRef, useContext, type RefObject, type ReactNode } from "react"
 import { Invitation, TextStyle, CustomFont } from "./types"
 import { submitRSVP, uploadMedia } from "./backend"
@@ -4018,6 +4019,9 @@ introPoster=${tail(inv.introPoster)}
 doorScreenBg img=${tail(ts["door-screen-bg"]?.imageUrl)} vid=${tail(ts["door-screen-bg"]?.videoUrl)}
 heroBg=${tail(inv.heroBg)} doorBgVideo=${tail(inv.doorBgVideo)}`}
         </div>
+      )}
+      {!editable && (inv.textStyles as any)?.["auto-scroll"]?.hidden && (
+        <AutoScrollButton defaultSpeed={Number((inv.textStyles as any)["auto-scroll"].speedPx) || 40} />
       )}
       {inv.templateType === "wisal" ? (
         <WisalTemplateView

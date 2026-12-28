@@ -868,7 +868,7 @@ export default function GlassTemplateView({
         <div style={{ background: "linear-gradient(180deg,#e9a7a3,#d98984)", color: "#fff", padding: "12px 0", position: "relative" }}>
           <span style={{ position: "absolute", top: -6, left: "24%", width: 10, height: 22, borderRadius: 6, background: "#7a5a45" }} />
           <span style={{ position: "absolute", top: -6, right: "24%", width: 10, height: 22, borderRadius: 6, background: "#7a5a45" }} />
-          <EditableText id="glass-cal-month" as="div" className="text-lg font-bold" style={{ letterSpacing: 1 }}>{`${evDate.toLocaleString("ar", { month: "long" })} ${y}`}</EditableText>
+          <EditableText linked id="glass-cal-month" as="div" className="text-lg font-bold" style={{ letterSpacing: 1 }}>{`${evDate.toLocaleString("ar", { month: "long" })} ${y}`}</EditableText>
         </div>
         <div className="grid grid-cols-7 gap-y-1 px-4 pt-3 pb-2 text-[12px]" dir="rtl" style={{ color: "#8a7561" }}>
           {heads.map((h) => <span key={h}>{h}</span>)}
@@ -895,7 +895,7 @@ export default function GlassTemplateView({
           <div style={{ background: "#474745", color: "#fff", borderRadius: "32px 32px 0 0", padding: "10px 0", fontWeight: 700, fontSize: 18, letterSpacing: 1, position: "relative" }}>
             <span style={{ position: "absolute", top: 8, left: 14, width: 9, height: 9, borderRadius: 99, background: "rgba(255,255,255,.65)" }} />
             <span style={{ position: "absolute", top: 8, right: 14, width: 9, height: 9, borderRadius: 99, background: "rgba(255,255,255,.65)" }} />
-            <EditableText id="glass-cal-month" as="span">{evDate.toLocaleString("en-US", { month: "long" })}</EditableText>
+            <EditableText linked id="glass-cal-month" as="span">{evDate.toLocaleString("en-US", { month: "long" })}</EditableText>
           </div>
           <div className="py-5 px-4" style={{ color: "#474745" }}>
             <EditableText id="glass-cal-day" as="div" className="font-bold leading-none" style={{ fontSize: 84 }}>{pad(evDate.getDate())}</EditableText>

@@ -132,17 +132,17 @@ export function SaveTheDateSection({ inv }: { inv: Invitation }) {
           className="py-5 text-white font-bold"
           style={{ borderRadius: "28px 28px 0 0", backgroundImage: "linear-gradient(135deg,#A87FBF,#7E5694)", fontSize: 20 }}
         >
-          <EditableText id="savedate-month">{`${AR_MONTHS[d.getMonth()]} ${d.getFullYear()}`}</EditableText>
+          <EditableText linked id="savedate-month">{`${AR_MONTHS[d.getMonth()]} ${d.getFullYear()}`}</EditableText>
         </EditableBackground>
         <div className="px-5 pt-6 pb-6">
           <div style={{ color: "#8B7A62", fontWeight: 700, fontSize: 19 }}>
-            <EditableText id="savedate-weekday">{AR_DAYS[d.getDay()]}</EditableText>
+            <EditableText linked id="savedate-weekday">{AR_DAYS[d.getDay()]}</EditableText>
           </div>
           <div style={{ color: "#A87FBF", fontSize: 96, lineHeight: 1.1, margin: "12px 0 6px", fontFamily: "Amiri, serif" }}>
-            <EditableText id="savedate-day">{String(d.getDate())}</EditableText>
+            <EditableText linked id="savedate-day">{String(d.getDate())}</EditableText>
           </div>
           <div style={{ color: "#3A2C1E", fontWeight: 700, fontSize: 18 }}>
-            <EditableText id="savedate-time">{timePhrase(d)}</EditableText>
+            <EditableText linked id="savedate-time">{timePhrase(d)}</EditableText>
           </div>
           <div style={{ borderTop: "1px dashed #D9D0C2", margin: "22px 0 16px" }} />
           <div style={{ color: "#8B7A62", fontSize: 14, fontWeight: 600, marginBottom: 14 }}>

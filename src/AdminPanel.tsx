@@ -2046,6 +2046,47 @@ function InvitationForm({
           </span>
         </label>
 
+        <div className="sm:col-span-2 rounded-lg px-4 py-3 border border-[#e5d9c3]">
+          <label className="flex items-start gap-3 cursor-pointer">
+            <input
+              type="checkbox"
+              className="mt-1 h-4 w-4 accent-[#D4AF37]"
+              checked={!!(inv.textStyles as any)?.["auto-scroll"]?.hidden}
+              onChange={(e) =>
+                setInv((prev) => {
+                  const st: any = { ...(prev.textStyles || {}) }
+                  if (e.target.checked) st["auto-scroll"] = { ...(st["auto-scroll"] || {}), hidden: true }
+                  else delete st["auto-scroll"]
+                  return { ...prev, textStyles: st }
+                })
+              }
+            />
+            <span className="text-sm">
+              <span className="font-bold block">⏬ زر التمرير التلقائي للضيوف</span>
+              <span className="text-[#8a7561]">يطلع للضيف زر صغير يمرّر الدعوة لحاله، وهو يتحكم بالسرعة بشريط يظهر عند التشغيل. يتوقف إذا لمس الشاشة.</span>
+            </span>
+          </label>
+          {!!(inv.textStyles as any)?.["auto-scroll"]?.hidden && (
+            <div className="mt-3 flex items-center gap-3 text-xs">
+              <span>السرعة الابتدائية:</span>
+              <input
+                type="range"
+                min={10}
+                max={200}
+                step={5}
+                value={Number((inv.textStyles as any)["auto-scroll"].speedPx) || 40}
+                onChange={(e) =>
+                  setInv((prev) => ({
+                    ...prev,
+                    textStyles: { ...(prev.textStyles || {}), "auto-scroll": { ...((prev.textStyles as any)?.["auto-scroll"] || {}), hidden: true, speedPx: Number(e.target.value) } } as any,
+                  }))
+                }
+              />
+              <span>{Number((inv.textStyles as any)["auto-scroll"].speedPx) || 40}</span>
+            </div>
+          )}
+        </div>
+
         <HeroBackgroundField
           label='صورة أو مقطع شاشة "اضغط لفتح الدعوة"'
           hint='الصورة أو المقطع اللي يظهر بالبداية خلف "اضغط لفتح الدعوة" قبل ما يضغط الضيف — ارفع أي وحدة منهم وبتنحط تلقائياً'
