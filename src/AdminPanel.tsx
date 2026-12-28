@@ -3486,7 +3486,7 @@ function InvitationRow({
 
         <div className="flex flex-wrap gap-2 mt-auto">
           <button
-            onClick={() => onDesignEdit(inv)}
+            onClick={() => window.open(`${window.location.pathname}?admin=1&design=${inv.id}`, "_blank")}
             className="flex-1 min-w-[140px] px-3 py-2 rounded-full text-xs font-bold bg-[#4A2B32] text-white hover:bg-[#3a2027] transition-colors"
           >
             🎨 تعديل التصميم مباشر
@@ -3766,6 +3766,24 @@ export default function AdminPanel({
       setCheckingSession(false)
     })
   }, [])
+
+  // فتح المحرر المباشر بصفحة جديدة: الرابط ?admin=1&design=ID (أو design=home)
+  const autoDesignDone = useRef(false)
+  useEffect(() => {
+    if (!authed || autoDesignDone.current) return
+    const d = new URLSearchParams(window.location.search).get("design")
+    if (!d) return
+    if (d === "home") {
+      autoDesignDone.current = true
+      setDesignEditingHome(true)
+      return
+    }
+    const found = invitations.find((i) => String(i.id) === d)
+    if (found) {
+      autoDesignDone.current = true
+      setDesignEditingInv(found)
+    }
+  }, [authed, invitations])
 
   const handleLogout = async () => {
     await signOut()
@@ -4097,7 +4115,7 @@ export default function AdminPanel({
                 </p>
               </div>
               <button
-                onClick={() => setDesignEditingHome(true)}
+                onClick={() => window.open(`${window.location.pathname}?admin=1&design=home`, "_blank")}
                 className="px-4 py-2.5 rounded-full text-sm font-bold bg-[#B8862F] text-white shadow-sm shrink-0"
               >
                 🎨 فتح المحرر المباشر
