@@ -2874,6 +2874,21 @@ function SiteSettingsForm({
           folder="logo"
           onChange={(url) => set("logoImageUrl", url)}
         />
+
+        <MediaUploadField
+          label="صورة معاينة رابط الموقع (واتساب / ديسكورد / تيليجرام)"
+          hint="الصورة اللي تظهر لما ترسلين رابط الموقع الرئيسي samainvite.com بدون دعوة. الأفضل مقاس 1200×630. لو الرابط انرسل قبل، الواتساب قد يخزّن القديمة لفترة، وتقدرين تضيفين ?v=2 آخر الرابط لتجديدها."
+          accept="image/*"
+          kind="image"
+          value={settings.homeTextStyles?.["share-image"]?.imageUrl || ""}
+          folder="share-image"
+          onChange={(url) =>
+            set("homeTextStyles", {
+              ...(settings.homeTextStyles || {}),
+              "share-image": { ...(settings.homeTextStyles?.["share-image"] || {}), imageUrl: url || undefined },
+            })
+          }
+        />
       </fieldset>
 
       <fieldset className="grid grid-cols-1 sm:grid-cols-2 gap-4">

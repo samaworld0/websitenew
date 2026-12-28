@@ -100,6 +100,20 @@ export default async function handler(req: any, res: any) {
         /* نبقى بدون صورة */
       }
     }
+  } else if (!previewId) {
+    // الصفحة الرئيسية: صورة معاينة اختيارية من إعدادات الواجهة
+    try {
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/site_settings?id=eq.1&select=homeTextStyles`, {
+        headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
+      })
+      if (r.ok) {
+        const rows: any = await r.json()
+        const img = rows?.[0]?.homeTextStyles?.["share-image"]?.imageUrl
+        if (typeof img === "string" && /^https?:\/\//.test(img)) image = img
+      }
+    } catch {
+      /* نبقى على الصورة الافتراضية */
+    }
   } else if (previewId && /^\d+$/.test(previewId)) {
     try {
       const r = await fetch(
