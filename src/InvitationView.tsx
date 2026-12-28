@@ -4021,7 +4021,7 @@ heroBg=${tail(inv.heroBg)} doorBgVideo=${tail(inv.doorBgVideo)}`}
         </div>
       )}
       {!editable && (inv.textStyles as any)?.["auto-scroll"]?.hidden && (
-        <AutoScrollButton defaultSpeed={Number((inv.textStyles as any)["auto-scroll"].speedPx) || 40} />
+        <AutoScrollButton speed={Number((inv.textStyles as any)["auto-scroll"].speedPx) || 40} />
       )}
       {inv.templateType === "wisal" ? (
         <WisalTemplateView

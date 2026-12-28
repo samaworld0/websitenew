@@ -1,48 +1,69 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef } from "react"
+import { useOpenPhase } from "./PetalsOverlay"
 
-// زر تمرير تلقائي للضيوف: يمرّر الدعوة لحاله بالسرعة اللي تحددها صاحبة الدعوة من الأدمن.
-// يتفعّل من الأدمن: textStyles["auto-scroll"] = { hidden: true, speedPx }.
-export default function AutoScrollButton({ defaultSpeed = 40 }: { defaultSpeed?: number }) {
-  const [on, setOn] = useState(false)
-  const speedRef = useRef(defaultSpeed)
-  speedRef.current = defaultSpeed
+// تمرير تلقائي: بعد ما تنفتح الدعوة تبدأ تنزل لحالها بالسرعة اللي تحددها صاحبة الدعوة
+// من الأدمن (textStyles["auto-scroll"] = { hidden: true, speedPx }). بدون أزرار للضيف.
+// إذا لمس الضيف الشاشة أو حرّك العجلة يتوقف، ويكمل تلقائياً بعد 4 ثواني من السكون.
+export default function AutoScroll({ speed = 40 }: { speed?: number }) {
+  const phase = useOpenPhase()
+  const speedRef = useRef(speed)
+  speedRef.current = speed
 
   useEffect(() => {
-    if (!on) return
-    const el = document.querySelector<HTMLElement>(".royal-scroll, .glass-scroll")
-    if (!el) { setOn(false); return }
+    if (phase !== "open") return
     let raf = 0
-    let last = performance.now()
-    let pos = el.scrollTop
-    const stop = () => setOn(false)
+    let resume = 0
+    let paused = false
+    let last = 0
+    let pos = 0
+    let el: HTMLElement | null = null
+    let cancelled = false
+
     const tick = (t: number) => {
+      if (cancelled || !el) return
+      if (paused) { raf = requestAnimationFrame(tick); return }
       const dt = Math.min(0.1, (t - last) / 1000)
       last = t
       pos += speedRef.current * dt
       el.scrollTop = pos
-      if (el.scrollTop + el.clientHeight >= el.scrollHeight - 2) { setOn(false); return }
+      if (el.scrollTop + el.clientHeight >= el.scrollHeight - 2 && pos > el.scrollTop + 4) {
+        return // وصلنا النهاية
+      }
       raf = requestAnimationFrame(tick)
     }
-    raf = requestAnimationFrame(tick)
-    el.addEventListener("touchstart", stop, { passive: true })
-    el.addEventListener("wheel", stop, { passive: true })
-    return () => {
-      cancelAnimationFrame(raf)
-      el.removeEventListener("touchstart", stop)
-      el.removeEventListener("wheel", stop)
+    const pause = () => {
+      paused = true
+      window.clearTimeout(resume)
+      resume = window.setTimeout(() => {
+        if (!el) return
+        pos = el.scrollTop
+        last = performance.now()
+        paused = false
+      }, 4000)
     }
-  }, [on])
+    const start = window.setTimeout(() => {
+      el = document.querySelector<HTMLElement>(".royal-scroll, .glass-scroll")
+      if (!el) return
+      pos = el.scrollTop
+      last = performance.now()
+      el.addEventListener("touchstart", pause, { passive: true })
+      el.addEventListener("touchmove", pause, { passive: true })
+      el.addEventListener("wheel", pause, { passive: true })
+      raf = requestAnimationFrame(tick)
+    }, 1800)
 
-  return (
-    <div dir="rtl" style={{ position: "fixed", left: 12, bottom: 96, zIndex: 60, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 8 }}>
-      <button
-        type="button"
-        aria-label={on ? "إيقاف التمرير التلقائي" : "تمرير تلقائي"}
-        onClick={() => setOn((v) => !v)}
-        style={{ width: 44, height: 44, borderRadius: "50%", border: "1px solid rgba(255,255,255,.55)", background: "rgba(30,20,15,.62)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)", color: "#fff", fontSize: 18, cursor: "pointer", boxShadow: "0 4px 14px rgba(0,0,0,.3)" }}
-      >
-        {on ? "⏸" : "⏬"}
-      </button>
-    </div>
-  )
+    return () => {
+      cancelled = true
+      window.clearTimeout(start)
+      window.clearTimeout(resume)
+      cancelAnimationFrame(raf)
+      if (el) {
+        el.removeEventListener("touchstart", pause)
+        el.removeEventListener("touchmove", pause)
+        el.removeEventListener("wheel", pause)
+      }
+    }
+  }, [phase])
+
+  return null
 }

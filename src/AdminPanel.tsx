@@ -2062,8 +2062,8 @@ function InvitationForm({
               }
             />
             <span className="text-sm">
-              <span className="font-bold block">⏬ زر التمرير التلقائي للضيوف</span>
-              <span className="text-[#8a7561]">يطلع للضيف زر صغير يمرّر الدعوة لحاله بالسرعة اللي تحددينها تحت (الضيف ما يغيّرها). يتوقف إذا لمس الشاشة.</span>
+              <span className="font-bold block">⏬ تمرير تلقائي للدعوة</span>
+              <span className="text-[#8a7561]">بعد ما تنفتح الدعوة تنزل لحالها بالسرعة اللي تحددينها تحت، بدون أي زر للضيف. إذا لمس الشاشة يتوقف، ويكمل لحاله بعد 4 ثواني من السكون.</span>
             </span>
           </label>
           {!!(inv.textStyles as any)?.["auto-scroll"]?.hidden && (
