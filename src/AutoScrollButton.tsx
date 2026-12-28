@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react"
 
-// زر تمرير تلقائي للضيوف: يمرّر الدعوة لحاله بسرعة يتحكم فيها الضيف.
+// زر تمرير تلقائي للضيوف: يمرّر الدعوة لحاله بالسرعة اللي تحددها صاحبة الدعوة من الأدمن.
 // يتفعّل من الأدمن: textStyles["auto-scroll"] = { hidden: true, speedPx }.
 export default function AutoScrollButton({ defaultSpeed = 40 }: { defaultSpeed?: number }) {
   const [on, setOn] = useState(false)
-  const [speed, setSpeed] = useState(defaultSpeed)
-  const speedRef = useRef(speed)
-  speedRef.current = speed
+  const speedRef = useRef(defaultSpeed)
+  speedRef.current = defaultSpeed
 
   useEffect(() => {
     if (!on) return
@@ -36,13 +35,6 @@ export default function AutoScrollButton({ defaultSpeed = 40 }: { defaultSpeed?:
 
   return (
     <div dir="rtl" style={{ position: "fixed", left: 12, bottom: 96, zIndex: 60, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 8 }}>
-      {on && (
-        <div style={{ background: "rgba(30,20,15,.72)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)", color: "#fff", borderRadius: 16, padding: "8px 12px", display: "flex", alignItems: "center", gap: 8, fontSize: 11 }}>
-          <span>🐢</span>
-          <input type="range" min={10} max={200} step={5} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} style={{ width: 110, accentColor: "#D4AF37" }} />
-          <span>🐇</span>
-        </div>
-      )}
       <button
         type="button"
         aria-label={on ? "إيقاف التمرير التلقائي" : "تمرير تلقائي"}

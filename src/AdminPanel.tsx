@@ -2063,12 +2063,12 @@ function InvitationForm({
             />
             <span className="text-sm">
               <span className="font-bold block">⏬ زر التمرير التلقائي للضيوف</span>
-              <span className="text-[#8a7561]">يطلع للضيف زر صغير يمرّر الدعوة لحاله، وهو يتحكم بالسرعة بشريط يظهر عند التشغيل. يتوقف إذا لمس الشاشة.</span>
+              <span className="text-[#8a7561]">يطلع للضيف زر صغير يمرّر الدعوة لحاله بالسرعة اللي تحددينها تحت (الضيف ما يغيّرها). يتوقف إذا لمس الشاشة.</span>
             </span>
           </label>
           {!!(inv.textStyles as any)?.["auto-scroll"]?.hidden && (
             <div className="mt-3 flex items-center gap-3 text-xs">
-              <span>السرعة الابتدائية:</span>
+              <span>🐢 السرعة:</span>
               <input
                 type="range"
                 min={10}
