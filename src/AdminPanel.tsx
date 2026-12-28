@@ -1264,6 +1264,14 @@ function InvitationForm({
   }
 
   const handleCreateSheet = async () => {
+    const existing = resolveSheetLink(inv)
+    if (existing) {
+      const ok = window.confirm(
+        "⚠️ يوجد جدول مربوط بهذي الدعوة حالياً:\n" + existing +
+          "\n\nإنشاء جدول جديد راح يستبدله: الردود الجديدة تنكتب بالجدول الجديد فقط، والقديم يبقى بحسابك بدون ردود جديدة، ولازم ترسلين للعميل الرابط الجديد.\n\nتبين تكملين؟",
+      )
+      if (!ok) return
+    }
     setCreatingSheet(true)
     setSheetError("")
     const result = await createSheetForInvitation({
@@ -2518,7 +2526,7 @@ function InvitationForm({
               onClick={handleCreateSheet}
               className="text-xs font-bold text-[#8a7561] hover:text-[#2C1810]"
             >
-              🔄 إنشاء شيت جديد بدله
+              🔄 إنشاء شيت جديد بدله (يوجد جدول مربوط)
             </button>
           </div>
         )}
