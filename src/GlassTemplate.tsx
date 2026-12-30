@@ -1,3 +1,4 @@
+import { AR_MONTHS } from "./AddToCalendar"
 import { isMusicOff } from "./openStyle"
 import { setOpenPhase } from "./PetalsOverlay"
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react"
@@ -868,7 +869,7 @@ export default function GlassTemplateView({
         <div style={{ background: "linear-gradient(180deg,#e9a7a3,#d98984)", color: "#fff", padding: "12px 0", position: "relative" }}>
           <span style={{ position: "absolute", top: -6, left: "24%", width: 10, height: 22, borderRadius: 6, background: "#7a5a45" }} />
           <span style={{ position: "absolute", top: -6, right: "24%", width: 10, height: 22, borderRadius: 6, background: "#7a5a45" }} />
-          <EditableText linked id="glass-cal-month" as="div" className="text-lg font-bold" style={{ letterSpacing: 1 }}>{`${evDate.toLocaleString("ar", { month: "long" })} ${y}`}</EditableText>
+          <EditableText linked id="glass-cal-month" as="div" className="text-lg font-bold" style={{ letterSpacing: 1 }}>{`${AR_MONTHS[evDate.getMonth()]} ${y}`}</EditableText>
         </div>
         <div className="grid grid-cols-7 gap-y-1 px-4 pt-3 pb-2 text-[12px]" dir="rtl" style={{ color: "#8a7561" }}>
           {heads.map((h) => <span key={h}>{h}</span>)}
