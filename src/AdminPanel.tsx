@@ -2033,6 +2033,8 @@ function InvitationForm({
           onChange={(url) => set("introVideo", url)}
         />
 
+        <IntroDurationField inv={inv} setInv={setInv as any} />
+
         <label className="sm:col-span-2 flex items-start gap-3 rounded-lg px-4 py-3 cursor-pointer border border-[#e5d9c3]">
           <input
             type="checkbox"
@@ -3760,6 +3762,66 @@ function LoginGate({ onSuccess }: { onSuccess: () => void }) {
           {loading ? "جارِ الدخول..." : "دخول"}
         </button>
       </form>
+    </div>
+  )
+}
+
+// مدة فيديو الفتح: يعرض طول المقطع الفعلي، وتحددين كم ثانية يشتغل (أو كامل المقطع)
+function IntroDurationField({ inv, setInv }: { inv: any; setInv: (f: (p: any) => any) => void }) {
+  const src: string = inv.introVideo || "/videos/intro.mp4"
+  const [len, setLen] = useState<number | null | undefined>(undefined)
+  useEffect(() => {
+    let dead = false
+    setLen(undefined)
+    const v = document.createElement("video")
+    v.preload = "metadata"
+    v.muted = true
+    v.onloadedmetadata = () => { if (!dead) setLen(isFinite(v.duration) ? v.duration : null) }
+    v.onerror = () => { if (!dead) setLen(null) }
+    v.src = src
+    return () => { dead = true; v.removeAttribute("src"); v.load() }
+  }, [src])
+  const sound = !!inv.textStyles?.["intro-sound"]?.hidden
+  const raw = String(inv.textStyles?.["intro-duration"]?.text ?? "")
+  const setDur = (val: string) =>
+    setInv((prev: any) => {
+      const st: any = { ...(prev.textStyles || {}) }
+      if (val === "") delete st["intro-duration"]
+      else st["intro-duration"] = { ...(st["intro-duration"] || {}), text: val }
+      return { ...prev, textStyles: st }
+    })
+  const effective = raw === "full" ? len ?? null : raw && Number(raw) > 0 ? Number(raw) : sound ? len ?? null : 5
+  const tooLong = typeof effective === "number" && effective > 12
+  return (
+    <div className="sm:col-span-2 rounded-lg px-4 py-3 border border-[#e5d9c3] text-sm">
+      <div className="font-bold mb-1">⏱️ مدة فيديو الفتح</div>
+      <div className="text-xs text-[#8a7561] mb-2">
+        طول المقطع الحالي: {len === undefined ? "جاري القياس..." : len === null ? "ما قدرت أقيسه" : `${len.toFixed(1)} ثانية`}
+        {typeof effective === "number" ? ` — راح يشتغل ${effective.toFixed(effective % 1 ? 1 : 0)} ثانية` : ""}
+      </div>
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <input
+          type="number"
+          min={1}
+          step={0.5}
+          placeholder="تلقائي"
+          value={raw && raw !== "full" ? raw : ""}
+          onChange={(e) => setDur(e.target.value)}
+          className="w-24 rounded border border-[#e5d9c3] px-2 py-1"
+        />
+        <span>ثانية</span>
+        <button type="button" onClick={() => setDur("full")} className={`rounded-full border px-3 py-1 ${raw === "full" ? "bg-[#D4AF37]/30 border-[#D4AF37]" : "border-[#e5d9c3]"}`}>
+          كامل المقطع
+        </button>
+        <button type="button" onClick={() => setDur("")} className="rounded-full border border-[#e5d9c3] px-3 py-1">
+          افتراضي ({sound ? "كامل المقطع" : "5 ثواني"})
+        </button>
+      </div>
+      {tooLong && (
+        <div className="mt-2 text-xs text-red-600 font-bold">
+          ⚠️ المدة أكثر من 12 ثانية: الضيف راح ينتظر طويل قبل ما يشوف الدعوة، وبعض الجوالات تقطع الفيديو الثقيل. الأفضل 5 إلى 10 ثواني، أو قصّي المقطع.
+        </div>
+      )}
     </div>
   )
 }

@@ -33,6 +33,14 @@ import {
 // حقول انشال منها الصح بـ "تعديل البيانات": ما تدخل الدعوة نهائياً (مع مساحتها)
 // صوت فيديو الفتح: لو مفعّل يشتغل الفيديو بصوته للنهاية، وبعدها تبدأ الموسيقى الأصلية
 const isIntroSoundOn = (inv: any) => !!inv?.textStyles?.["intro-sound"]?.hidden
+// مدة تشغيل فيديو الفتح بالملّي ثانية: null = حتى نهاية المقطع. الافتراضي: صامت 5 ثواني، وبالصوت كامل المقطع.
+const introLimitMs = (inv: any, sound: boolean): number | null => {
+  const t = String(inv?.textStyles?.["intro-duration"]?.text ?? "").trim()
+  if (t === "full") return null
+  const n = Number(t)
+  if (t && isFinite(n) && n > 0) return Math.round(n * 1000)
+  return sound ? null : 5000
+}
 const fieldOff = (inv: any, k: string) => !!inv?.textStyles?.[`field-off-${k}`]?.hidden
 
 // فيديو خلفية القسم الأول: يبدأ لما ينتهي فيديو الفتح من مهمته (تنفتح
@@ -850,10 +858,11 @@ function WisalTemplateView({
         "playing",
         () => {
           if (timeoutRef.current) clearTimeout(timeoutRef.current)
-          if (!introSound) timeoutRef.current = setTimeout(() => {
+          const lim = introLimitMs(inv, introSound)
+          if (lim !== null) timeoutRef.current = setTimeout(() => {
             v.pause()
             completeOpening()
-          }, 5000)
+          }, lim)
         },
         { once: true },
       )
@@ -1902,10 +1911,11 @@ function WisalTemplateTwoView({
         "playing",
         () => {
           if (timeoutRef.current) clearTimeout(timeoutRef.current)
-          if (!introSound) timeoutRef.current = setTimeout(() => {
+          const lim = introLimitMs(inv, introSound)
+          if (lim !== null) timeoutRef.current = setTimeout(() => {
             v.pause()
             completeOpening()
-          }, 5000)
+          }, lim)
         },
         { once: true },
       )
@@ -3038,10 +3048,11 @@ function WisalTemplateThreeView({
         "playing",
         () => {
           if (timeoutRef.current) clearTimeout(timeoutRef.current)
-          if (!introSound) timeoutRef.current = setTimeout(() => {
+          const lim = introLimitMs(inv, introSound)
+          if (lim !== null) timeoutRef.current = setTimeout(() => {
             v.pause()
             completeOpening()
-          }, 5000)
+          }, lim)
         },
         { once: true },
       )
