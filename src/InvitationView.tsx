@@ -1423,7 +1423,7 @@ function WisalTemplateView({
                         maxLength={80}
                         value={guestNote}
                         onChange={(e) => setGuestNote(e.target.value)}
-                        placeholder="اكتب تهنئتك للعروسين..."
+                        placeholder={(inv.textStyles as any)?.["rsvp-note-ph"]?.text || "اكتب تهنئتك للعروسين..."}
                         className="w-full bg-[#FAF7F2] border border-[var(--gold)]/30 rounded-2xl px-5 py-3.5 text-base focus:outline-none focus:border-[var(--gold)] resize-none"
                       />
                     </div> )}
@@ -2520,7 +2520,7 @@ function WisalTemplateTwoView({
                         maxLength={80}
                         value={guestNote}
                         onChange={(e) => setGuestNote(e.target.value)}
-                        placeholder="اكتب تهنئتك للعروسين..."
+                        placeholder={(inv.textStyles as any)?.["rsvp-note-ph"]?.text || "اكتب تهنئتك للعروسين..."}
                         className="w-full bg-[#FAF7F2] border border-[var(--gold)]/30 rounded-2xl px-5 py-3.5 text-base focus:outline-none focus:border-[var(--gold)] resize-none"
                       />
                     </div> )}
@@ -3657,7 +3657,7 @@ function WisalTemplateThreeView({
                         maxLength={80}
                         value={guestNote}
                         onChange={(e) => setGuestNote(e.target.value)}
-                        placeholder="اكتب تهنئتك للعروسين..."
+                        placeholder={(inv.textStyles as any)?.["rsvp-note-ph"]?.text || "اكتب تهنئتك للعروسين..."}
                         className="w-full bg-[#FAF7F2] border border-[var(--gold)]/30 rounded-2xl px-5 py-3.5 text-base focus:outline-none focus:border-[var(--gold)] resize-none"
                       />
                     </div> )}

@@ -2541,6 +2541,51 @@ function InvitationForm({
               <span className="text-[#8a7561]">طفيها لو تبين الاسم بس بدون رسالة. إذا طفيتي الخيارين، يبقى العنوان وخانة الاسم وزر الإرسال.</span>
             </span>
           </label>
+          {!inv.textStyles?.["rsvp-note"]?.hidden && (
+            <div className="mt-2 rounded-lg border border-[#e5d9c3] px-3 py-2 text-xs flex flex-col gap-2">
+              <div className="font-bold">✏️ كلمات خانة الرسالة (تقدرين تشيلين «للعروسين»)</div>
+              {([
+                ["rsvp-note-label", "العنوان فوق الخانة", "كلمة للعروسين 💌"],
+                ["rsvp-note-ph", "النص داخل الخانة", !!inv.textStyles?.["rsvp-attend"]?.hidden ? "اكتب رسالتك للعروسين" : "اكتب تهنئتك للعروسين..."],
+              ] as const).map(([key, label, def]) => (
+                <label key={key} className="flex items-center gap-2">
+                  <span className="w-28 shrink-0">{label}</span>
+                  <input
+                    type="text"
+                    maxLength={60}
+                    placeholder={def}
+                    value={(inv.textStyles as any)?.[key]?.text ?? ""}
+                    onChange={(e) =>
+                      setInv((prev: any) => {
+                        const st: any = { ...(prev.textStyles || {}) }
+                        if (e.target.value === "") delete st[key]
+                        else st[key] = { ...(st[key] || {}), text: e.target.value }
+                        return { ...prev, textStyles: st }
+                      })
+                    }
+                    className="flex-1 rounded border border-[#e5d9c3] px-2 py-1"
+                  />
+                </label>
+              ))}
+              <button
+                type="button"
+                className="self-start rounded-full border border-[#D4AF37] bg-[#D4AF37]/20 px-3 py-1"
+                onClick={() =>
+                  setInv((prev: any) => ({
+                    ...prev,
+                    textStyles: {
+                      ...(prev.textStyles || {}),
+                      "rsvp-note-label": { ...((prev.textStyles as any)?.["rsvp-note-label"] || {}), text: "كلمتك 💌" },
+                      "rsvp-note-ph": { ...((prev.textStyles as any)?.["rsvp-note-ph"] || {}), text: "اكتب تهنئتك..." },
+                    },
+                  }))
+                }
+              >
+                شيل كلمة «للعروسين» من الاثنين
+              </button>
+              <span className="text-[#8a7561]">اتركي الخانة فاضية لترجع للنص الافتراضي.</span>
+            </div>
+          )}
           {inv.textStyles?.["rsvp-attend"]?.hidden && isQrEnabled(inv) && (
             <span className="text-xs text-[#b45309]">⚠️ الباركود مفعّل بهذي الدعوة، لكن ما راح يطلع باركود ما دام تأكيد الحضور مطفي.</span>
           )}

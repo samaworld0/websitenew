@@ -1551,7 +1551,7 @@ export default function GlassTemplateView({
               className={inputCls}
               rows={2}
               required={noAttend}
-              placeholder={noAttend ? "اكتب رسالتك للعروسين" : "رسالة (اختياري)"}
+              placeholder={(inv.textStyles as any)?.["rsvp-note-ph"]?.text || (noAttend ? "اكتب رسالتك للعروسين" : "رسالة (اختياري)")}
               value={guestNote}
               onChange={(e) => setGuestNote(e.target.value)}
             />}
