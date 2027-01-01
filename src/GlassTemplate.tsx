@@ -1327,7 +1327,109 @@ export default function GlassTemplateView({
     </div>
   )
 
-  const closedUi = isV6 ? envelopeUi : phase !== "open" && (
+  // ===== افتتاحية الستارة (القالب 6، خيار من الأدمن): ستارة مخمل + فيونكة + حمامتين =====
+  const curtainOn = !!(inv.textStyles as any)?.["open-curtain"]?.hidden
+  const curtainNames = [inv.groom, inv.bride].filter(Boolean).join("  &  ")
+  const velvet =
+    "repeating-linear-gradient(90deg, rgba(0,0,0,.30) 0 2px, rgba(255,255,255,0) 15px, rgba(255,230,200,.10) 27px, rgba(0,0,0,.28) 40px), linear-gradient(180deg,#7d2436 0%,#5c1628 55%,#3e0e1c 100%)"
+  const Dove = ({ flip }: { flip?: boolean }) => (
+    <svg width="104" height="70" viewBox="0 0 120 80" style={{ transform: flip ? "scaleX(-1)" : undefined, overflow: "visible", filter: "drop-shadow(0 6px 8px rgba(0,0,0,.35))" }}>
+      <path d="M34 50 L6 60 L11 49 L3 42 L34 44 Z" fill="#f3eee3" stroke="#d8cfbd" strokeWidth="1" />
+      <ellipse cx="60" cy="49" rx="31" ry="14" fill="#fffdf8" stroke="#ded6c6" strokeWidth="1" transform="rotate(-6 60 49)" />
+      <circle cx="93" cy="38" r="10" fill="#fffdf8" stroke="#ded6c6" strokeWidth="1" />
+      <path d="M102 36 L113 40 L102 43 Z" fill="#e3a43a" />
+      <circle cx="96" cy="36" r="1.8" fill="#3a2a22" />
+      <g className="v6dw" style={{ transformOrigin: "62px 46px" }}>
+        <path d="M50 45 C44 16, 64 2, 90 0 C82 14, 76 30, 74 46 Z" fill="#ffffff" stroke="#d8cfbd" strokeWidth="1" />
+        <path d="M60 40 C58 26, 66 14, 80 8" fill="none" stroke="#e7dfce" strokeWidth="1.2" />
+      </g>
+    </svg>
+  )
+  const curtainUi = phase !== "open" && (
+    <div className="absolute inset-0 z-40 overflow-hidden" style={{ direction: "ltr", pointerEvents: phase === "closed" ? "auto" : "none", cursor: "pointer" }} onClick={openDoor}>
+      <style>{`
+        @keyframes v6dl{from{transform:translate(-220px,-280px) scale(.55);opacity:0}to{transform:none;opacity:1}}
+        @keyframes v6dr{from{transform:translate(220px,-280px) scale(.55);opacity:0}to{transform:none;opacity:1}}
+        @keyframes v6bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+        @keyframes v6flap{0%,100%{transform:rotate(8deg)}50%{transform:rotate(-34deg)}}
+        @keyframes v6sway{0%,100%{transform:skewX(0)}50%{transform:skewX(.8deg)}}
+        .v6dw{animation:v6flap .55s ease-in-out infinite}
+        @media (prefers-reduced-motion:reduce){.v6dw{animation:none!important}}
+      `}</style>
+      {[0, 1].map((side) => (
+        <EditableBackground
+          key={side}
+          id="bg-glass-curtain"
+          className=""
+          position="absolute"
+          style={{
+            position: "absolute",
+            top: 0,
+            height: "100%",
+            [side ? "right" : "left"]: 0,
+            width: "50.5%",
+            background: velvet,
+            transform: env ? `translate3d(${side ? "101%" : "-101%"},0,0)` : "translate3d(0,0,0)",
+            transition: `transform 1.7s ${EASE} .55s`,
+            willChange: "transform",
+            boxShadow: side ? "inset 6px 0 14px rgba(0,0,0,.35)" : "inset -6px 0 14px rgba(0,0,0,.35)",
+            borderInlineEnd: "none",
+            pointerEvents: "none",
+          }}
+        >
+          {/* إطار ذهبي عند حافة المنتصف + مزيّن علوي */}
+          <div style={{ position: "absolute", top: 0, bottom: 0, [side ? "left" : "right"]: 0, width: 3, background: "linear-gradient(180deg,#f3d58a,#b88a36,#f3d58a)" }} />
+          <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 34, background: "radial-gradient(circle at 50% 0, #8a2a3e 62%, transparent 63%) 0 0/46px 34px repeat-x", filter: "drop-shadow(0 4px 3px rgba(0,0,0,.35))" }} />
+          <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 5, background: "linear-gradient(90deg,#b88a36,#f3d58a,#b88a36)" }} />
+        </EditableBackground>
+      ))}
+      {/* الأسماء على الستارة */}
+      <div className="absolute inset-x-0 flex flex-col items-center" style={{ top: "58%", direction: "rtl", pointerEvents: "none", opacity: env ? 0 : 1, transition: "opacity .6s ease" }}>
+        {curtainNames && (
+          <EditableText id="glass-curtain-names" as="div" style={{ fontFamily: '"Aref Ruqaa", Amiri, serif', fontSize: 34, color: "#f6deA0", textShadow: "0 2px 10px rgba(0,0,0,.5)" }}>
+            {curtainNames}
+          </EditableText>
+        )}
+        <EditableText id="glass-curtain-hint" as="div" className="mt-3 text-sm" style={{ color: "#f0d9b0", opacity: 0.9 }}>
+          اضغط لفتح الدعوة
+        </EditableText>
+      </div>
+      {/* الفيونكة والحمامتين */}
+      <div className="absolute" style={{ top: "20%", left: "50%", width: 320, height: 160, marginLeft: -160, pointerEvents: "none" }}>
+        {/* حمامة يسار */}
+        <div style={{ position: "absolute", left: -18, top: 48, transform: env ? "translate(-260px,-90px)" : "none", opacity: env ? 0 : 1, transition: "transform 1.3s ease-in .1s, opacity .9s ease .5s" }}>
+          <div style={{ animation: "v6dl 1.7s cubic-bezier(.2,.7,.2,1) both, v6bob 3s ease-in-out 1.7s infinite" }}><Dove flip /></div>
+        </div>
+        {/* حمامة يمين */}
+        <div style={{ position: "absolute", left: 234, top: 48, transform: env ? "translate(260px,-90px)" : "none", opacity: env ? 0 : 1, transition: "transform 1.3s ease-in .1s, opacity .9s ease .5s" }}>
+          <div style={{ animation: "v6dr 1.7s cubic-bezier(.2,.7,.2,1) both, v6bob 3s ease-in-out 1.85s infinite" }}><Dove /></div>
+        </div>
+        <svg width="320" height="160" viewBox="0 0 320 160" style={{ position: "absolute", inset: 0, overflow: "visible", filter: "drop-shadow(0 5px 6px rgba(0,0,0,.35))" }}>
+          <defs>
+            <linearGradient id="v6rb" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#f7e2b0" />
+              <stop offset="1" stopColor="#cf9f4e" />
+            </linearGradient>
+          </defs>
+          {/* ذيول الشريط إلى الحمامتين */}
+          <g style={{ transformOrigin: "160px 70px", transform: env ? "scaleX(1.55)" : "none", opacity: env ? 0 : 1, transition: "transform 1.1s ease-in .1s, opacity .7s ease .55s" }}>
+            <path d="M160 72 C130 92, 90 104, 44 102" fill="none" stroke="url(#v6rb)" strokeWidth="9" strokeLinecap="round" />
+            <path d="M160 72 C190 92, 230 104, 276 102" fill="none" stroke="url(#v6rb)" strokeWidth="9" strokeLinecap="round" />
+          </g>
+          {/* عقدة الفيونكة */}
+          <g style={{ transformOrigin: "160px 70px", transform: env ? "scale(.15) rotate(20deg)" : "none", opacity: env ? 0 : 1, transition: "transform .8s ease-in, opacity .5s ease .25s" }}>
+            <path d="M160 70 C118 16, 64 28, 80 68 C94 100, 140 94, 160 70Z" fill="url(#v6rb)" stroke="#b98a3f" strokeWidth="1.5" />
+            <path d="M160 70 C202 16, 256 28, 240 68 C226 100, 180 94, 160 70Z" fill="url(#v6rb)" stroke="#b98a3f" strokeWidth="1.5" />
+            <path d="M150 66 C122 40, 100 44, 98 62" fill="none" stroke="rgba(255,255,255,.55)" strokeWidth="2" strokeLinecap="round" />
+            <path d="M170 66 C198 40, 220 44, 222 62" fill="none" stroke="rgba(255,255,255,.55)" strokeWidth="2" strokeLinecap="round" />
+            <rect x="147" y="56" width="26" height="28" rx="9" fill="url(#v6rb)" stroke="#b98a3f" strokeWidth="1.5" />
+          </g>
+        </svg>
+      </div>
+    </div>
+  )
+
+  const closedUi = isV6 ? (curtainOn ? curtainUi : envelopeUi) : phase !== "open" && (
     <div
       className="absolute inset-0 z-40 overflow-hidden"
       style={{ direction: "ltr", pointerEvents: phase === "closed" ? "auto" : "none" }}
