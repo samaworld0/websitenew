@@ -1330,15 +1330,9 @@ export default function GlassTemplateView({
   // ===== افتتاحية الستارة (القالب 6، خيار من الأدمن): ستارة مخمل + فيونكة + حمامتين =====
   const curtainOn = !!(inv.textStyles as any)?.["open-curtain"]?.hidden
   const curtainNames = [inv.groom, inv.bride].filter(Boolean).join("  &  ")
-  const ts6: any = inv.textStyles || {}
-  const doveImg: string | undefined = ts6["bg-glass-dove"]?.imageUrl
-  const bowImg: string | undefined = ts6["bg-glass-bow"]?.imageUrl
-  const curtainImg: string | undefined = ts6["bg-glass-curtain"]?.imageUrl
   const velvet =
     "repeating-linear-gradient(90deg, rgba(0,0,0,.30) 0 2px, rgba(255,255,255,0) 15px, rgba(255,230,200,.10) 27px, rgba(0,0,0,.28) 40px), linear-gradient(180deg,#7d2436 0%,#5c1628 55%,#3e0e1c 100%)"
-  const Dove = ({ flip }: { flip?: boolean }) => doveImg ? (
-    <img src={doveImg} alt="" draggable={false} style={{ width: 120, height: 84, objectFit: "contain", transform: flip ? "scaleX(-1)" : undefined, filter: "drop-shadow(0 8px 10px rgba(0,0,0,.35))", animation: "v6tilt .6s ease-in-out infinite alternate" }} />
-  ) : (
+  const Dove = ({ flip }: { flip?: boolean }) => (
     <svg width="104" height="70" viewBox="0 0 120 80" style={{ transform: flip ? "scaleX(-1)" : undefined, overflow: "visible", filter: "drop-shadow(0 6px 8px rgba(0,0,0,.35))" }}>
       <path d="M34 50 L6 60 L11 49 L3 42 L34 44 Z" fill="#f3eee3" stroke="#d8cfbd" strokeWidth="1" />
       <ellipse cx="60" cy="49" rx="31" ry="14" fill="#fffdf8" stroke="#ded6c6" strokeWidth="1" transform="rotate(-6 60 49)" />
@@ -1358,32 +1352,11 @@ export default function GlassTemplateView({
         @keyframes v6dr{from{transform:translate(220px,-280px) scale(.55);opacity:0}to{transform:none;opacity:1}}
         @keyframes v6bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
         @keyframes v6flap{0%,100%{transform:rotate(8deg)}50%{transform:rotate(-34deg)}}
-        @keyframes v6tilt{from{transform:translateY(2px) rotate(-3deg)}to{transform:translateY(-4px) rotate(3deg)}}
         @keyframes v6sway{0%,100%{transform:skewX(0)}50%{transform:skewX(.8deg)}}
         .v6dw{animation:v6flap .55s ease-in-out infinite}
         @media (prefers-reduced-motion:reduce){.v6dw{animation:none!important}}
       `}</style>
-      {curtainImg && [0, 1].map((side) => (
-        <div
-          key={"img" + side}
-          style={{
-            position: "absolute",
-            top: 0,
-            height: "100%",
-            [side ? "right" : "left"]: 0,
-            width: "50.5%",
-            backgroundImage: `url(${curtainImg})`,
-            backgroundSize: "200% 100%",
-            backgroundPosition: side ? "right center" : "left center",
-            transform: env ? `translate3d(${side ? "101%" : "-101%"},0,0)` : "translate3d(0,0,0)",
-            transition: `transform 1.7s ${EASE} .55s`,
-            willChange: "transform",
-            boxShadow: side ? "inset 6px 0 14px rgba(0,0,0,.3)" : "inset -6px 0 14px rgba(0,0,0,.3)",
-            pointerEvents: "none",
-          }}
-        />
-      ))}
-      {!curtainImg && [0, 1].map((side) => (
+      {[0, 1].map((side) => (
         <EditableBackground
           key={side}
           id="bg-glass-curtain"
@@ -1443,17 +1416,14 @@ export default function GlassTemplateView({
             <path d="M160 72 C130 92, 90 104, 44 102" fill="none" stroke="url(#v6rb)" strokeWidth="9" strokeLinecap="round" />
             <path d="M160 72 C190 92, 230 104, 276 102" fill="none" stroke="url(#v6rb)" strokeWidth="9" strokeLinecap="round" />
           </g>
-          {/* عقدة الفيونكة (صورتك إذا مرفوعة) */}
-          {bowImg && (
-            <image href={bowImg} x="70" y="6" width="180" height="128" preserveAspectRatio="xMidYMid meet" style={{ transformOrigin: "160px 70px", transform: env ? "scale(.15) rotate(20deg)" : "none", opacity: env ? 0 : 1, transition: "transform .8s ease-in, opacity .5s ease .25s" }} />
-          )}
-          {!bowImg && <g style={{ transformOrigin: "160px 70px", transform: env ? "scale(.15) rotate(20deg)" : "none", opacity: env ? 0 : 1, transition: "transform .8s ease-in, opacity .5s ease .25s" }}>
+          {/* عقدة الفيونكة */}
+          <g style={{ transformOrigin: "160px 70px", transform: env ? "scale(.15) rotate(20deg)" : "none", opacity: env ? 0 : 1, transition: "transform .8s ease-in, opacity .5s ease .25s" }}>
             <path d="M160 70 C118 16, 64 28, 80 68 C94 100, 140 94, 160 70Z" fill="url(#v6rb)" stroke="#b98a3f" strokeWidth="1.5" />
             <path d="M160 70 C202 16, 256 28, 240 68 C226 100, 180 94, 160 70Z" fill="url(#v6rb)" stroke="#b98a3f" strokeWidth="1.5" />
             <path d="M150 66 C122 40, 100 44, 98 62" fill="none" stroke="rgba(255,255,255,.55)" strokeWidth="2" strokeLinecap="round" />
             <path d="M170 66 C198 40, 220 44, 222 62" fill="none" stroke="rgba(255,255,255,.55)" strokeWidth="2" strokeLinecap="round" />
             <rect x="147" y="56" width="26" height="28" rx="9" fill="url(#v6rb)" stroke="#b98a3f" strokeWidth="1.5" />
-          </g>}
+          </g>
         </svg>
       </div>
     </div>
@@ -1781,9 +1751,6 @@ export default function GlassTemplateView({
                     { id: "bg-glass-card-gifts", label: "🪟 بطاقة الهدايا والحصالة" },
                     { id: "bg-glass-card-contact", label: "🪟 بطاقة تواصلوا معنا" },
                     { id: "bg-glass-envelope", label: "✉️ ظرف الفتح (اللون/الصورة)" },
-                    { id: "bg-glass-curtain", label: "🎭 ستارة الافتتاح (صورة ستارة واحدة عريضة)" },
-                    { id: "bg-glass-dove", label: "🕊️ صورة الحمامة (PNG شفاف، تواجه اليمين)" },
-                    { id: "bg-glass-bow", label: "🎀 صورة الفيونكة (PNG شفاف)" },
                   ]
                 : []),
               { id: "bg-glass-gallery", label: "🖼 صورة المعرض" },
