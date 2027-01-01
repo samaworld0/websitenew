@@ -1196,6 +1196,7 @@ export function EditableButton({
         ...style,
         ...(st.bgColor ? { backgroundColor: st.bgColor } : null),
         ...(st.color ? { color: st.color } : null),
+        ...(st.borderColor ? { borderColor: st.borderColor, borderStyle: "solid", borderWidth: st.borderWidth ?? 1 } : st.borderWidth !== undefined ? { borderStyle: "solid", borderWidth: st.borderWidth } : null),
         outline: isSelected ? "2px dashed #B8862F" : "2px dashed transparent",
         outlineOffset: 2,
       }}
@@ -1491,6 +1492,32 @@ export function EditPanel() {
         </div>
         <button style={btn} onClick={() => setSelectedId(null)}>✕</button>
       </div>
+
+      {typeof document !== "undefined" && document.querySelector(`button[data-editable-id="${selectedId}"]`) && (
+        <div style={{ ...row, marginBottom: 10 }}>
+          <label style={label}>🖍️ إطار الزر</label>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+            <ColorInput
+              value={st.borderColor || st.color || "#A57BBE"}
+              onChange={(e) => updateStyle(selectedId, { borderColor: e.target.value })}
+              style={{ width: 32, height: 28, padding: 0, border: "none", background: "none" }}
+            />
+            <input
+              type="range"
+              min={0}
+              max={6}
+              step={0.5}
+              value={st.borderWidth ?? 1}
+              onChange={(e) => updateStyle(selectedId, { borderWidth: Number(e.target.value) })}
+              style={{ width: 90 }}
+            />
+            <span style={{ fontSize: 11 }}>{st.borderWidth ?? 1}px</span>
+            <button style={btn} onClick={() => updateStyle(selectedId, { borderColor: undefined, borderWidth: undefined })}>
+              رجوع للافتراضي
+            </button>
+          </div>
+        </div>
+      )}
 
       {isBackground ? (
         <>
