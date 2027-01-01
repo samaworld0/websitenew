@@ -2033,28 +2033,6 @@ function InvitationForm({
           onChange={(url) => set("introVideo", url)}
         />
 
-        {(inv.templateType as string) === "wisal6" && (
-          <label className="sm:col-span-2 flex items-start gap-3 rounded-lg px-4 py-3 cursor-pointer border border-[#e5d9c3]">
-            <input
-              type="checkbox"
-              className="mt-1 h-4 w-4 accent-[#D4AF37]"
-              checked={!!(inv.textStyles as any)?.["open-curtain"]?.hidden}
-              onChange={(e) =>
-                setInv((prev: any) => {
-                  const st: any = { ...(prev.textStyles || {}) }
-                  if (e.target.checked) st["open-curtain"] = { ...(st["open-curtain"] || {}), hidden: true }
-                  else delete st["open-curtain"]
-                  return { ...prev, textStyles: st }
-                })
-              }
-            />
-            <span className="text-sm">
-              <span className="font-bold block">🎭 افتتاحية الستارة (بدل الظرف)</span>
-              <span className="text-[#8a7561]">ستارة مخمل بفيونكة ذهبية وحمامتين تسحبان الشريط فتنفتح الستارة. بالقالب 6 فقط.</span>
-            </span>
-          </label>
-        )}
-
         <IntroDurationField inv={inv} setInv={setInv as any} />
 
         <label className="sm:col-span-2 flex items-start gap-3 rounded-lg px-4 py-3 cursor-pointer border border-[#e5d9c3]">
