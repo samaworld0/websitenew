@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react"
 import { supabase } from "./backend"
 
-type Entry = { id: number; kind: "canva" | "website" | "custom" | "supabase_sub" | "canva_sub" | "custom_expense" | "personal"; amount: number; created_at: string; customer?: string | null; order_no?: number | null; owner?: "fatima" | "abdullah" | null }
+type Entry = { id: number; kind: "canva" | "website" | "custom" | "supabase_sub" | "canva_sub" | "custom_expense" | "personal" | "personal_expense"; amount: number; created_at: string; customer?: string | null; order_no?: number | null; owner?: "fatima" | "abdullah" | null }
 
 const PEOPLE = ["فاطمة", "عبدالله"]
 const OWNER_KEY = ["fatima", "abdullah"] as const
-const KIND_LABEL: Record<Entry["kind"], string> = { canva: "كانفا", website: "ويب سايت", custom: "مخصص", supabase_sub: "اشتراك Supabase", canva_sub: "اشتراك كانفا", custom_expense: "خصم مخصص", personal: "إضافة فردية" }
+const KIND_LABEL: Record<Entry["kind"], string> = { canva: "كانفا", website: "ويب سايت", custom: "مخصص", supabase_sub: "اشتراك Supabase", canva_sub: "اشتراك كانفا", custom_expense: "خصم مخصص", personal: "إضافة فردية", personal_expense: "خصم فردي" }
 const money = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(2)} ريال`
 
 const SupabaseLogo = () => (
@@ -33,6 +33,7 @@ export default function AccountsPanel() {
   const [custom, setCustom] = useState("")
   const [customExp, setCustomExp] = useState("")
   const [personal, setPersonal] = useState("")
+  const [personalExp, setPersonalExp] = useState("")
   const [customer, setCustomer] = useState("")
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState("")
@@ -84,6 +85,24 @@ export default function AccountsPanel() {
     return true
   }
 
+  // خصم فردي: ينخصم كامل من حصالة شخص واحد ولا ينقسم
+  const addPersonalExpense = async (owner: "fatima" | "abdullah"): Promise<boolean> => {
+    const amount = Math.abs(Number(personalExp))
+    if (!(amount > 0)) return setErr("اكتبي مبلغ صحيح"), false
+    const who = PEOPLE[OWNER_KEY.indexOf(owner)]
+    if (!window.confirm(`خصم ${money(amount)} من حصالة ${who} فقط (ما ينقسم)؟`)) return false
+    setBusy(true)
+    setErr("")
+    const { error } = await supabase
+      .from("accounts_ledger")
+      .insert({ kind: "personal_expense", amount: -amount, owner, customer: null })
+    setBusy(false)
+    if (error) return setErr("تعذّر الحفظ: " + error.message), false
+    setPersonalExp("")
+    await load()
+    return true
+  }
+
   const remove = async (e: Entry) => {
     if (!window.confirm(`حذف عملية ${e.customer ? e.customer + " — " : ""}${KIND_LABEL[e.kind]} (${money(e.amount)})؟`)) return
     const { error } = await supabase.from("accounts_ledger").delete().eq("id", e.id)
@@ -114,8 +133,8 @@ export default function AccountsPanel() {
     .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id - b.id)
     .forEach((r, i) => orderNo.set(r.id, i + 1))
   // المشترك ينقسم نصين، والفردي يروح لصاحبه بس
-  const sharedTotal = (rows || []).filter((r) => r.kind !== "personal").reduce((a, r) => a + r.amount, 0)
-  const personalOf = (key: string) => (rows || []).filter((r) => r.kind === "personal" && r.owner === key).reduce((a, r) => a + r.amount, 0)
+  const sharedTotal = (rows || []).filter((r) => r.kind !== "personal" && r.kind !== "personal_expense").reduce((a, r) => a + r.amount, 0)
+  const personalOf = (key: string) => (rows || []).filter((r) => (r.kind === "personal" || r.kind === "personal_expense") && r.owner === key).reduce((a, r) => a + r.amount, 0)
   const shareOf = (i: number) => Math.round((sharedTotal / PEOPLE.length + personalOf(OWNER_KEY[i])) * 100) / 100
   const btn = "px-6 py-3 rounded-2xl font-bold text-white disabled:opacity-50"
 
@@ -213,6 +232,24 @@ export default function AccountsPanel() {
           ))}
           <p className="w-full text-xs text-[#8a7561]">الإضافة الفردية تروح كاملة لشخص واحد بس وما تنقسم. اسم صاحب الطلب فوق اختياري لها.</p>
         </form>
+        <form className="flex flex-wrap items-center gap-3 border-t border-dashed border-[#e5d9c3] pt-4" onSubmit={(e) => e.preventDefault()}>
+          <input
+            type="number"
+            inputMode="decimal"
+            min={0}
+            step="any"
+            value={personalExp}
+            onChange={(e) => setPersonalExp(e.target.value)}
+            placeholder="مبلغ الخصم الفردي"
+            className="w-40 rounded-xl border border-[#e5d9c3] px-4 py-3"
+          />
+          {PEOPLE.map((name, i) => (
+            <button key={name} type="button" disabled={busy || !personalExp} onClick={() => addPersonalExpense(OWNER_KEY[i])} className={btn} style={{ background: i ? "#1f5673" : "#8a3a62" }}>
+              − خصم فردي من {name}
+            </button>
+          ))}
+          <p className="w-full text-xs text-[#8a7561]">الخصم الفردي ينخصم كامل من حصالة شخص واحد بس وما ينقسم على الثنين.</p>
+        </form>
         {err && <p className="text-sm text-red-600 font-bold">{err}</p>}
       </div>
 
@@ -273,8 +310,8 @@ export default function AccountsPanel() {
               )}
               <b>{KIND_LABEL[r.kind]}</b> — {r.amount < 0 ? "خصم " + money(-r.amount) : money(r.amount)}
               <span className="text-[#8a7561]">
-                {r.kind === "personal"
-                  ? ` (لـ${PEOPLE[OWNER_KEY.indexOf(r.owner as any)] || "؟"} فقط — ما تنقسم)`
+                {r.kind === "personal" || r.kind === "personal_expense"
+                  ? ` (${r.amount < 0 ? "من حصالة" : "لـ"}${PEOPLE[OWNER_KEY.indexOf(r.owner as any)] || "؟"} فقط — ما تنقسم)`
                   : ` (${r.amount < 0 ? "على كل واحد" : "لكل واحد"} ${money(Math.abs(r.amount) / PEOPLE.length)})`}
               </span>
               <span className="block text-xs text-[#8a7561]">
