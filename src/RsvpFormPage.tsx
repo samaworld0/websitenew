@@ -1,3 +1,4 @@
+import LinkStopped from "./LinkStopped"
 import { useEffect, useState } from "react"
 import { ColorInput } from "./ColorInput"
 import type { Invitation } from "./types"
@@ -375,6 +376,7 @@ export function RsvpFormPage({ id }: { id: string }) {
         ...جارٍ التحميل
       </div>
     )
+  if (inv?.textStyles?.["link-off"]?.hidden) return <LinkStopped />
   if (!inv)
     return (
       <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#fefcf8", color: "#8a7561" }} dir="rtl">

@@ -3334,7 +3334,7 @@ function InvitationRow({
   onCopyAsPrivate: (inv: Invitation, nextId: number) => void
   onDesignEdit: (inv: Invitation) => void
   onToggleFavorite?: (inv: Invitation) => void
-  onToggleFlag?: (inv: Invitation, key: "admin-inprogress" | "admin-done") => void
+  onToggleFlag?: (inv: Invitation, key: "admin-inprogress" | "admin-done" | "link-off") => void
 }) {
   const [moreOpen, setMoreOpen] = useState(false)
   const [showAtt, setShowAtt] = useState(false)
@@ -3595,6 +3595,18 @@ function InvitationRow({
           >
             نسخ الرابط
           </button>
+          {onToggleFlag && (
+            <button
+              type="button"
+              onClick={() => {
+                const off = !!inv.textStyles?.["link-off"]?.hidden
+                if (off || window.confirm("إيقاف رابط هذي الدعوة؟\nالضيوف راح يشوفون «الرابط متوقف» لين ما تشغلينه.")) onToggleFlag(inv, "link-off")
+              }}
+              className={`px-3 py-1.5 rounded-full text-xs font-bold border ${inv.textStyles?.["link-off"]?.hidden ? "border-red-600 bg-red-600 text-white" : "border-red-300 text-red-600"}`}
+            >
+              {inv.textStyles?.["link-off"]?.hidden ? "▶️ الرابط متوقف — تشغيل" : "⏸ إيقاف الرابط"}
+            </button>
+          )}
           <button
             type="button"
             onClick={copyDelivery}
@@ -4024,7 +4036,7 @@ export default function AdminPanel({
 
   const handleToggleFlag = async (
     inv: Invitation,
-    key: "admin-inprogress" | "admin-done",
+    key: "admin-inprogress" | "admin-done" | "link-off",
   ) => {
     setDeleteError("")
     const prevStyles = inv.textStyles || {}
@@ -4070,6 +4082,7 @@ export default function AdminPanel({
       "admin-inprogress",
       "admin-done",
       "qr-checkin",
+      "link-off",
       "venue",
       "city",
       "date",

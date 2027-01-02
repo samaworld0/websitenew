@@ -1,3 +1,4 @@
+import LinkStopped from "./LinkStopped"
 import { DesignFrame } from "./DesignFrame"
 import { useState, useEffect } from "react"
 import { Invitation } from "./types"
@@ -132,6 +133,8 @@ function AppInner() {
       />
     )
   }
+
+  if (previewInv?.textStyles?.["link-off"]?.hidden) return <LinkStopped />
 
   if (previewInv) {
     return (
