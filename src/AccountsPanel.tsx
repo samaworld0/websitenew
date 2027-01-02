@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { supabase } from "./backend"
 import AccountsCalendar from "./AccountsCalendar"
+import { AR_MONTHS } from "./AddToCalendar"
 
 type Entry = { id: number; kind: "canva" | "website" | "custom" | "supabase_sub" | "canva_sub" | "custom_expense" | "personal" | "personal_expense"; amount: number; created_at: string; customer?: string | null; order_no?: number | null; owner?: "fatima" | "abdullah" | null }
 
@@ -38,6 +39,9 @@ export default function AccountsPanel() {
   const [customer, setCustomer] = useState("")
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState("")
+  const [monthSel, setMonthSel] = useState("")
+  // آخر دفعة تصفير (حتى نكدر نرجعها)
+  const [lastReset, setLastReset] = useState<string | null>(null)
 
   const load = async () => {
     const { data, error } = await supabase
@@ -47,6 +51,8 @@ export default function AccountsPanel() {
       .order("created_at", { ascending: false })
     if (error) return setErr("تعذّر تحميل الحسابات: " + error.message)
     setRows((data || []).map((r: any) => ({ ...r, amount: Number(r.amount) })))
+    const last = await supabase.from("accounts_ledger").select("reset_at").not("reset_at", "is", null).order("reset_at", { ascending: false }).limit(1)
+    setLastReset(last.data?.[0]?.reset_at ?? null)
   }
   useEffect(() => {
     load()
@@ -123,6 +129,52 @@ export default function AccountsPanel() {
       .is("reset_at", null)
     setBusy(false)
     if (error) return setErr("تعذّر التصفير: " + error.message)
+    await load()
+  }
+
+  // "سنة-شهر" حسب توقيت الجهاز
+  const monthKey = (iso: string) => {
+    const d = new Date(iso)
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`
+  }
+  const monthLabel = (k: string) => `${AR_MONTHS[Number(k.slice(5)) - 1]} ${k.slice(0, 4)}`
+  const months = [...new Set((rows || []).map((r) => monthKey(r.created_at)))].sort().reverse()
+  const selMonth = months.includes(monthSel) ? monthSel : months[0] || ""
+
+  // تصفير شهر واحد بس: باقي الأشهر تبقى بالحصالة
+  const resetMonth = async () => {
+    const list = (rows || []).filter((r) => monthKey(r.created_at) === selMonth)
+    if (!list.length) return
+    const sum = list.reduce((a, r) => a + r.amount, 0)
+    if (!window.confirm(`تصفير شهر ${monthLabel(selMonth)} فقط؟ (${list.length} عملية، المجموع ${money(sum)}). تكدرين ترجعينه من زر استرجاع التصفير.`)) return
+    setBusy(true)
+    setErr("")
+    const { error } = await supabase
+      .from("accounts_ledger")
+      .update({ reset_at: new Date().toISOString() })
+      .in("id", list.map((r) => r.id))
+      .is("reset_at", null)
+    setBusy(false)
+    if (error) return setErr("تعذّر التصفير: " + error.message)
+    await load()
+  }
+
+  // استرجاع آخر تصفير (كامل أو شهر)
+  const undoReset = async () => {
+    if (!lastReset) return
+    setBusy(true)
+    setErr("")
+    const { data, error } = await supabase.from("accounts_ledger").select("amount").eq("reset_at", lastReset)
+    const when = new Date(lastReset).toLocaleString("ar", { dateStyle: "medium", timeStyle: "short" })
+    const sum = (data || []).reduce((a: number, r: any) => a + Number(r.amount), 0)
+    if (error || !window.confirm(`استرجاع التصفير المسوّى في ${when}؟ (${data.length} عملية، المجموع ${money(sum)})`)) {
+      setBusy(false)
+      if (error) setErr("تعذّر الاسترجاع: " + error.message)
+      return
+    }
+    const res = await supabase.from("accounts_ledger").update({ reset_at: null }).eq("reset_at", lastReset)
+    setBusy(false)
+    if (res.error) return setErr("تعذّر الاسترجاع: " + res.error.message)
     await load()
   }
 
@@ -266,6 +318,25 @@ export default function AccountsPanel() {
         ))}
       </div>
       <p className="text-center text-sm text-[#8a7561] mt-3">المجموع الكلي: {rows ? money(total) : "..."}</p>
+      <div className="flex flex-wrap items-center justify-center gap-2 mt-3">
+        {months.length > 0 && (
+          <>
+            <select value={selMonth} onChange={(e) => setMonthSel(e.target.value)} className="rounded-full border border-[#e5d9c3] bg-white px-3 py-2 text-sm">
+              {months.map((m) => (
+                <option key={m} value={m}>{monthLabel(m)}</option>
+              ))}
+            </select>
+            <button disabled={busy} onClick={resetMonth} className="px-4 py-2 rounded-full text-sm font-bold border border-red-300 text-red-600 disabled:opacity-40">
+              تصفير هذا الشهر
+            </button>
+          </>
+        )}
+        {lastReset && (
+          <button disabled={busy} onClick={undoReset} className="px-4 py-2 rounded-full text-sm font-bold border border-[#D4AF37] text-[#8a5f14] disabled:opacity-40">
+            ↩ استرجاع آخر تصفير
+          </button>
+        )}
+      </div>
       {rows && (
         <div className="mt-5">
           <h3 className="font-bold mb-2">📊 تصنيف الدعوات</h3>
