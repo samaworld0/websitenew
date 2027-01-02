@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { supabase } from "./backend"
 import AccountsCalendar from "./AccountsCalendar"
+import SalaryBox from "./SalaryBox"
 import { AR_MONTHS } from "./AddToCalendar"
 
 type Entry = { id: number; kind: "canva" | "website" | "custom" | "supabase_sub" | "canva_sub" | "custom_expense" | "personal" | "personal_expense"; amount: number; created_at: string; customer?: string | null; order_no?: number | null; owner?: "fatima" | "abdullah" | null; cashed_at?: string | null }
@@ -343,6 +344,7 @@ export default function AccountsPanel() {
           </button>
         )}
       </div>
+      <SalaryBox />
       {rows && (
         <div className="mt-5">
           <h3 className="font-bold mb-2">📊 تصنيف الدعوات</h3>
