@@ -21,7 +21,9 @@
         "X-Content-Type-Options": "nosniff",
         "X-Frame-Options": "SAMEORIGIN",
         "Referrer-Policy": "strict-origin-when-cross-origin",
-        "Strict-Transport-Security": "max-age=31536000"
+        "Strict-Transport-Security": "max-age=31536000",
+        "Content-Security-Policy": "object-src 'none'; base-uri 'self'; frame-ancestors 'self'",
+        "Permissions-Policy": "geolocation=(), payment=()"
       },
       "continue": true
     },

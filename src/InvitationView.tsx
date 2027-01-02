@@ -399,9 +399,7 @@ function DoorTextRevealInner({
   const embedded =
     typeof window !== "undefined" &&
     new URLSearchParams(window.location.search).get("embed") === "1"
-  const debug =
-    typeof window !== "undefined" &&
-    new URLSearchParams(window.location.search).get("debug") === "1"
+  const debug: boolean = false // وضع الفحص مطفي بالموقع المنشور
   const zoom =
     embedded && minHeight && minHeight < DOOR_DESIGN_HEIGHT
       ? minHeight / DOOR_DESIGN_HEIGHT
@@ -3966,9 +3964,7 @@ export default function InvitationFullView({
     }
   }, [])
 
-  const debugInfo =
-    typeof window !== "undefined" &&
-    new URLSearchParams(window.location.search).get("debug") === "1"
+  const debugInfo: boolean = false // وضع الفحص مطفي بالموقع المنشور
   const tail = (u?: string) => (u ? "…" + u.slice(-28) : "—")
   const ts = inv.textStyles || {}
   // طريقة الفتح مستقلة عن القالب: لو المختارة غير فتح القالب الأصلي ننركّبها
