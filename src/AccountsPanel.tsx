@@ -3,7 +3,7 @@ import { supabase } from "./backend"
 import AccountsCalendar from "./AccountsCalendar"
 import { AR_MONTHS } from "./AddToCalendar"
 
-type Entry = { id: number; kind: "canva" | "website" | "custom" | "supabase_sub" | "canva_sub" | "custom_expense" | "personal" | "personal_expense"; amount: number; created_at: string; customer?: string | null; order_no?: number | null; owner?: "fatima" | "abdullah" | null }
+type Entry = { id: number; kind: "canva" | "website" | "custom" | "supabase_sub" | "canva_sub" | "custom_expense" | "personal" | "personal_expense"; amount: number; created_at: string; customer?: string | null; order_no?: number | null; owner?: "fatima" | "abdullah" | null; cashed_at?: string | null }
 
 const PEOPLE = ["فاطمة", "عبدالله"]
 const OWNER_KEY = ["fatima", "abdullah"] as const
@@ -41,18 +41,22 @@ export default function AccountsPanel() {
   const [err, setErr] = useState("")
   const [monthSel, setMonthSel] = useState("")
   // آخر دفعة تصفير (حتى نكدر نرجعها)
-  const [lastReset, setLastReset] = useState<string | null>(null)
+  const [lastReset, setLastReset] = useState<{ col: "reset_at" | "cashed_at"; at: string } | null>(null)
 
   const load = async () => {
     const { data, error } = await supabase
       .from("accounts_ledger")
-      .select("id,kind,amount,created_at,customer,order_no,owner")
+      .select("id,kind,amount,created_at,customer,order_no,owner,cashed_at")
       .is("reset_at", null)
       .order("created_at", { ascending: false })
     if (error) return setErr("تعذّر تحميل الحسابات: " + error.message)
     setRows((data || []).map((r: any) => ({ ...r, amount: Number(r.amount) })))
     const last = await supabase.from("accounts_ledger").select("reset_at").not("reset_at", "is", null).order("reset_at", { ascending: false }).limit(1)
-    setLastReset(last.data?.[0]?.reset_at ?? null)
+    const cash = await supabase.from("accounts_ledger").select("cashed_at").is("reset_at", null).not("cashed_at", "is", null).order("cashed_at", { ascending: false }).limit(1)
+    const a = last.data?.[0]?.reset_at
+    const b = cash.data?.[0]?.cashed_at
+    // الأحدث من الاثنين: تصفير كامل (reset_at) أو تصفير شهر من الحصالة (cashed_at)
+    setLastReset(b && (!a || new Date(b) > new Date(a)) ? { col: "cashed_at", at: b } : a ? { col: "reset_at", at: a } : null)
   }
   useEffect(() => {
     load()
@@ -138,20 +142,22 @@ export default function AccountsPanel() {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`
   }
   const monthLabel = (k: string) => `${AR_MONTHS[Number(k.slice(5)) - 1]} ${k.slice(0, 4)}`
-  const months = [...new Set((rows || []).map((r) => monthKey(r.created_at)))].sort().reverse()
+  // الباقي بالحصالة: اللي انصفّر شهره يبقى بالرزنامة والسجل بس ما ينحسب بالفلوس
+  const live = (rows || []).filter((r) => !r.cashed_at)
+  const months = [...new Set(live.map((r) => monthKey(r.created_at)))].sort().reverse()
   const selMonth = months.includes(monthSel) ? monthSel : months[0] || ""
 
   // تصفير شهر واحد بس: باقي الأشهر تبقى بالحصالة
   const resetMonth = async () => {
-    const list = (rows || []).filter((r) => monthKey(r.created_at) === selMonth)
+    const list = live.filter((r) => monthKey(r.created_at) === selMonth)
     if (!list.length) return
     const sum = list.reduce((a, r) => a + r.amount, 0)
-    if (!window.confirm(`تصفير شهر ${monthLabel(selMonth)} فقط؟ (${list.length} عملية، المجموع ${money(sum)}). تكدرين ترجعينه من زر استرجاع التصفير.`)) return
+    if (!window.confirm(`تصفير فلوس شهر ${monthLabel(selMonth)} من الحصالة؟ الرزنامة تبقى مثل ما هي. (${list.length} عملية، المجموع ${money(sum)}). تكدرين ترجعينه من زر استرجاع التصفير.`)) return
     setBusy(true)
     setErr("")
     const { error } = await supabase
       .from("accounts_ledger")
-      .update({ reset_at: new Date().toISOString() })
+      .update({ cashed_at: new Date().toISOString() })
       .in("id", list.map((r) => r.id))
       .is("reset_at", null)
     setBusy(false)
@@ -164,21 +170,21 @@ export default function AccountsPanel() {
     if (!lastReset) return
     setBusy(true)
     setErr("")
-    const { data, error } = await supabase.from("accounts_ledger").select("amount").eq("reset_at", lastReset)
-    const when = new Date(lastReset).toLocaleString("ar", { dateStyle: "medium", timeStyle: "short" })
+    const { data, error } = await supabase.from("accounts_ledger").select("amount").eq(lastReset.col, lastReset.at)
+    const when = new Date(lastReset.at).toLocaleString("ar", { dateStyle: "medium", timeStyle: "short" })
     const sum = (data || []).reduce((a: number, r: any) => a + Number(r.amount), 0)
     if (error || !window.confirm(`استرجاع التصفير المسوّى في ${when}؟ (${data.length} عملية، المجموع ${money(sum)})`)) {
       setBusy(false)
       if (error) setErr("تعذّر الاسترجاع: " + error.message)
       return
     }
-    const res = await supabase.from("accounts_ledger").update({ reset_at: null }).eq("reset_at", lastReset)
+    const res = await supabase.from("accounts_ledger").update({ [lastReset.col]: null }).eq(lastReset.col, lastReset.at)
     setBusy(false)
     if (res.error) return setErr("تعذّر الاسترجاع: " + res.error.message)
     await load()
   }
 
-  const total = (rows || []).reduce((a, r) => a + r.amount, 0)
+  const total = live.reduce((a, r) => a + r.amount, 0)
   // رقم الطلب = ترتيبه بين الطلبات الموجودة قدامج (بدون المصفّرة القديمة): الأقدم #1 والأحدث آخر رقم
   const orderNo = new Map<number, number>()
   ;(rows || [])
@@ -186,8 +192,8 @@ export default function AccountsPanel() {
     .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id - b.id)
     .forEach((r, i) => orderNo.set(r.id, i + 1))
   // المشترك ينقسم نصين، والفردي يروح لصاحبه بس
-  const sharedTotal = (rows || []).filter((r) => r.kind !== "personal" && r.kind !== "personal_expense").reduce((a, r) => a + r.amount, 0)
-  const personalOf = (key: string) => (rows || []).filter((r) => (r.kind === "personal" || r.kind === "personal_expense") && r.owner === key).reduce((a, r) => a + r.amount, 0)
+  const sharedTotal = live.filter((r) => r.kind !== "personal" && r.kind !== "personal_expense").reduce((a, r) => a + r.amount, 0)
+  const personalOf = (key: string) => live.filter((r) => (r.kind === "personal" || r.kind === "personal_expense") && r.owner === key).reduce((a, r) => a + r.amount, 0)
   const shareOf = (i: number) => Math.round((sharedTotal / PEOPLE.length + personalOf(OWNER_KEY[i])) * 100) / 100
   const btn = "px-6 py-3 rounded-2xl font-bold text-white disabled:opacity-50"
 
@@ -389,6 +395,7 @@ export default function AccountsPanel() {
               </span>
               <span className="block text-xs text-[#8a7561]">
                 {new Date(r.created_at).toLocaleString("ar", { dateStyle: "medium", timeStyle: "short" })}
+                {r.cashed_at && " — مصفّر من الحصالة"}
               </span>
             </span>
             <button onClick={() => remove(r)} className="text-xs text-red-600 border border-red-200 rounded-full px-3 py-1">
