@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { supabase } from "./backend"
+import AccountsCalendar from "./AccountsCalendar"
 
 type Entry = { id: number; kind: "canva" | "website" | "custom" | "supabase_sub" | "canva_sub" | "custom_expense" | "personal" | "personal_expense"; amount: number; created_at: string; customer?: string | null; order_no?: number | null; owner?: "fatima" | "abdullah" | null }
 
@@ -287,6 +288,7 @@ export default function AccountsPanel() {
           <p className="text-xs text-[#8a7561] mt-2 text-center">«قسم ثاني» = المبالغ المخصصة والإضافات الفردية. الخصومات ما تنحسب. الأرقام تتصفّر مع تصفير الحسابات.</p>
         </div>
       )}
+      {rows && <AccountsCalendar rows={rows} />}
       <div className="text-center mt-3">
         <button
           disabled={busy || !rows?.length}
